@@ -408,7 +408,7 @@ export function inspectAttachmentStructureInFrame() {
   };
 
   const pushEl = (el, prefix = '') => {
-    if (!el || snippets.length >= 45) return;
+    if (!el || snippets.length >= 80) return;
     const line = `${prefix}${serializeShallow(el)}`;
     if (!seen.has(line)) {
       seen.add(line);
@@ -416,43 +416,49 @@ export function inspectAttachmentStructureInFrame() {
     }
   };
 
-  // 1. 先列出本框架內所有 iframe，方便確認附件是否藏在子 iframe 裡
-  document.querySelectorAll('iframe').forEach((f) => pushEl(f, 'IFRAME: '));
+  // 1. 列出所有可見 iframe
+  document.querySelectorAll('iframe').forEach((f) => {
+    if (isElVisible(f)) pushEl(f, 'IFRAME: ');
+  });
 
-  // 2. 優先掃描公文編輯區（如 Future 系統的 #Panel_editor / #ctl00_MainContent_RadSplitter_DOC）內的互動元素與檔名
-  const scopeRoot =
-    document.querySelector('#Panel_editor, #ctl00_MainContent_RadSplitter_DOC, #ctl00_MainContent_RadPane_EditorMain') ||
-    document.body;
-
-  if (scopeRoot) {
-    // 2a. 所有互動元素（a, button, input, img, [onclick], [ondblclick]）
-    scopeRoot
-      .querySelectorAll('a, button, input[type="button"], input[type="submit"], input[type="image"], img, [onclick], [ondblclick]')
+  // 2. 掃描整個頁面目前「真正可見（vis=true）」的互動元素與附件檔名（略過隱藏的 DocNewControl 範本區）
+  const root = document.body;
+  if (root) {
+    root
+      .querySelectorAll(
+        'a, button, input[type="button"], input[type="submit"], input[type="image"], img, [onclick], [ondblclick], [role="button"], li, span, td, div'
+      )
       .forEach((el) => {
-        if (snippets.length >= 45) return;
-        const text = (el.innerText || el.value || el.getAttribute('title') || el.getAttribute('alt') || '').trim();
-        const meta = `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''} ${el.getAttribute('href') || ''} ${el.getAttribute('onclick') || ''} ${el.getAttribute('src') || ''} ${text}`;
-        if (
+        if (snippets.length >= 80) return;
+        if (!isElVisible(el)) return;
+        if (el.id && /DocNewControl/i.test(el.id)) return;
+        if (el.closest?.('[id*="DocNewControl"]')) return;
+
+        const tag = el.tagName;
+        const isContainerTag = tag === 'DIV' || tag === 'TD' || tag === 'LI' || tag === 'SPAN';
+        if (isContainerTag && el.children.length > 3) return;
+
+        const text = (el.innerText || el.value || '').replace(/\s+/g, ' ').trim();
+        if (text.length > 100) return;
+
+        const idCls = `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''}`;
+        const attrMeta = `${idCls} ${el.getAttribute('href') || ''} ${el.getAttribute('onclick') || ''} ${el.getAttribute('ondblclick') || ''} ${el.getAttribute('title') || ''} ${el.getAttribute('alt') || ''} ${el.getAttribute('src') || ''}`;
+        const isPointer = window.getComputedStyle(el)?.cursor === 'pointer';
+
+        const hitByText =
+          /\.(?:pdf|docx?|xlsx?|pptx?|odt|ods|zip|rar|7z|jpg|jpeg|png|di)\b/i.test(text) ||
+          /附\s*件|下載|檔案|另存/.test(text);
+        const hitByAttr =
           el.hasAttribute('data-nsps-att-id') ||
-          /附\s*件|下載|attach|att|file|down|pdf|docx?|xlsx?|odt|zip|__dopostback|radgrid/i.test(meta)
-        ) {
-          pushEl(el, 'CTRL: ');
+          /attach|attfile|attlist|upfile|download|getfile|docfile|downfile/i.test(attrMeta);
+
+        if (hitByText || (hitByAttr && (isPointer || !isContainerTag))) {
+          pushEl(el, `${isPointer ? 'PTR' : 'VIS'}: `);
+          if (hitByText && el.parentElement && el.parentElement.children.length <= 6 && el.parentElement.tagName !== 'BODY') {
+            pushEl(el.parentElement, '  PARENT: ');
+          }
         }
       });
-
-    // 2b. 葉節點文字（不含大型外層排版容器）包含副檔名或「附件」字樣
-    scopeRoot.querySelectorAll('span, td, li, p, label, font, a, div').forEach((el) => {
-      if (snippets.length >= 45) return;
-      if (el.children.length > 2) return;
-      const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
-      if (!text || text.length > 100) return;
-      if (/\.(?:pdf|docx?|xlsx?|pptx?|odt|ods|zip|rar|jpg|png|di)\b/i.test(text) || /^參考?附\s*件/.test(text)) {
-        pushEl(el, 'LEAF: ');
-        if (el.parentElement && el.parentElement.children.length <= 8) {
-          pushEl(el.parentElement, '  PARENT: ');
-        }
-      }
-    });
   }
 
   return {
