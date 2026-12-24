@@ -17,6 +17,8 @@ import {
 import { fillTadnewsForm } from './content/tadnews-autofill.js';
 
 const STORAGE_KEY_HISTORY = 'nspsExtractHistory';
+const STORAGE_KEY_PREFS = 'nspsFormatPrefs';
+const NSPS_POST_URL = 'https://www.nsps.cyc.edu.tw/modules/tadnews/post.php';
 const MAX_HISTORY = 8;
 
 const SAMPLE_OFFICIAL_DOC = `嘉義縣政府 函
@@ -46,6 +48,14 @@ const SAMPLE_OFFICIAL_DOC = `嘉義縣政府 函
 正本：本縣各國民小學
 副本：本府教育處社會教育科`;
 
+const TEMPLATE_LABELS = {
+  standard: '校網標準',
+  concise: '簡潔轉知',
+  full: '完整原文'
+};
+
+const WEEKDAYS_ZH = ['日', '一', '二', '三', '四', '五', '六'];
+
 const state = {
   rawText: '',
   pageMeta: { url: '', title: '', links: [] },
@@ -57,6 +67,7 @@ const state = {
   bulletin: { title: '', html: '', plainText: '', suggestedTag: '公告', suggestedOffice: '教務處' },
   viewMode: 'preview', // 'preview' | 'plain'
   activeTab: 'bulletin',
+  stepDone: { extract: false, bulletin: false, calendar: false },
   history: []
 };
 
@@ -65,27 +76,38 @@ const el = {
   btnExtractTab: document.getElementById('btn-extract-tab'),
   btnTogglePaste: document.getElementById('btn-toggle-paste'),
   btnLoadSample: document.getElementById('btn-load-sample'),
+  btnEmptySample: document.getElementById('btn-empty-sample'),
   selectSourceTab: document.getElementById('select-source-tab'),
   btnRefreshTabs: document.getElementById('btn-refresh-tabs'),
+
+  step1: document.getElementById('step-1'),
+  step2: document.getElementById('step-2'),
+  step3: document.getElementById('step-3'),
+
   pasteDrawer: document.getElementById('paste-drawer'),
   manualRawText: document.getElementById('manual-raw-text'),
   btnParseManual: document.getElementById('btn-parse-manual'),
   btnClearManual: document.getElementById('btn-clear-manual'),
+  btnClosePaste: document.getElementById('btn-close-paste'),
   statusBanner: document.getElementById('status-banner'),
 
   tabBtnBulletin: document.getElementById('tab-btn-bulletin'),
   tabBtnCalendar: document.getElementById('tab-btn-calendar'),
+  attachmentsTabBadge: document.getElementById('attachments-tab-badge'),
   calendarCountBadge: document.getElementById('calendar-count-badge'),
 
   emptyState: document.getElementById('empty-state'),
   panelBulletin: document.getElementById('panel-bulletin'),
   panelCalendar: document.getElementById('panel-calendar'),
+  dockBulletin: document.getElementById('dock-bulletin'),
+  dockCalendar: document.getElementById('dock-calendar'),
 
   chipSourceType: document.getElementById('chip-source-type'),
   chipSuggestedTag: document.getElementById('chip-suggested-tag'),
   chipSuggestedOffice: document.getElementById('chip-suggested-office'),
   selectParseMode: document.getElementById('select-parse-mode'),
   selectTemplate: document.getElementById('select-template'),
+  settingsSummaryHint: document.getElementById('settings-summary-hint'),
 
   optSimplifyTitle: document.getElementById('opt-simplify-title'),
   optIncludeAgency: document.getElementById('opt-include-agency'),
@@ -96,6 +118,7 @@ const el = {
   optIncludeContact: document.getElementById('opt-include-contact'),
 
   bulletinTitle: document.getElementById('bulletin-title'),
+  btnCopyTitle: document.getElementById('btn-copy-title'),
   bulletinPreview: document.getElementById('bulletin-preview'),
   bulletinPlaintext: document.getElementById('bulletin-plaintext'),
   btnViewPreview: document.getElementById('btn-view-preview'),
@@ -106,6 +129,7 @@ const el = {
   attachmentsEmpty: document.getElementById('attachments-empty'),
   attachmentsList: document.getElementById('attachments-list'),
   attachmentsFooter: document.getElementById('attachments-footer'),
+  btnToggleAllAtt: document.getElementById('btn-toggle-all-att'),
   optAutoAttach: document.getElementById('opt-auto-attach'),
   btnDownloadAttachments: document.getElementById('btn-download-attachments'),
   btnOpenDownloads: document.getElementById('btn-open-downloads'),
@@ -116,6 +140,7 @@ const el = {
   btnCopyPlain: document.getElementById('btn-copy-plain'),
 
   calSelectionSummary: document.getElementById('cal-selection-summary'),
+  btnToggleAllCal: document.getElementById('btn-toggle-all-cal'),
   btnAddCustomEvent: document.getElementById('btn-add-custom-event'),
   calendarEventsList: document.getElementById('calendar-events-list'),
   btnDownloadIcs: document.getElementById('btn-download-ics'),
@@ -125,9 +150,54 @@ const el = {
   historyList: document.getElementById('history-list')
 };
 
-function showStatus(message, type = 'info') {
-  el.statusBanner.textContent = message;
+function showStatus(message, type = 'info', action = null) {
   el.statusBanner.className = `status-banner ${type}`;
+  el.statusBanner.innerHTML = '';
+
+  const textSpan = document.createElement('span');
+  textSpan.textContent = message;
+  el.statusBanner.appendChild(textSpan);
+
+  if (action?.label && action?.onClick) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'status-action-btn';
+    btn.textContent = action.label;
+    btn.addEventListener('click', action.onClick);
+    el.statusBanner.appendChild(btn);
+  }
+}
+
+function updateStepper() {
+  const applyStep = (node, num, isDone, isActive) => {
+    if (!node) return;
+    node.classList.toggle('done', isDone);
+    node.classList.toggle('active', !isDone && isActive);
+    const numEl = node.querySelector('.step-num');
+    if (numEl) numEl.textContent = isDone ? '✓' : String(num);
+  };
+
+  applyStep(el.step1, 1, state.stepDone.extract, !state.stepDone.extract);
+  applyStep(
+    el.step2,
+    2,
+    state.stepDone.bulletin,
+    state.stepDone.extract && state.activeTab === 'bulletin'
+  );
+  applyStep(
+    el.step3,
+    3,
+    state.stepDone.calendar,
+    state.stepDone.extract && state.activeTab === 'calendar'
+  );
+}
+
+function formatDateWithWeekday(isoDate = '') {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate;
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  const w = WEEKDAYS_ZH[dt.getUTCDay()];
+  return `${isoDate}（${w}）`;
 }
 
 function getFormatOptions() {
@@ -143,6 +213,50 @@ function getFormatOptions() {
   };
 }
 
+function updateSettingsSummaryHint() {
+  if (!el.settingsSummaryHint) return;
+  const tpl = TEMPLATE_LABELS[el.selectTemplate.value] || '校網標準';
+  const tags = [tpl];
+  if (el.optIncludeDocNumber.checked) tags.push('含文號');
+  tags.push(el.optIncludeContact.checked ? '含聯絡人' : '已隱藏個資');
+  el.settingsSummaryHint.textContent = tags.join('・');
+}
+
+async function savePreferences() {
+  updateSettingsSummaryHint();
+  const prefs = {
+    template: el.selectTemplate.value,
+    simplifyTitle: el.optSimplifyTitle.checked,
+    includeAgency: el.optIncludeAgency.checked,
+    includeDocNumber: el.optIncludeDocNumber.checked,
+    includeDatesSummary: el.optIncludeDates.checked,
+    includeAttachments: el.optIncludeAttachments.checked,
+    includeContact: el.optIncludeContact.checked,
+    autoAttach: el.optAutoAttach.checked
+  };
+  await chrome.storage.local.set({ [STORAGE_KEY_PREFS]: prefs }).catch(() => {});
+}
+
+async function loadPreferences() {
+  const stored = await chrome.storage.local.get(STORAGE_KEY_PREFS).catch(() => ({}));
+  const prefs = stored?.[STORAGE_KEY_PREFS];
+  if (!prefs) {
+    updateSettingsSummaryHint();
+    return;
+  }
+  if (prefs.template && TEMPLATE_LABELS[prefs.template]) {
+    el.selectTemplate.value = prefs.template;
+  }
+  if (typeof prefs.simplifyTitle === 'boolean') el.optSimplifyTitle.checked = prefs.simplifyTitle;
+  if (typeof prefs.includeAgency === 'boolean') el.optIncludeAgency.checked = prefs.includeAgency;
+  if (typeof prefs.includeDocNumber === 'boolean') el.optIncludeDocNumber.checked = prefs.includeDocNumber;
+  if (typeof prefs.includeDatesSummary === 'boolean') el.optIncludeDates.checked = prefs.includeDatesSummary;
+  if (typeof prefs.includeAttachments === 'boolean') el.optIncludeAttachments.checked = prefs.includeAttachments;
+  if (typeof prefs.includeContact === 'boolean') el.optIncludeContact.checked = prefs.includeContact;
+  if (typeof prefs.autoAttach === 'boolean') el.optAutoAttach.checked = prefs.autoAttach;
+  updateSettingsSummaryHint();
+}
+
 function switchTab(tabName) {
   state.activeTab = tabName;
   const isBulletin = tabName === 'bulletin';
@@ -151,9 +265,18 @@ function switchTab(tabName) {
   el.tabBtnCalendar.classList.toggle('active', !isBulletin);
   el.tabBtnCalendar.setAttribute('aria-selected', String(!isBulletin));
 
-  if (!state.parsed) return;
+  if (!state.parsed) {
+    el.dockBulletin.classList.add('hidden');
+    el.dockCalendar.classList.add('hidden');
+    updateStepper();
+    return;
+  }
+
   el.panelBulletin.classList.toggle('hidden', !isBulletin);
   el.panelCalendar.classList.toggle('hidden', isBulletin);
+  el.dockBulletin.classList.toggle('hidden', !isBulletin);
+  el.dockCalendar.classList.toggle('hidden', isBulletin);
+  updateStepper();
 }
 
 function regenerateBulletin() {
@@ -162,8 +285,8 @@ function regenerateBulletin() {
 
   el.chipSourceType.textContent =
     state.parsed.sourceType === 'official_doc' ? '公文格式' : '一般網頁';
-  el.chipSuggestedTag.textContent = `建議標籤：${state.bulletin.suggestedTag}`;
-  el.chipSuggestedOffice.textContent = `建議處室：${state.bulletin.suggestedOffice}`;
+  el.chipSuggestedTag.textContent = `標籤：${state.bulletin.suggestedTag}`;
+  el.chipSuggestedOffice.textContent = `處室：${state.bulletin.suggestedOffice}`;
 
   el.bulletinTitle.value = state.bulletin.title;
   el.bulletinPreview.innerHTML = state.bulletin.html;
@@ -175,12 +298,16 @@ function renderCalendarEvents() {
   const selectedCount = events.filter((e) => e.selected).length;
 
   el.calendarCountBadge.textContent = String(selectedCount);
-  el.calSelectionSummary.textContent = `已勾選 ${selectedCount} / ${events.length} 筆事件`;
+  el.calSelectionSummary.textContent = `已勾選 ${selectedCount} / ${events.length} 筆`;
+  if (el.btnToggleAllCal) {
+    el.btnToggleAllCal.textContent = selectedCount === events.length && events.length > 0 ? '全不選' : '全選';
+    el.btnToggleAllCal.classList.toggle('hidden', events.length === 0);
+  }
 
   if (events.length === 0) {
     el.calendarEventsList.innerHTML = `
       <div class="empty-state">
-        <p>這份內容中沒有自動偵測到明確日期，你可以點右上角「＋ 手動新增」建立行事曆事件。</p>
+        <p style="margin:0;">這份內容未自動偵測到日期，可點右上角「＋ 手動新增」建立個人行事曆事件。</p>
       </div>
     `;
     return;
@@ -193,7 +320,7 @@ function renderCalendarEvents() {
         <div class="event-header">
           <label class="event-check-label">
             <input type="checkbox" class="ev-check" ${ev.selected ? 'checked' : ''} />
-            <span>納入行事曆</span>
+            <span class="event-weekday">${escapeHtml(formatDateWithWeekday(ev.startDate))}</span>
           </label>
           <span class="event-tag ${ev.isDocIssueDate ? 'issue-date' : ''}">
             ${escapeHtml(ev.label || '重要日期')}
@@ -242,11 +369,11 @@ function renderCalendarEvents() {
           />
         </div>
 
-        ${ev.context ? `<div class="event-context">來源句：${escapeHtml(ev.context)}</div>` : ''}
+        ${ev.context ? `<div class="event-context">摘錄：${escapeHtml(ev.context)}</div>` : ''}
 
         <div class="event-card-footer">
           <button type="button" class="btn-delete-ev" data-action="delete">移除</button>
-          <button type="button" class="btn btn-secondary btn-sm" data-action="open-gcal">
+          <button type="button" class="btn btn-secondary btn-xs" data-action="open-gcal">
             單筆加入 Google 日曆 ↗
           </button>
         </div>
@@ -255,7 +382,6 @@ function renderCalendarEvents() {
     )
     .join('');
 
-  // 綁定卡片事件
   el.calendarEventsList.querySelectorAll('.event-card').forEach((card) => {
     const idx = Number(card.dataset.idx);
     const ev = state.events[idx];
@@ -320,8 +446,9 @@ function renderCalendarEvents() {
     });
 
     card.querySelector('[data-action="open-gcal"]').addEventListener('click', () => {
-      const url = buildGoogleCalendarUrl(ev);
-      window.open(url, '_blank', 'noopener');
+      state.stepDone.calendar = true;
+      updateStepper();
+      window.open(buildGoogleCalendarUrl(ev), '_blank', 'noopener');
     });
   });
 }
@@ -379,7 +506,7 @@ function renderHistory() {
 function processExtractedContent(rawText, pageMeta = {}, { saveToHistory = true } = {}) {
   const cleaned = (rawText || '').trim();
   if (!cleaned) {
-    showStatus('沒有擷取到文字內容。若為 PDF 公文，請按「📋 貼上文字」手動貼上。', 'warn');
+    showStatus('沒有擷取到文字內容。若為 PDF 公文，請按「📋 貼上」手動貼上。', 'warn');
     return;
   }
 
@@ -387,8 +514,9 @@ function processExtractedContent(rawText, pageMeta = {}, { saveToHistory = true 
   state.pageMeta = pageMeta;
   state.parsed = parseInput(cleaned, pageMeta, state.forceMode);
   state.events = extractCalendarEvents(state.parsed);
+  state.stepDone = { extract: true, bulletin: false, calendar: false };
 
-  // 根據是否為內網公文系統自動設定「附上來源網址」預設值
+  // 根據是否為內網公文系統自動決定來源網址開關
   el.optIncludeUrl.checked = Boolean(state.parsed.sourceUrl && !state.parsed.isInternalSource);
 
   el.emptyState.classList.add('hidden');
@@ -405,9 +533,6 @@ function isExtractableUrl(url = '') {
   return /^https?:\/\//i.test(url);
 }
 
-/**
- * 列出所有開啟中的一般分頁與公文彈出視窗（排除瀏覽器系統頁與擴充功能頁）
- */
 async function refreshSourceTabs(preferredTabId = null) {
   if (!el.selectSourceTab) return;
   try {
@@ -430,7 +555,6 @@ async function refreshSourceTabs(preferredTabId = null) {
       }
     }
 
-    // 排序：彈出視窗優先（方便一眼找到公文彈出視窗），其次為目前使用中的分頁
     candidates.sort((a, b) => {
       if (a.isPopup !== b.isPopup) return a.isPopup ? -1 : 1;
       if (a.focused !== b.focused) return a.focused ? -1 : 1;
@@ -438,10 +562,10 @@ async function refreshSourceTabs(preferredTabId = null) {
       return 0;
     });
 
-    const optionsHtml = ['<option value="">自動（目前分頁／最近公文視窗）</option>'];
+    const optionsHtml = ['<option value="">自動（目前分頁／最新公文視窗）</option>'];
     for (const item of candidates) {
       const prefix = item.isPopup ? '🪟 [彈出視窗] ' : item.active ? '● ' : '';
-      const shortTitle = item.title.length > 36 ? `${item.title.slice(0, 36)}…` : item.title;
+      const shortTitle = item.title.length > 34 ? `${item.title.slice(0, 34)}…` : item.title;
       optionsHtml.push(
         `<option value="${item.id}" title="${escapeHtml(item.url)}">${escapeHtml(prefix + shortTitle)}</option>`
       );
@@ -466,13 +590,11 @@ async function resolveTargetExtractTab(explicitTabId = null) {
     }
   }
 
-  // 1. 優先取目前視窗的啟用分頁（若不是擴充功能自己的獨立視窗）
   const [currentActive] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (currentActive?.id && isExtractableUrl(currentActive.url || '')) {
     return currentActive;
   }
 
-  // 2. 若小幫手開在獨立浮動視窗中，優先取使用者最後瀏覽／聚焦的公文或網頁分頁
   const stored = await chrome.storage.local.get('lastFocusedWebTabId').catch(() => ({}));
   if (stored?.lastFocusedWebTabId) {
     try {
@@ -481,11 +603,10 @@ async function resolveTargetExtractTab(explicitTabId = null) {
         return lastTab;
       }
     } catch {
-      // Tab already closed
+      // Tab closed
     }
   }
 
-  // 3. 否則尋找最新開啟的彈出視窗或一般視窗啟用分頁
   const windows = await chrome.windows.getAll({ populate: true });
   const popupTabs = [];
   for (const win of windows) {
@@ -514,19 +635,17 @@ async function extractFromActiveTab(targetTabId = null) {
     const tab = await resolveTargetExtractTab(targetTabId);
 
     if (!tab?.id) {
-      showStatus('找不到可擷取的網頁或公文視窗，請確認公文分頁已開啟並按「🔄」重整清單。', 'error');
+      showStatus('找不到可擷取的網頁或公文視窗，請確認頁面已開啟並按 🔄 重整。', 'error');
       return;
     }
 
     if (/^(?:chrome|edge|about|chrome-extension):/i.test(tab.url || '')) {
-      showStatus('目前選到瀏覽器系統頁面，請在「來源」下拉選單挑選公文視窗或外部網頁再試。', 'warn');
+      showStatus('目前選到瀏覽器系統頁，請在「來源」選單挑選公文視窗或外部網頁再試。', 'warn');
       return;
     }
 
-    // 重整來源清單但保持「自動」選項不被鎖死在舊公文分頁
     await refreshSourceTabs();
-
-    showStatus(`正在掃描「${(tab.title || '目標頁面').slice(0, 24)}」與內嵌框架內容...`, 'info');
+    showStatus(`正在掃描「${(tab.title || '目標頁面').slice(0, 22)}」...`, 'info');
 
     const injectionResults = await chrome.scripting.executeScript({
       target: { tabId: tab.id, allFrames: true },
@@ -542,17 +661,17 @@ async function extractFromActiveTab(targetTabId = null) {
       if (best?.isPdfPage) {
         el.pasteDrawer.classList.remove('hidden');
         showStatus(
-          '偵測到 PDF 檢視頁（瀏覽器限制直接讀取 PDF 內文），請在 PDF 內按 Ctrl+A、Ctrl+C 後貼到上方文字框解析。',
+          '偵測到 PDF 檢視頁：請在 PDF 內按 Ctrl+A、Ctrl+C 後貼到上方文字框解析。',
           'warn'
         );
       } else {
-        showStatus('無法從此頁面擷取文字，請嘗試反白選取文字後按右鍵擷取，或使用「貼上文字」。', 'warn');
+        showStatus('無法從此頁面擷取文字，請反白選取文字後按右鍵擷取，或使用「📋 貼上」。', 'warn');
       }
       return;
     }
 
     state.lastExtractedTabId = tab.id;
-    state.attachments = best.attachments || [];
+    state.attachments = (best.attachments || []).map((a) => ({ ...a, downloaded: false }));
     renderAttachments();
 
     processExtractedContent(best.text, {
@@ -562,16 +681,16 @@ async function extractFromActiveTab(targetTabId = null) {
     });
 
     const modeLabel = state.parsed.sourceType === 'official_doc' ? '公文' : '一般網頁';
-    const selHint = best.usedSelection ? '（採用反白選取範圍）' : '';
+    const selHint = best.usedSelection ? '（反白範圍）' : '';
     const activeEventCount = state.events.filter((e) => e.selected).length;
     const attHint =
-      state.attachments.length > 0 ? `、${state.attachments.length} 個可下載附件` : '';
+      state.attachments.length > 0 ? `、${state.attachments.length} 個附件` : '';
     showStatus(
-      `擷取成功！辨識為「${modeLabel}」${selHint}，偵測到 ${activeEventCount} 個建議行事曆日期${attHint}。`,
+      `擷取成功！辨識為「${modeLabel}」${selHint}：${activeEventCount} 個行事曆日期${attHint}。`,
       'success'
     );
   } catch (err) {
-    showStatus(`擷取失敗：${err?.message || '此網頁可能限制腳本存取，請改用貼上文字模式。'}`, 'error');
+    showStatus(`擷取失敗：${err?.message || '此頁面限制腳本存取，請改用「📋 貼上」。'}`, 'error');
   }
 }
 
@@ -604,21 +723,42 @@ async function copyAttachmentDebugSnapshot() {
     }
 
     if (reportLines.length <= 1) {
-      showStatus('此頁面目前未找到含「附件」或常見副檔名的 HTML 元素（請確認是否需先點開「附件」頁籤）。', 'warn');
+      showStatus('此頁面未找到含「附件」或副檔名的可見元素。', 'warn');
       return;
     }
 
     await navigator.clipboard.writeText(reportLines.join('\n'));
-    showStatus('已複製去敏後的附件區 HTML 結構至剪貼簿！直接貼回對話即可精準對接貴校公文系統。', 'success');
+    showStatus('已複製去敏頁面結構至剪貼簿！', 'success');
   } catch (err) {
     showStatus(`無法讀取結構：${err?.message || '請確認公文分頁仍開啟中。'}`, 'error');
+  }
+}
+
+function updateAttachmentControlsSummary() {
+  const list = state.attachments || [];
+  const selectedCount = list.filter((a) => a.selected).length;
+  el.attachmentsCount.textContent = String(list.length);
+
+  if (el.attachmentsTabBadge) {
+    el.attachmentsTabBadge.textContent = `${list.length} 附件`;
+    el.attachmentsTabBadge.classList.toggle('hidden', list.length === 0);
+  }
+
+  if (el.btnDownloadAttachments) {
+    el.btnDownloadAttachments.textContent =
+      selectedCount > 0 ? `📥 批次下載已勾選附件（${selectedCount}）` : '📥 請先勾選附件';
+  }
+
+  if (el.btnToggleAllAtt) {
+    el.btnToggleAllAtt.classList.toggle('hidden', list.length <= 1);
+    el.btnToggleAllAtt.textContent = selectedCount === list.length ? '全不選' : '全選';
   }
 }
 
 function renderAttachments() {
   if (!el.attachmentsCard) return;
   const list = state.attachments || [];
-  el.attachmentsCount.textContent = String(list.length);
+  updateAttachmentControlsSummary();
 
   if (list.length === 0) {
     el.attachmentsEmpty?.classList.remove('hidden');
@@ -634,16 +774,16 @@ function renderAttachments() {
   el.attachmentsList.innerHTML = list
     .map(
       (att, idx) => `
-      <li class="attachment-row" data-aidx="${idx}">
+      <li class="attachment-row ${att.downloaded ? 'downloaded' : ''}" data-aidx="${idx}">
         <label title="${escapeHtml(att.href || att.name)}">
           <input type="checkbox" class="att-check" ${att.selected ? 'checked' : ''} />
           <span class="attachment-name">${escapeHtml(att.name)}</span>
         </label>
-        <span class="attachment-kind ${att.kind === 'click' ? 'click' : ''}">
-          ${att.kind === 'click' ? '按鈕下載' : '網址'}
+        <span class="attachment-kind ${att.downloaded ? 'done' : att.kind === 'click' ? 'click' : ''}">
+          ${att.downloaded ? '✓ 已下載' : att.kind === 'click' ? '公文附件' : '網址'}
         </span>
         <button type="button" class="btn-dl-one" data-action="dl-one" title="立即下載此附件">
-          ⬇ 下載
+          ${att.downloaded ? '↻ 重下' : '⬇ 下載'}
         </button>
       </li>
     `
@@ -655,11 +795,14 @@ function renderAttachments() {
     const att = state.attachments[idx];
     row.querySelector('.att-check').addEventListener('change', (e) => {
       att.selected = e.target.checked;
+      updateAttachmentControlsSummary();
     });
     row.querySelector('[data-action="dl-one"]').addEventListener('click', async () => {
       const ok = await downloadSingleAttachment(att);
       if (ok) {
-        showStatus(`已觸發下載：${att.name}`, 'success');
+        att.downloaded = true;
+        renderAttachments();
+        showStatus(`已下載：${att.name}`, 'success');
       }
     });
   });
@@ -672,7 +815,6 @@ function delay(ms) {
 async function triggerNativeClickDownload(att) {
   if (!att?.tabId || !att?.attId) return { ok: false, message: '缺少原公文分頁資訊' };
   try {
-    // 先確保原公文分頁處於啟用狀態，避免瀏覽器擋掉背景分頁的下載或 window.open
     await chrome.tabs.update(att.tabId, { active: true }).catch(() => {});
     const res = await chrome.scripting.executeScript({
       target: { tabId: att.tabId, frameIds: [att.frameId ?? 0] },
@@ -696,7 +838,6 @@ async function tryChromeDownload(url, filename) {
     });
     if (!downloadId) return false;
 
-    // 等待 650ms 檢查是否被公文伺服器中斷（例如缺 Referer 回 403/500）
     await delay(650);
     const items = await chrome.downloads.search({ id: downloadId }).catch(() => []);
     const item = items?.[0];
@@ -713,7 +854,6 @@ async function downloadSingleAttachment(att) {
   if (!att) return false;
   const folderName = el.bulletinTitle.value.trim() || state.bulletin.title || '公文附件';
 
-  // 1. 直接網址型附件：優先以專屬資料夾下載，若檔名問題則不指定子路徑重試，若遭伺服器中斷則自動改點原按鈕
   if (att.kind === 'url' && att.href) {
     const okWithFolder = await tryChromeDownload(att.href, buildDownloadPath(folderName, att.name));
     if (okWithFolder) return true;
@@ -722,11 +862,10 @@ async function downloadSingleAttachment(att) {
     if (okDefault) return true;
   }
 
-  // 2. 按鈕型附件（或網址下載被公文伺服器擋住）：在頁面 MAIN 主環境觸發原生點擊
   const clickRes = await triggerNativeClickDownload(att);
   if (!clickRes?.ok) {
     showStatus(
-      `無法下載「${att.name}」：${clickRes?.message || '請確認原公文視窗尚未關閉，或點右上角「🔍 結構」複製回報'}`,
+      `無法下載「${att.name}」：${clickRes?.message || '請確認原公文視窗尚未關閉'}`,
       'warn'
     );
     return false;
@@ -743,25 +882,27 @@ async function downloadSelectedAttachments() {
 
   showStatus(`正在依序下載 ${selected.length} 個附件...`, 'info');
   let okCount = 0;
-  let usedFolder = false;
 
   for (let i = 0; i < selected.length; i++) {
     const att = selected[i];
-    if (att.kind === 'url' && att.href) usedFolder = true;
     const ok = await downloadSingleAttachment(att);
-    if (ok) okCount++;
+    if (ok) {
+      att.downloaded = true;
+      okCount++;
+      renderAttachments();
+    }
     if (i < selected.length - 1) {
-      await delay(att.kind === 'click' ? 650 : 300);
+      await delay(att.kind === 'click' ? 750 : 300);
     }
   }
 
   if (okCount > 0) {
-    const whereHint = usedFolder
-      ? '（已歸類至「下載/南新公佈欄附件/」子資料夾，可點「📂 下載資料夾」開啟）'
-      : '（已透過公文系統原生按鈕觸發下載）';
-    showStatus(`已完成觸發 ${okCount} / ${selected.length} 個附件下載！${whereHint}`, 'success');
+    showStatus(`已觸發下載 ${okCount} / ${selected.length} 個附件！`, 'success', {
+      label: '📂 開啟資料夾',
+      onClick: () => chrome.downloads?.showDefaultFolder?.()
+    });
   } else {
-    showStatus('附件下載失敗，請確認原公文分頁仍開啟中，或直接於原公文頁點擊下載。', 'error');
+    showStatus('附件下載失敗，請確認原公文視窗仍開啟中。', 'error');
   }
 }
 
@@ -798,7 +939,9 @@ async function copyRichToClipboard() {
         'text/plain': new Blob([fullPlain], { type: 'text/plain' })
       });
       await navigator.clipboard.write([item]);
-      showStatus('已複製含排版內容！可直接到公佈欄編輯器按 Ctrl+V 貼上。', 'success');
+      state.stepDone.bulletin = true;
+      updateStepper();
+      showStatus('✓ 已複製含排版內容，可直接 Ctrl+V 貼到編輯器！', 'success');
       return;
     }
   } catch {
@@ -806,32 +949,35 @@ async function copyRichToClipboard() {
   }
 
   await navigator.clipboard.writeText(fullPlain);
-  showStatus('已複製文字至剪貼簿。', 'success');
+  state.stepDone.bulletin = true;
+  updateStepper();
+  showStatus('✓ 已複製公告內容至剪貼簿。', 'success');
 }
 
 async function copyPlainToClipboard() {
   const payload = getCurrentBulletinPayload();
   const fullPlain = payload.title ? `${payload.title}\n\n${payload.plainText}` : payload.plainText;
   await navigator.clipboard.writeText(fullPlain);
-  showStatus('已複製純文字公告（含標題）至剪貼簿！', 'success');
+  state.stepDone.bulletin = true;
+  updateStepper();
+  showStatus('✓ 已複製純文字公告（含標題）！', 'success');
 }
 
 async function resolveTargetAutofillTab() {
-  // 1. 若目前視窗啟用分頁已是南新網站或一般網頁，先檢查是否就是發文頁
   const [currentActive] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (currentActive?.id && /nsps\.cyc\.edu\.tw.*tadnews/i.test(currentActive.url || '')) {
     return currentActive;
   }
 
-  // 2. 跨視窗尋找已開啟的南新國小發文頁（post.php 優先）
   const allTabs = await chrome.tabs.query({});
-  const nspsPostTab = allTabs.find((t) => t.id && /nsps\.cyc\.edu\.tw\/modules\/tadnews\/post\.php/i.test(t.url || ''));
+  const nspsPostTab = allTabs.find(
+    (t) => t.id && /nsps\.cyc\.edu\.tw\/modules\/tadnews\/post\.php/i.test(t.url || '')
+  );
   if (nspsPostTab) return nspsPostTab;
 
   const nspsTab = allTabs.find((t) => t.id && /nsps\.cyc\.edu\.tw/i.test(t.url || ''));
   if (nspsTab) return nspsTab;
 
-  // 3. 退回目前視窗啟用分頁（若不是擴充功能本身）
   if (currentActive?.id && isExtractableUrl(currentActive.url || '')) {
     return currentActive;
   }
@@ -841,14 +987,14 @@ async function resolveTargetAutofillTab() {
 
 async function fetchSelectedAttachmentsForAutofill() {
   if (!el.optAutoAttach?.checked) return { files: [], skipped: 0 };
-  const selected = (state.attachments || []).filter((a) => a.selected);
+  const selected = (state.attachments || []).filter((a) => a.selected && a.kind === 'url');
   if (selected.length === 0) return { files: [], skipped: 0 };
 
   const files = [];
   let skipped = 0;
 
   for (const att of selected) {
-    if (att.kind !== 'url' || !att.href || !att.tabId) {
+    if (!att.href || !att.tabId) {
       skipped++;
       continue;
     }
@@ -876,7 +1022,10 @@ async function autofillCurrentTab() {
   try {
     const tab = await resolveTargetAutofillTab();
     if (!tab?.id) {
-      showStatus('找不到南新國小發文分頁，請先按右上角「南新發文頁 ↗」登入並開啟發文頁面。', 'warn');
+      showStatus('尚未開啟南新國小發文頁，請先開啟並登入。', 'warn', {
+        label: '開啟發文頁 ↗',
+        onClick: () => window.open(NSPS_POST_URL, '_blank', 'noopener')
+      });
       return;
     }
 
@@ -886,12 +1035,12 @@ async function autofillCurrentTab() {
       return;
     }
 
-    let skippedAttachCount = 0;
-    if (el.optAutoAttach?.checked && state.attachments.some((a) => a.selected)) {
-      showStatus('正在準備公告內容並嘗試讀取已勾選附件...', 'info');
+    let skippedUrlAtt = 0;
+    if (el.optAutoAttach?.checked && state.attachments.some((a) => a.selected && a.kind === 'url')) {
+      showStatus('正在準備公告內容並讀取網址型附件...', 'info');
       const { files, skipped } = await fetchSelectedAttachmentsForAutofill();
       payload.files = files;
-      skippedAttachCount = skipped;
+      skippedUrlAtt = skipped;
     }
 
     const results = await chrome.scripting.executeScript({
@@ -903,23 +1052,26 @@ async function autofillCurrentTab() {
 
     const report = results?.[0]?.result;
     if (report?.ok) {
+      state.stepDone.bulletin = true;
+      updateStepper();
       if (tab.windowId) {
         await chrome.tabs.update(tab.id, { active: true }).catch(() => {});
         await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
       }
-      const skipHint =
-        skippedAttachCount > 0
-          ? ` 另有 ${skippedAttachCount} 個附件無法直接帶入，請按「📥 批次下載已勾選附件」後手動上傳。`
+      const clickAttCount = state.attachments.filter((a) => a.selected && a.kind === 'click' && !a.downloaded).length;
+      const hint =
+        clickAttCount > 0 || skippedUrlAtt > 0
+          ? ` 提醒：還有 ${clickAttCount + skippedUrlAtt} 個附件尚未下載上傳。`
           : '';
-      showStatus(`${report.message}${skipHint}`, 'success');
+      showStatus(`${report.message}${hint}`, 'success');
     } else {
-      showStatus(
-        report?.message || '目前分頁找不到南新公佈欄發文表單，請先切到發文頁再點一次。',
-        'warn'
-      );
+      showStatus(report?.message || '找不到南新發文表單，請先開啟並登入發文頁。', 'warn', {
+        label: '開啟發文頁 ↗',
+        onClick: () => window.open(NSPS_POST_URL, '_blank', 'noopener')
+      });
     }
   } catch (err) {
-    showStatus(`無法自動填入此分頁：${err?.message || '請改用「複製（含排版）」手動貼上。'}`, 'error');
+    showStatus(`無法自動填入此分頁：${err?.message || '請改用「📑 複製（含排版）」手動貼上。'}`, 'error');
   }
 }
 
@@ -946,7 +1098,9 @@ function downloadSelectedIcs() {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-  showStatus(`已下載 ${selected.length} 筆事件至 .ics 行事曆檔！雙擊即可匯入 Google / Apple / Outlook 日曆。`, 'success');
+  state.stepDone.calendar = true;
+  updateStepper();
+  showStatus(`✓ 已下載 ${selected.length} 筆事件至 .ics 檔（Google / Apple / Outlook 通用）。`, 'success');
 }
 
 function openSelectedInGoogleCalendar() {
@@ -958,7 +1112,7 @@ function openSelectedInGoogleCalendar() {
 
   if (selected.length > 4) {
     const ok = window.confirm(
-      `目前勾選了 ${selected.length} 筆事件，將依序開啟 ${selected.length} 個 Google 日曆分頁；若要一次匯入建議改用「下載 .ics 檔」。確定要全部開啟嗎？`
+      `目前勾選了 ${selected.length} 筆事件，將開啟 ${selected.length} 個 Google 日曆分頁；若要一次匯入建議改用「下載 .ics」。確定要全部開啟嗎？`
     );
     if (!ok) return;
   }
@@ -966,7 +1120,9 @@ function openSelectedInGoogleCalendar() {
   selected.forEach((ev) => {
     window.open(buildGoogleCalendarUrl(ev), '_blank', 'noopener');
   });
-  showStatus(`已開啟 ${selected.length} 筆 Google 日曆預填視窗，確認後按「儲存」即可！`, 'success');
+  state.stepDone.calendar = true;
+  updateStepper();
+  showStatus(`✓ 已開啟 ${selected.length} 筆 Google 日曆預填視窗，按「儲存」即可！`, 'success');
 }
 
 function addCustomEvent() {
@@ -988,6 +1144,17 @@ function addCustomEvent() {
     context: ''
   });
   renderCalendarEvents();
+}
+
+function loadSampleDemo() {
+  state.attachments = [];
+  renderAttachments();
+  processExtractedContent(SAMPLE_OFFICIAL_DOC, {
+    url: 'https://edoc.cyc.edu.tw/demo',
+    title: '嘉義縣政府函 - 數位閱讀研習',
+    links: []
+  });
+  showStatus('已載入模擬公文範例！可測試公佈欄排版與行事曆日期偵測。', 'info');
 }
 
 async function consumePendingContextExtract() {
@@ -1012,7 +1179,6 @@ async function consumePendingContextExtract() {
   }
 }
 
-// 事件監聽初始化
 function initListeners() {
   el.btnExtractTab.addEventListener('click', () => extractFromActiveTab());
 
@@ -1021,6 +1187,10 @@ function initListeners() {
     if (!el.pasteDrawer.classList.contains('hidden')) {
       el.manualRawText.focus();
     }
+  });
+
+  el.btnClosePaste?.addEventListener('click', () => {
+    el.pasteDrawer.classList.add('hidden');
   });
 
   el.btnParseManual.addEventListener('click', () => {
@@ -1041,16 +1211,8 @@ function initListeners() {
     el.manualRawText.focus();
   });
 
-  el.btnLoadSample.addEventListener('click', () => {
-    state.attachments = [];
-    renderAttachments();
-    processExtractedContent(SAMPLE_OFFICIAL_DOC, {
-      url: 'https://edoc.cyc.edu.tw/demo',
-      title: '嘉義縣政府函 - 數位閱讀研習',
-      links: []
-    });
-    showStatus('已載入模擬公文範例！你可以測試公佈欄排版與行事曆日期偵測。', 'info');
-  });
+  el.btnLoadSample.addEventListener('click', loadSampleDemo);
+  el.btnEmptySample?.addEventListener('click', loadSampleDemo);
 
   el.tabBtnBulletin.addEventListener('click', () => switchTab('bulletin'));
   el.tabBtnCalendar.addEventListener('click', () => switchTab('calendar'));
@@ -1073,7 +1235,19 @@ function initListeners() {
     el.optIncludeContact
   ];
   formatTriggerControls.forEach((ctrl) => {
-    ctrl.addEventListener('change', regenerateBulletin);
+    ctrl.addEventListener('change', () => {
+      savePreferences();
+      regenerateBulletin();
+    });
+  });
+
+  el.optAutoAttach?.addEventListener('change', () => savePreferences());
+
+  el.btnCopyTitle?.addEventListener('click', async () => {
+    const t = el.bulletinTitle.value.trim();
+    if (!t) return;
+    await navigator.clipboard.writeText(t);
+    showStatus('✓ 已複製標題！', 'success');
   });
 
   el.btnViewPreview.addEventListener('click', () => {
@@ -1092,17 +1266,32 @@ function initListeners() {
     el.bulletinPreview.classList.add('hidden');
   });
 
+  el.btnToggleAllAtt?.addEventListener('click', () => {
+    const allChecked = state.attachments.every((a) => a.selected);
+    state.attachments.forEach((a) => {
+      a.selected = !allChecked;
+    });
+    renderAttachments();
+  });
+
   el.btnDownloadAttachments.addEventListener('click', downloadSelectedAttachments);
   el.btnDebugAttachments?.addEventListener('click', copyAttachmentDebugSnapshot);
   el.btnOpenDownloads.addEventListener('click', () => {
-    if (chrome.downloads?.showDefaultFolder) {
-      chrome.downloads.showDefaultFolder();
-    }
+    chrome.downloads?.showDefaultFolder?.();
   });
 
   el.btnAutofillNsps.addEventListener('click', autofillCurrentTab);
   el.btnCopyRich.addEventListener('click', copyRichToClipboard);
   el.btnCopyPlain.addEventListener('click', copyPlainToClipboard);
+
+  el.btnToggleAllCal?.addEventListener('click', () => {
+    const allChecked = state.events.every((e) => e.selected);
+    state.events.forEach((e) => {
+      e.selected = !allChecked;
+    });
+    renderCalendarEvents();
+    regenerateBulletin();
+  });
 
   el.btnAddCustomEvent.addEventListener('click', addCustomEvent);
   el.btnDownloadIcs.addEventListener('click', downloadSelectedIcs);
@@ -1110,7 +1299,7 @@ function initListeners() {
 
   el.btnRefreshTabs.addEventListener('click', () => {
     refreshSourceTabs().then(() => {
-      showStatus('已重新整理開啟中的分頁與彈出視窗清單。', 'info');
+      showStatus('已重新整理分頁與彈出視窗清單。', 'info');
     });
   });
 
@@ -1120,7 +1309,6 @@ function initListeners() {
     }
   });
 
-  // 當公文彈出視窗開啟或分頁切換時，自動同步來源清單
   let refreshTimer = null;
   const scheduleRefreshTabs = () => {
     clearTimeout(refreshTimer);
@@ -1146,9 +1334,11 @@ async function bootstrap() {
   }
 
   initListeners();
+  await loadPreferences();
   const stored = await chrome.storage.local.get(STORAGE_KEY_HISTORY);
   state.history = Array.isArray(stored?.[STORAGE_KEY_HISTORY]) ? stored[STORAGE_KEY_HISTORY] : [];
   renderHistory();
+  updateStepper();
   await refreshSourceTabs();
   await consumePendingContextExtract();
 }
