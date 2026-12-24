@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>南新公佈欄與行事曆小幫手</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <img src="icons/icon48.png" alt="Logo" class="brand-icon" />
+          <div>
+            <h1>南新公佈欄小幫手</h1>
+            <p class="subtitle">100% 本機解析・公文資料不外傳</p>
+          </div>
+        </div>
+        <a
+          class="link-btn"
+          href="https://www.nsps.cyc.edu.tw/modules/tadnews/post.php"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="開啟南新國小處室公告發文頁"
+        >
+          南新發文頁 ↗
+        </a>
+      </div>
+
+      <div class="capture-actions">
+        <button id="btn-extract-tab" class="btn btn-primary" type="button">
+          ⚡ 擷取目前分頁
+        </button>
+        <button id="btn-toggle-paste" class="btn btn-secondary" type="button">
+          📋 貼上文字
+        </button>
+        <button id="btn-load-sample" class="btn btn-ghost" type="button" title="載入模擬公文測試效果">
+          範例
+        </button>
+      </div>
+
+      <section id="paste-drawer" class="paste-drawer hidden">
+        <label for="manual-raw-text" class="field-label">
+          手動貼上公文／PDF 文字（純本機解析）：
+        </label>
+        <textarea
+          id="manual-raw-text"
+          rows="6"
+          placeholder="在此貼上公文全文或網頁段落（支援民國年、主旨、說明、附件、時間與地點自動辨識）..."
+        ></textarea>
+        <div class="paste-drawer-actions">
+          <button id="btn-parse-manual" class="btn btn-primary btn-sm" type="button">
+            開始解析
+          </button>
+          <button id="btn-clear-manual" class="btn btn-ghost btn-sm" type="button">
+            清除
+          </button>
+        </div>
+      </section>
+
+      <div id="status-banner" class="status-banner hidden" role="status" aria-live="polite"></div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button
+        id="tab-btn-bulletin"
+        class="tab-btn active"
+        role="tab"
+        aria-selected="true"
+        data-tab="bulletin"
+        type="button"
+      >
+        📢 公佈欄轉貼
+      </button>
+      <button
+        id="tab-btn-calendar"
+        class="tab-btn"
+        role="tab"
+        aria-selected="false"
+        data-tab="calendar"
+        type="button"
+      >
+        📅 加入行事曆
+        <span id="calendar-count-badge" class="badge">0</span>
+      </button>
+    </nav>
+
+    <main class="main-content">
+      <!-- 空狀態 -->
+      <section id="empty-state" class="empty-state">
+        <div class="empty-icon">📄</div>
+        <h2>尚未擷取內容</h2>
+        <p>
+          打開<strong>公文系統公文頁</strong>或任何外部網頁後，點擊上方「<strong>⚡ 擷取目前分頁</strong>」，
+          也可以反白選取文字後按右鍵擷取，或按「<strong>範例</strong>」先試用看看。
+        </p>
+      </section>
+
+      <!-- 分頁 1：公佈欄轉貼 -->
+      <section id="panel-bulletin" class="tab-panel hidden">
+        <div class="meta-strip">
+          <div class="meta-chips">
+            <span id="chip-source-type" class="chip chip-blue">公文格式</span>
+            <span id="chip-suggested-tag" class="chip chip-green">建議標籤：公告</span>
+            <span id="chip-suggested-office" class="chip chip-slate">建議處室：教務處</span>
+          </div>
+          <select id="select-parse-mode" class="compact-select" title="切換解析模式">
+            <option value="auto">自動判斷</option>
+            <option value="official_doc">強制公文模式</option>
+            <option value="webpage">強制網頁模式</option>
+          </select>
+        </div>
+
+        <div class="card">
+          <div class="card-row-between">
+            <label for="select-template" class="field-label">公佈欄範本</label>
+            <select id="select-template" class="compact-select">
+              <option value="standard">校網標準格式</option>
+              <option value="concise">簡潔轉知格式</option>
+              <option value="full">完整原文格式</option>
+            </select>
+          </div>
+
+          <div class="options-grid">
+            <label class="checkbox-item">
+              <input id="opt-simplify-title" type="checkbox" checked />
+              <span>精簡主旨套語</span>
+            </label>
+            <label class="checkbox-item">
+              <input id="opt-include-agency" type="checkbox" checked />
+              <span>顯示發文機關</span>
+            </label>
+            <label class="checkbox-item">
+              <input id="opt-include-doc-number" type="checkbox" />
+              <span>顯示發文字號</span>
+            </label>
+            <label class="checkbox-item">
+              <input id="opt-include-dates" type="checkbox" checked />
+              <span>內文含時間摘要</span>
+            </label>
+            <label class="checkbox-item">
+              <input id="opt-include-attachments" type="checkbox" checked />
+              <span>顯示附件提醒</span>
+            </label>
+            <label class="checkbox-item">
+              <input id="opt-include-url" type="checkbox" />
+              <span>附上來源網址</span>
+            </label>
+            <label class="checkbox-item">
+              <input id="opt-include-contact" type="checkbox" />
+              <span>顯示承辦個資</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <label for="bulletin-title" class="field-label">公佈欄標題（可直接編輯）</label>
+          <input id="bulletin-title" type="text" class="text-input" placeholder="公告標題..." />
+
+          <div class="card-row-between mt-10">
+            <label class="field-label">公佈欄內文</label>
+            <div class="segmented">
+              <button id="btn-view-preview" class="seg-btn active" type="button">排版預覽</button>
+              <button id="btn-view-plain" class="seg-btn" type="button">純文字編輯</button>
+            </div>
+          </div>
+
+          <div id="bulletin-preview" class="rich-preview" contenteditable="true" spellcheck="false"></div>
+          <textarea id="bulletin-plaintext" class="plain-editor hidden" rows="10"></textarea>
+        </div>
+
+        <div class="sticky-actions">
+          <button id="btn-autofill-nsps" class="btn btn-accent btn-full" type="button">
+            ✨ 一鍵填入目前分頁的南新公佈欄
+          </button>
+          <div class="action-row">
+            <button id="btn-copy-rich" class="btn btn-primary" type="button">
+              📑 複製（含排版）
+            </button>
+            <button id="btn-copy-plain" class="btn btn-secondary" type="button">
+              📝 複製純文字
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 分頁 2：加入行事曆 -->
+      <section id="panel-calendar" class="tab-panel hidden">
+        <div class="cal-toolbar">
+          <span id="cal-selection-summary" class="cal-summary">已勾選 0 / 0 筆事件</span>
+          <button id="btn-add-custom-event" class="btn btn-secondary btn-sm" type="button">
+            ＋ 手動新增
+          </button>
+        </div>
+
+        <div id="calendar-events-list" class="events-list"></div>
+
+        <div class="sticky-actions">
+          <div class="action-row">
+            <button id="btn-download-ics" class="btn btn-primary" type="button">
+              📥 下載 .ics 檔（多平台）
+            </button>
+            <button id="btn-open-gcal-selected" class="btn btn-accent" type="button">
+              📅 開啟 Google 日曆
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="history-footer">
+      <details id="history-details">
+        <summary>最近本機紀錄（<span id="history-count">0</span>）</summary>
+        <ul id="history-list" class="history-list"></ul>
+      </details>
+    </footer>
+  </div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

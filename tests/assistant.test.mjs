@@ -1,0 +1,231 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  isOfficialDocument,
+  simplifySubject,
+  parseInput,
+  isInternalOrGovDocUrl
+} from '../extension/lib/parsers.js';
+import {
+  extractCalendarEvents,
+  parseTimeRange,
+  buildGoogleCalendarUrl,
+  buildIcsContent
+} from '../extension/lib/calendar.js';
+import { formatBulletin, suggestMetadata } from '../extension/lib/formatter.js';
+import { selectBestFrameResult } from '../extension/content/extractor.js';
+
+const SAMPLE_DOC = `嘉義縣政府 函
+機關地址：61249嘉義縣太保市祥和一路東段1號
+承辦人：林小明
+電話：05-3620123轉8910
+電子信箱：demo@mail.cyhg.gov.tw
+
+受文者：嘉義縣太保市南新國民小學
+發文日期：中華民國115年12月22日
+發文字號：府教社字第1150312456號
+速別：普通件
+附件：實施計畫.pdf、報名表.docx
+
+主旨：函轉本縣115學年度「數位閱讀與AI教學應用」教師增能研習實施計畫，請貴校鼓勵教師踴躍報名參加並惠予公假登記，請查照。
+
+說明：
+一、依據嘉義縣115學年度精進國民中小學教師教學專業與課程品質整體推動計畫辦理。
+二、旨揭研習資訊如下：
+(一)研習時間：115年12月30日（星期三）下午1時30分至4時30分。
+(二)研習地點：嘉義縣太保市南新國民小學第一棟四樓視聽教室。
+(三)報名期限：即日起至115年12月28日止，請至全國教師在職進修資訊網（https://www3.inservice.edu.tw/）完成線上報名。
+三、本案全程參與者核予研習時數3小時。
+
+正本：本縣各國民小學
+副本：本府教育處社會教育科`;
+
+test('辨識台灣公文結構與欄位抽取', () => {
+  assert.equal(isOfficialDocument(SAMPLE_DOC), true);
+
+  const parsed = parseInput(SAMPLE_DOC, {
+    url: 'https://edoc.cyc.edu.tw/view?id=123',
+    title: '雲端公文系統'
+  });
+
+  assert.equal(parsed.sourceType, 'official_doc');
+  assert.equal(parsed.agency, '嘉義縣政府');
+  assert.equal(parsed.docDate, '中華民國115年12月22日');
+  assert.equal(parsed.docNumber, '府教社字第1150312456號');
+  assert.equal(parsed.isInternalSource, true);
+  assert.match(parsed.simplifiedTitle, /數位閱讀與AI教學應用/);
+  assert.doesNotMatch(parsed.simplifiedTitle, /函轉|請查照/);
+  assert.ok(parsed.attachments.includes('實施計畫.pdf'));
+  assert.ok(parsed.attachments.includes('報名表.docx'));
+  assert.ok(parsed.links.some((l) => l.href === 'https://www3.inservice.edu.tw/'));
+  assert.ok(parsed.contactLines.some((c) => c.includes('林小明')));
+});
+
+test('主旨精簡能移除多層開頭與結尾公文套語', () => {
+  const simplified = simplifySubject(
+    '函轉有關檢送「115學年度世界母語日藝文創作比賽實施計畫」乙案，詳如說明，請查照轉知。'
+  );
+  assert.equal(simplified, '「115學年度世界母語日藝文創作比賽實施計畫」');
+});
+
+test('判斷內網／公文系統網址與外部公開網址', () => {
+  assert.equal(isInternalOrGovDocUrl('https://edoc.cyc.edu.tw/doc/123'), true);
+  assert.equal(isInternalOrGovDocUrl('http://10.1.2.3/od/view'), true);
+  assert.equal(isInternalOrGovDocUrl('https://www.nsps.cyc.edu.tw/modules/tadnews/index.php'), false);
+  assert.equal(isInternalOrGovDocUrl('https://www3.inservice.edu.tw/'), false);
+});
+
+test('民國年、時間區間、地點偵測與排除發文日期預設勾選', () => {
+  const parsed = parseInput(SAMPLE_DOC, { url: 'https://edoc.cyc.edu.tw/doc/1' });
+  const events = extractCalendarEvents(parsed, new Date('2026-12-23T00:00:00Z'));
+
+  const issueEvent = events.find((e) => e.isDocIssueDate);
+  assert.ok(issueEvent, '應偵測到發文日期');
+  assert.equal(issueEvent.startDate, '2026-12-22');
+  assert.equal(issueEvent.selected, false, '發文日期預設不應勾選');
+
+  const workshopEvent = events.find((e) => e.startDate === '2026-12-30');
+  assert.ok(workshopEvent, '應偵測到研習日期 2026-12-30');
+  assert.equal(workshopEvent.selected, true);
+  assert.equal(workshopEvent.allDay, false);
+  assert.equal(workshopEvent.startTime, '13:30');
+  assert.equal(workshopEvent.endTime, '16:30');
+  assert.equal(workshopEvent.label, '研習活動');
+  assert.match(workshopEvent.location, /南新國民小學第一棟四樓視聽教室/);
+
+  const deadlineEvent = events.find((e) => e.startDate === '2026-12-28');
+  assert.ok(deadlineEvent, '應偵測到報名截止日 2026-12-28');
+  assert.equal(deadlineEvent.selected, true);
+  assert.equal(deadlineEvent.label, '報名截止');
+});
+
+test('支援日期區間、全形數字與無年份月日時間地點偵測', () => {
+  const text = `１１５年５月７日至６月３０日開放線上填答。
+導師抽籤訂於7月23日上午10點於學校第一棟四樓視聽教室辦理，歡迎參加！`;
+  const parsed = parseInput(text, { url: 'https://www.example.edu.tw/news/1', title: '重要行事通知' });
+  const events = extractCalendarEvents(parsed, new Date('2026-05-01T00:00:00Z'));
+
+  const rangeEv = events.find((e) => e.startDate === '2026-05-07');
+  assert.ok(rangeEv, '應解析全形民國日期區間');
+  assert.equal(rangeEv.endDate, '2026-06-30');
+  assert.equal(rangeEv.allDay, true);
+
+  const drawEv = events.find((e) => e.startDate === '2026-07-23');
+  assert.ok(drawEv, '應解析無年份月日');
+  assert.equal(drawEv.startTime, '10:00');
+  assert.equal(drawEv.endTime, '11:00');
+  assert.equal(drawEv.label, '抽籤');
+  assert.match(drawEv.location, /視聽教室/);
+});
+
+test('時間區間解析器涵蓋常見中文與24小時格式', () => {
+  assert.deepEqual(parseTimeRange('上午9時30分至12時'), {
+    startTime: '09:30',
+    endTime: '12:00',
+    allDay: false
+  });
+  assert.deepEqual(parseTimeRange('09:00-16:30'), {
+    startTime: '09:00',
+    endTime: '16:30',
+    allDay: false
+  });
+  assert.deepEqual(parseTimeRange('下午2點至4點30分'), {
+    startTime: '14:00',
+    endTime: '16:30',
+    allDay: false
+  });
+  assert.deepEqual(parseTimeRange('詳見第1點說明'), {
+    startTime: '',
+    endTime: '',
+    allDay: true
+  });
+});
+
+test('Google 日曆連結與 RFC 5545 .ics 檔案產生正確', () => {
+  const timedEvent = {
+    title: '【研習活動】數位閱讀研習',
+    startDate: '2026-12-30',
+    endDate: '2026-12-30',
+    allDay: false,
+    startTime: '13:30',
+    endTime: '16:30',
+    location: '南新國小視聽教室',
+    description: '測試說明,含逗號;分號'
+  };
+  const allDayEvent = {
+    title: '【報名截止】數位閱讀研習',
+    startDate: '2026-12-28',
+    endDate: '2026-12-28',
+    allDay: true,
+    location: '',
+    description: '線上報名'
+  };
+
+  const gcalUrl = buildGoogleCalendarUrl(timedEvent);
+  assert.match(gcalUrl, /^https:\/\/calendar\.google\.com\/calendar\/render\?/);
+  assert.match(gcalUrl, /dates=20261230T133000%2F20261230T163000/);
+  assert.match(gcalUrl, /ctz=Asia%2FTaipei/);
+
+  const gcalAllDay = buildGoogleCalendarUrl(allDayEvent);
+  assert.match(gcalAllDay, /dates=20261228%2F20261229/);
+
+  const ics = buildIcsContent([timedEvent, allDayEvent]);
+  assert.match(ics, /BEGIN:VCALENDAR/);
+  assert.match(ics, /TZID:Asia\/Taipei/);
+  assert.match(ics, /DTSTART;TZID=Asia\/Taipei:20261230T133000/);
+  assert.match(ics, /DTEND;TZID=Asia\/Taipei:20261230T163000/);
+  assert.match(ics, /DTSTART;VALUE=DATE:20261228/);
+  assert.match(ics, /DTEND;VALUE=DATE:20261229/);
+  assert.match(ics, /DESCRIPTION:測試說明\\,含逗號\\;分號/);
+  assert.match(ics, /END:VCALENDAR/);
+});
+
+test('公佈欄格式化預設隱藏承辦個資、內網網址，並正確建議標籤與處室', () => {
+  const parsed = parseInput(SAMPLE_DOC, { url: 'https://edoc.cyc.edu.tw/view/1' });
+  const events = extractCalendarEvents(parsed, new Date('2026-12-23T00:00:00Z'));
+  const formatted = formatBulletin(parsed, events);
+
+  assert.equal(formatted.suggestedTag, '研習');
+  assert.equal(formatted.suggestedOffice, '教務處');
+  assert.doesNotMatch(formatted.html, /林小明|05-3620123/, '預設不應外洩承辦人個資');
+  assert.doesNotMatch(formatted.html, /edoc\.cyc\.edu\.tw/, '預設不應附上內網公文系統網址');
+  assert.match(formatted.html, /https:\/\/www3\.inservice\.edu\.tw\//, '應保留內文公開報名網址');
+  assert.match(formatted.html, /重要時間提醒/);
+
+  // 當使用者明確勾選顯示承辦資訊與文號時應出現
+  const withMeta = formatBulletin(parsed, events, {
+    includeDocNumber: true,
+    includeContact: true
+  });
+  assert.match(withMeta.html, /府教社字第1150312456號/);
+  assert.match(withMeta.html, /林小明/);
+
+  // 處室建議驗證
+  assert.equal(
+    suggestMetadata({ subject: '嘉義縣太保市南新國小附設幼兒園兼任廚工甄選簡章' }).office,
+    '幼兒園'
+  );
+  assert.equal(
+    suggestMetadata({ subject: '退撫基金人員指定用途貸款延長申請期限' }).office,
+    '人事室'
+  );
+});
+
+test('多框架擷取優先選擇：選取文字 > 含公文標記的 iframe > 最長內文', () => {
+  const frames = [
+    { isTopFrame: true, title: '公文系統', url: 'https://edoc.cyc.edu.tw', text: '選單列', hasOfficialMarkers: false, selection: '' },
+    { isTopFrame: false, title: '公文內容', url: 'https://edoc.cyc.edu.tw/body', text: '主旨：測試\n說明：一、測試內容', hasOfficialMarkers: true, selection: '' }
+  ];
+  const best1 = selectBestFrameResult(frames);
+  assert.match(best1.text, /主旨：測試/);
+  assert.equal(best1.usedSelection, false);
+
+  const framesWithSelection = [
+    ...frames,
+    { isTopFrame: false, title: '子框', url: 'https://edoc.cyc.edu.tw/sub', text: '其他', hasOfficialMarkers: false, selection: '使用者手動反白的文字' }
+  ];
+  const best2 = selectBestFrameResult(framesWithSelection);
+  assert.equal(best2.text, '使用者手動反白的文字');
+  assert.equal(best2.usedSelection, true);
+});
