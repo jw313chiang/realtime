@@ -688,3 +688,82 @@ body {
   background: #e8f1ff;
   border-color: #b7cff7;
 }
+
+/* Attachments card */
+.attachments-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.attachment-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.attachment-row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.attachment-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-kind {
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #edf3ff;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.attachment-kind.click {
+  background: #fff4e0;
+  color: #9a5b00;
+}
+
+.btn-dl-one {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--primary);
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-dl-one:hover {
+  background: #e8f1ff;
+}
+
+.attachments-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 6px;
+  border-top: 1px solid #edf2f8;
+}
+

@@ -1,11 +1,11 @@
 /**
  * 南新國小 XOOPS tadnews 發文表單自動填入腳本
  * 透過 chrome.scripting.executeScript({ world: 'MAIN', func: fillTadnewsForm, args: [payload] })
- * 執行於頁面主環境以存取 CKEditor / TinyMCE 實例。
- * 安全保證：僅填入欄位，絕不自動送出表單。
+ * 執行於頁面主環境以存取 CKEditor / TinyMCE 實例與上傳欄位。
+ * 安全保證：僅填入欄位與帶入附件，絕不自動送出表單。
  */
 export function fillTadnewsForm(payload) {
-  const { title = '', html = '', plainText = '', suggestedTag = '' } = payload || {};
+  const { title = '', html = '', plainText = '', suggestedTag = '', files = [] } = payload || {};
 
   const result = {
     ok: false,
@@ -13,6 +13,8 @@ export function fillTadnewsForm(payload) {
     filledContent: false,
     matchedTag: '',
     editorType: '',
+    attachedCount: 0,
+    attachNote: '',
     message: ''
   };
 
@@ -67,13 +69,11 @@ export function fillTadnewsForm(payload) {
   }
 
   // 3. 填入內文編輯器（優先 CKEditor 4 → CKEditor 5 → TinyMCE → CKEditor iframe → textarea）
-  // 3a. CKEditor 4（XOOPS tadnews 預設編輯器）
   if (window.CKEDITOR && window.CKEDITOR.instances) {
     const instances = window.CKEDITOR.instances;
     const keys = Object.keys(instances);
     if (keys.length > 0) {
-      const targetKey =
-        keys.find((k) => /news_content|content/i.test(k)) || keys[0];
+      const targetKey = keys.find((k) => /news_content|content/i.test(k)) || keys[0];
       const editor = instances[targetKey];
       if (editor && typeof editor.setData === 'function') {
         editor.setData(html || plainText);
@@ -86,7 +86,6 @@ export function fillTadnewsForm(payload) {
     }
   }
 
-  // 3b. CKEditor 5
   if (!result.filledContent) {
     const ck5 = document.querySelector('.ck-editor__editable');
     if (ck5 && ck5.ckeditorInstance && typeof ck5.ckeditorInstance.setData === 'function') {
@@ -96,14 +95,12 @@ export function fillTadnewsForm(payload) {
     }
   }
 
-  // 3c. TinyMCE
   if (!result.filledContent && window.tinymce && window.tinymce.activeEditor) {
     window.tinymce.activeEditor.setContent(html || plainText);
     result.filledContent = true;
     result.editorType = 'TinyMCE';
   }
 
-  // 3d. WYSIWYG iframe fallback
   if (!result.filledContent) {
     const editorIframe =
       document.querySelector('iframe.cke_wysiwyg_frame') ||
@@ -122,7 +119,6 @@ export function fillTadnewsForm(payload) {
     }
   }
 
-  // 3e. 原生 textarea fallback
   if (!result.filledContent) {
     const textarea =
       document.querySelector('textarea[name="news_content"]') ||
@@ -137,13 +133,65 @@ export function fillTadnewsForm(payload) {
     }
   }
 
-  result.ok = result.filledTitle || result.filledContent;
+  // 4. 若有傳入抓取成功的附件檔案，透過 DataTransfer 嘗試自動帶入 tadnews 上傳欄（upfile[] / input[type="file"]）
+  if (Array.isArray(files) && files.length > 0 && typeof DataTransfer === 'function') {
+    const fileInputs = Array.from(
+      document.querySelectorAll('input[type="file"][name*="upfile"], input[type="file"]')
+    ).filter((input) => !input.disabled);
+
+    if (fileInputs.length > 0) {
+      try {
+        const builtFiles = files.map((f) => {
+          const bin = atob(f.base64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) {
+            bytes[i] = bin.charCodeAt(i);
+          }
+          return new File([bytes], f.name || 'attachment', {
+            type: f.mimeType || 'application/octet-stream'
+          });
+        });
+
+        const multiInput = fileInputs.find((inp) => inp.multiple || /\[\]$/.test(inp.name || ''));
+        if (multiInput) {
+          const dt = new DataTransfer();
+          builtFiles.forEach((file) => dt.items.add(file));
+          multiInput.files = dt.files;
+          triggerEvents(multiInput);
+          result.attachedCount = builtFiles.length;
+        } else {
+          // 單檔上傳欄：依序填入可用的 input[type="file"]
+          let count = 0;
+          for (let i = 0; i < Math.min(fileInputs.length, builtFiles.length); i++) {
+            const dt = new DataTransfer();
+            dt.items.add(builtFiles[i]);
+            fileInputs[i].files = dt.files;
+            triggerEvents(fileInputs[i]);
+            count++;
+          }
+          result.attachedCount = count;
+          if (count < builtFiles.length) {
+            result.attachNote = `此頁僅找到 ${count} 個單檔上傳欄，其餘請用批次下載後手動補傳`;
+          }
+        }
+      } catch (err) {
+        result.attachNote = `自動帶入上傳欄失敗（${err?.message || '瀏覽器限制'}），請改用批次下載後手動上傳`;
+      }
+    } else {
+      result.attachNote = '此頁找不到檔案上傳欄位，請改用批次下載後手動上傳';
+    }
+  }
+
+  result.ok = result.filledTitle || result.filledContent || result.attachedCount > 0;
   if (result.ok) {
     const parts = [];
     if (result.filledTitle) parts.push('標題');
     if (result.filledContent) parts.push(`內文（${result.editorType}）`);
     if (result.matchedTag) parts.push(`標籤「${result.matchedTag}」`);
-    result.message = `已填入${parts.join('、')}！請檢查處室分類與附件後手動送出。`;
+    if (result.attachedCount > 0) parts.push(`${result.attachedCount} 個附件`);
+    result.message = `已填入${parts.join('、')}！請檢查處室分類與附件後手動送出。${
+      result.attachNote ? `（${result.attachNote}）` : ''
+    }`;
   } else {
     result.message =
       '目前頁面找不到公佈欄發文表單。請先登入南新國小網站並開啟「發布文章 → 處室公告訊息」，或改用「一鍵複製」手動貼上。';

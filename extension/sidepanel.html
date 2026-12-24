@@ -180,9 +180,31 @@
           <textarea id="bulletin-plaintext" class="plain-editor hidden" rows="10"></textarea>
         </div>
 
+        <!-- 偵測到的可下載附件 -->
+        <div id="attachments-card" class="card hidden">
+          <div class="card-row-between">
+            <span class="field-label" style="margin-bottom:0;">
+              📎 偵測到的可下載附件（<span id="attachments-count">0</span>）
+            </span>
+            <button id="btn-open-downloads" class="btn btn-ghost btn-sm" type="button" title="開啟瀏覽器下載資料夾">
+              📂 下載資料夾
+            </button>
+          </div>
+          <ul id="attachments-list" class="attachments-list"></ul>
+          <div class="attachments-footer">
+            <label class="checkbox-item">
+              <input id="opt-auto-attach" type="checkbox" checked />
+              <span>一鍵填入時同時嘗試帶入南新「上傳欄」（僅限直接網址附件）</span>
+            </label>
+            <button id="btn-download-attachments" class="btn btn-primary btn-full btn-sm" type="button">
+              📥 批次下載已勾選附件（存至專屬資料夾）
+            </button>
+          </div>
+        </div>
+
         <div class="sticky-actions">
           <button id="btn-autofill-nsps" class="btn btn-accent btn-full" type="button">
-            ✨ 一鍵填入目前分頁的南新公佈欄
+            ✨ 一鍵填入南新公佈欄
           </button>
           <div class="action-row">
             <button id="btn-copy-rich" class="btn btn-primary" type="button">

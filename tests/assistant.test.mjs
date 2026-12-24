@@ -14,6 +14,12 @@ import {
   buildIcsContent
 } from '../extension/lib/calendar.js';
 import { formatBulletin, suggestMetadata } from '../extension/lib/formatter.js';
+import {
+  isAttachmentCandidate,
+  inferFilenameFromUrlOrLabel,
+  buildDownloadPath,
+  dedupeAttachments
+} from '../extension/lib/attachments.js';
 import { selectBestFrameResult } from '../extension/content/extractor.js';
 
 const SAMPLE_DOC = `嘉義縣政府 函
@@ -229,3 +235,110 @@ test('多框架擷取優先選擇：選取文字 > 含公文標記的 iframe > �
   assert.equal(best2.text, '使用者手動反白的文字');
   assert.equal(best2.usedSelection, true);
 });
+
+test('附件候選偵測涵蓋檔案網址、動態下載連結與公文 onclick 按鈕', () => {
+  assert.equal(
+    isAttachmentCandidate({
+      href: 'https://www.example.edu.tw/uploads/plan.pdf',
+      text: '下載計畫'
+    }),
+    true
+  );
+  assert.equal(
+    isAttachmentCandidate({
+      href: 'https://edoc.cyc.edu.tw/getFile.aspx?att_id=9876',
+      text: '115學年度實施計畫.pdf (245KB)'
+    }),
+    true
+  );
+  assert.equal(
+    isAttachmentCandidate({
+      href: 'javascript:void(0)',
+      onclick: "downloadFile('att_01')",
+      text: '報名表.docx',
+      inAttachmentSection: true
+    }),
+    true
+  );
+  assert.equal(
+    isAttachmentCandidate({
+      href: 'https://www.nsps.cyc.edu.tw/index.php',
+      text: '回首頁',
+      inAttachmentSection: false
+    }),
+    false
+  );
+});
+
+test('附件檔名推論、專屬資料夾路徑與跨框架附件合併去重', () => {
+  assert.equal(
+    inferFilenameFromUrlOrLabel(
+      '1) 115學年度實施計畫.pdf (256KB)',
+      'https://edoc.cyc.edu.tw/getFile.aspx?id=123'
+    ),
+    '115學年度實施計畫.pdf'
+  );
+  assert.equal(
+    inferFilenameFromUrlOrLabel(
+      '下載檔案',
+      'https://www.example.edu.tw/files/%E5%A0%B1%E5%90%8D%E8%A1%A8.docx'
+    ),
+    '報名表.docx'
+  );
+  assert.equal(
+    buildDownloadPath('115學年度：數位閱讀/研習?', '實施計畫.pdf'),
+    '南新公佈欄附件/115學年度：數位閱讀_研習_/實施計畫.pdf'
+  );
+
+  const merged = selectBestFrameResult(
+    [
+      {
+        frameId: 0,
+        isTopFrame: true,
+        title: '公文頁',
+        url: 'https://edoc.cyc.edu.tw/doc',
+        text: '主旨：測試公文\n說明：一、測試',
+        hasOfficialMarkers: true,
+        attachments: [
+          {
+            attId: 'nsps-att-1',
+            kind: 'url',
+            href: 'https://edoc.cyc.edu.tw/getFile?id=1',
+            rawLabel: '實施計畫.pdf'
+          }
+        ]
+      },
+      {
+        frameId: 2,
+        isTopFrame: false,
+        title: '附件列',
+        url: 'https://edoc.cyc.edu.tw/att',
+        text: '附件清單',
+        hasOfficialMarkers: false,
+        attachments: [
+          {
+            attId: 'nsps-att-1',
+            kind: 'url',
+            href: 'https://edoc.cyc.edu.tw/getFile?id=1',
+            rawLabel: '實施計畫.pdf'
+          },
+          {
+            attId: 'nsps-att-2',
+            kind: 'click',
+            href: '',
+            rawLabel: '報名表.docx'
+          }
+        ]
+      }
+    ],
+    99
+  );
+
+  assert.equal(merged.attachments.length, 2);
+  assert.equal(merged.attachments[0].name, '實施計畫.pdf');
+  assert.equal(merged.attachments[0].tabId, 99);
+  assert.equal(merged.attachments[1].name, '報名表.docx');
+  assert.equal(merged.attachments[1].frameId, 2);
+  assert.equal(dedupeAttachments(merged.attachments).length, 2);
+});
+
