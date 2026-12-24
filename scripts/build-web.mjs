@@ -821,17 +821,17 @@ const html = `<!DOCTYPE html>
           </div>
 
           <div id="dropzone" class="dropzone" tabindex="0" role="button">
-            📂 拖曳檔案到此處，或 <strong>點此選擇本機檔案</strong><br />
-            <span style="font-size:11.5px;">支援 Word 公文（<code>.docx</code>）、另存網頁（<code>.html</code>）、純文字（<code>.txt</code>），全程本機讀取</span>
-            <input id="file-input" type="file" accept=".docx,.html,.htm,.txt,.md" class="hidden" />
+            📂 拖曳公文或檔案到此處，或 <strong>點此選擇本機檔案</strong><br />
+            <span style="font-size:11.5px;">支援公文 <strong><code>.pdf</code>（本文pdf）</strong>、<strong><code>.di</code>（公文交換檔）</strong>、<strong><code>.odt</code></strong>、Word（<code>.docx</code>）、另存網頁（<code>.html</code>）、純文字（<code>.txt</code>），全程本機讀取</span>
+            <input id="file-input" type="file" accept=".pdf,.di,.xml,.odt,.docx,.html,.htm,.txt,.md" class="hidden" />
           </div>
 
           <label for="raw-input" class="field-label">公文／網頁文字（貼上即自動解析）</label>
           <textarea
             id="raw-input"
             class="textarea-input"
-            rows="11"
-            placeholder="在公文系統、PDF 或外部網頁按 Ctrl+A、Ctrl+C（手機長按全選複製）後，直接貼在這裡即可自動拆解主旨、說明、附件與民國年活動日期..."
+            rows="10"
+            placeholder="在公文系統內文區點一下按 Ctrl+A、Ctrl+C（手機長按全選複製）後貼在這裡；或使用下方「Future 公文系統免安裝擷取＆附件下載小幫手」..."
           ></textarea>
 
           <div style="margin-top:8px;">
@@ -843,20 +843,47 @@ const html = `<!DOCTYPE html>
             <button id="btn-parse-now" class="btn btn-accent btn-sm" type="button">⚡ 重新解析</button>
           </div>
 
-          <details id="bookmarklet-box" class="box-details">
+          <details id="edoc-bridge-box" class="box-details" open>
             <summary>
-              <span>📌 跨瀏覽器免安裝「書籤擷取按鈕」（電腦版選用）</span>
-              <span style="font-size:11px;color:var(--text-muted);">Chrome / Safari / Edge / Firefox</span>
+              <span>🏛️ 如何從「公文系統（Future 文書處理）」免安裝取用公文與附件？</span>
+              <span style="font-size:11px;color:var(--primary);font-weight:800;">必看攻略</span>
             </summary>
-            <div class="details-body" style="font-size:12.5px;color:var(--text-muted);">
-              <div id="bookmarklet-http-area" class="hidden">
-                將下方按鈕直接<strong>拖曳到瀏覽器書籤列</strong>，日後逛任何網頁時點一下該書籤，就會自動帶入本頁解析：
-                <div>
-                  <a id="bookmarklet-link" class="bookmarklet-pill" href="#">⚡ 傳送到南新公佈欄小幫手</a>
-                </div>
+            <div class="details-body" style="font-size:12.5px;color:var(--text);">
+              <div style="background:var(--primary-soft);border:1px solid #c9dcfb;border-radius:8px;padding:8px 10px;margin-bottom:9px;color:#154496;font-size:12px;">
+                💡 <strong>為什麼免安裝網頁不能直接抓隔壁公文視窗？</strong><br />
+                瀏覽器資安機制禁止一般網頁跨視窗讀取已登入的公文系統；請任選以下 <strong>3 種免安裝方法</strong>（若常處理公文且電腦可裝外掛，最推薦安裝同專案的 <strong>Chrome / Edge 擴充功能版</strong> 即可一鍵全自動擷取與下載附件）：
               </div>
-              <div id="bookmarklet-file-hint">
-                目前以本機離線檔案（<code>file://</code>）開啟；由於瀏覽器安全限制，書籤自動跳轉僅於網頁網址（<code>https://</code>）啟用。離線使用時直接按上方 <strong>「📋 從剪貼簿一鍵貼上」</strong> 最快速！
+
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-muted);">
+                  <strong>方法 A｜直接從公文下載檔案拖進上方虛線框（最簡單、免設定）</strong>
+                  <div style="color:var(--text-muted);font-size:12px;margin-top:2px;">
+                    在公文系統右側「<strong>文稿總管</strong>」點一下 <code>本文pdf</code>（或匯出 <code>.di</code> / <code>.odt</code> / <code>.docx</code>）以及 <code>附件1</code> 下載到電腦 → 把 <code>本文pdf</code> 直接拖進上方 📂 虛線框自動解析內文，下載好的附件等一下直接拖到南新公佈欄上傳！
+                  </div>
+                </div>
+
+                <div style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-muted);">
+                  <strong>方法 B｜免安裝「公文頁內擷取＆批次下載附件」小工具（穿透 iframe + 自動點附件）</strong>
+                  <div style="color:var(--text-muted);font-size:12px;margin-top:3px;">
+                    <strong>① 有書籤列的一般視窗</strong>：將下方按鈕拖到書籤列，在公文頁點一下該書籤，公文右上角就會跳出「擷取全文＋批次下載文稿總管附件」面板：
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:5px 0;">
+                    <a id="edoc-bookmarklet-link" class="bookmarklet-pill" href="#">⚡ 南新公文擷取＆附件下載</a>
+                    <button id="btn-copy-edoc-script" class="btn btn-secondary btn-xs" type="button">
+                      📋 複製公文擷取指令（無工具列彈出視窗按 F12 貼上）
+                    </button>
+                  </div>
+                  <div id="bookmarklet-mode-hint" style="color:var(--text-muted);font-size:11.5px;">
+                    <strong>② 無工具列的公文彈出視窗</strong>：點右側「複製公文擷取指令」→ 切到公文彈出視窗按鍵盤 <code>F12</code>（切到 Console／主控台）貼上按 Enter，即會在公文右上角浮出附件批次下載與全文複製面板！
+                  </div>
+                </div>
+
+                <div style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-muted);">
+                  <strong>方法 C｜滑鼠點進「公文內文區」再全選複製</strong>
+                  <div style="color:var(--text-muted);font-size:12px;margin-top:2px;">
+                    公文內文包在獨立框架（<code>iframe</code>）裡，請先<strong>在公文正中央的「主旨／說明」文字上點一下滑鼠左鍵</strong>，再按 <code>Ctrl+A</code> → <code>Ctrl+C</code>，回來點最上方「📋 從剪貼簿一鍵貼上並解析」。
+                  </div>
+                </div>
               </div>
             </div>
           </details>
@@ -1015,18 +1042,19 @@ const html = `<!DOCTYPE html>
       <button id="btn-close-help" class="btn btn-ghost btn-xs" type="button">✕ 關閉</button>
     </div>
     <div class="help-modal-body">
-      <h3>一、免安裝跨平台版三步驟操作</h3>
+      <h3>一、如何從「公文系統（Future 文書處理）」取用公文與附件？</h3>
+      <ul>
+        <li><strong>方法 A（最簡單）</strong>：在公文右側「文稿總管」點一下 <code>本文pdf</code> 與 <code>附件1</code> 下載，將 <code>本文pdf</code>（或 <code>.di</code> / <code>.odt</code> / <code>.docx</code>）直接拖進本頁虛線框自動解析；下載好的附件等一下直接上傳校網。</li>
+        <li><strong>方法 B（公文頁內擷取＆批次點附件）</strong>：使用左側「⚡ 南新公文擷取＆附件下載」書籤，或按「📋 複製公文擷取指令」到公文彈出視窗按 <code>F12</code>（Console）貼上執行，即可穿透公文 <code>iframe</code> 抓全文並一鍵批次下載文稿總管附件！</li>
+        <li><strong>方法 C（點內文複製）</strong>：滑鼠先點一下公文正中央「主旨／說明」文字區，按 <code>Ctrl+A</code> → <code>Ctrl+C</code>，再回本頁按「📋 從剪貼簿一鍵貼上並解析」。</li>
+        <li><strong>最佳推薦（電腦 Chrome / Edge）</strong>：安裝同專案 <code>extension/</code> 擴充功能版，即可在公文彈出視窗按右鍵或 <code>Alt+Shift+N</code> 全自動擷取、批次下載附件並自動預填南新公佈欄！</li>
+      </ul>
+
+      <h3>二、調整公佈欄與匯入行事曆</h3>
       <ol>
-        <li><strong>匯入資料</strong>：點「📋 從剪貼簿一鍵貼上並解析」、直接於左側貼上公文／網頁文字，或拖曳 <code>.docx</code>／<code>.html</code>／<code>.txt</code> 檔案進入虛線框（也可先按「載入範例」體驗）。</li>
         <li><strong>調整與貼上公佈欄</strong>：確認自動建議的標題、處室與標籤，可直接點擊預覽框微調文字；按底部固定操作列「📑 複製（含排版）」，再切到南新國小 <code>tadnews</code> 發文頁按 <code>Ctrl+V</code> 貼上（或按「🖨️ 列印標楷體」輸出紙本公告）。</li>
         <li><strong>匯入個人行事曆</strong>：切到「📅 加入個人行事曆」勾選重要日期，下載 <code>.ics</code>（支援 Apple 日曆、Outlook、Google 日曆）或直接開啟 Google 日曆預填視窗。</li>
       </ol>
-
-      <h3>二、跨裝置使用與版本選擇</h3>
-      <ul>
-        <li><strong>免安裝版（本頁）</strong>：單一 HTML 檔，Windows、Mac、iPhone、iPad、Android、Chromebook 皆可離線雙擊開啟；iPhone／Android 可用瀏覽器「加入主畫面」當成桌面工具。</li>
-        <li><strong>Chrome / Edge 擴充功能版</strong>：若常需要直接擷取 <strong>Future 文書處理</strong> 彈出公文視窗、批次下載「文稿總管」附件並自動預填南新國小發文表單，建議使用同專案 <code>extension/</code> 擴充功能版。</li>
-      </ul>
 
       <h3>三、資安與隱私保證</h3>
       <div class="help-callout">
@@ -1127,9 +1155,9 @@ ${fileReaderCode}
       fileInput: $('file-input'),
       rawInput: $('raw-input'),
       sourceUrlInput: $('source-url-input'),
-      bookmarkletHttpArea: $('bookmarklet-http-area'),
-      bookmarkletFileHint: $('bookmarklet-file-hint'),
-      bookmarkletLink: $('bookmarklet-link'),
+      edocBookmarkletLink: $('edoc-bookmarklet-link'),
+      btnCopyEdocScript: $('btn-copy-edoc-script'),
+      bookmarkletModeHint: $('bookmarklet-mode-hint'),
 
       tabBtnBulletin: $('tab-btn-bulletin'),
       tabBtnCalendar: $('tab-btn-calendar'),
@@ -1426,18 +1454,36 @@ ${fileReaderCode}
           const text = await extractTextFromDocxBytes(buf);
           el.rawInput.value = text;
           processInput(text, { title: file.name.replace(/\\.docx$/i, ''), url: '' });
+        } else if (lower.endsWith('.odt')) {
+          const buf = await file.arrayBuffer();
+          const text = await extractTextFromOdtBytes(buf);
+          el.rawInput.value = text;
+          processInput(text, { title: file.name.replace(/\\.odt$/i, ''), url: '' });
+        } else if (lower.endsWith('.pdf')) {
+          const buf = await file.arrayBuffer();
+          const text = await extractTextFromPdfBytes(buf);
+          el.rawInput.value = text;
+          processInput(text, { title: file.name.replace(/\\.pdf$/i, ''), url: '' });
+        } else if (lower.endsWith('.di') || lower.endsWith('.xml')) {
+          const buf = await file.arrayBuffer();
+          const rawXml = decodeTextBytesSmart(new Uint8Array(buf));
+          const text = extractTextFromDiXml(rawXml);
+          el.rawInput.value = text;
+          processInput(text, { title: file.name.replace(/\\.(?:di|xml)$/i, ''), url: '' });
         } else if (lower.endsWith('.html') || lower.endsWith('.htm')) {
-          const rawHtml = await file.text();
+          const buf = await file.arrayBuffer();
+          const rawHtml = decodeTextBytesSmart(new Uint8Array(buf));
           const extracted = extractTextFromHtmlString(rawHtml);
           el.rawInput.value = extracted.text;
           processInput(extracted.text, { title: extracted.title || file.name, links: extracted.links, url: '' });
         } else {
-          const text = await file.text();
+          const buf = await file.arrayBuffer();
+          const text = decodeTextBytesSmart(new Uint8Array(buf));
           el.rawInput.value = text;
           processInput(text, { title: file.name.replace(/\\.[^.]+$/, ''), url: '' });
         }
       } catch (err) {
-        showStatus('檔案讀取失敗：' + (err?.message || '請確認檔案格式為 .docx / .html / .txt'), 'error');
+        showStatus('檔案讀取失敗：' + (err?.message || '請確認檔案格式為 .pdf / .di / .odt / .docx / .html / .txt'), 'error');
       }
     }
 
@@ -1502,12 +1548,26 @@ ${fileReaderCode}
     }
 
     function setupBookmarklet() {
-      if (/^https?:/i.test(window.location.protocol)) {
-        const baseUrl = window.location.href.split('#')[0];
-        const code = \`(function(){var t=(window.getSelection&&window.getSelection().toString().trim())||(document.body?document.body.innerText:'');var p=JSON.stringify({t:t.slice(0,12000),u:location.href,h:document.title});var b=btoa(unescape(encodeURIComponent(p)));window.open('\${baseUrl}#nsps='+encodeURIComponent(b),'_blank');})();\`;
-        el.bookmarkletLink.href = 'javascript:' + code;
-        el.bookmarkletHttpArea.classList.remove('hidden');
-        el.bookmarkletFileHint.classList.add('hidden');
+      const isHttp = /^https?:/i.test(window.location.protocol);
+      const targetUrl = isHttp ? window.location.href.split('#')[0] : '';
+      const scriptBody = buildEdocBridgeScript(targetUrl);
+      if (el.edocBookmarkletLink) {
+        el.edocBookmarkletLink.href = 'javascript:' + scriptBody;
+        el.edocBookmarkletLink.addEventListener('click', (e) => {
+          e.preventDefault();
+          showStatus('請將此「⚡ 南新公文擷取＆附件下載」按鈕直接「拖曳」到瀏覽器上方的書籤列，再到公文網頁點擊該書籤！（若是無工具列彈出視窗，請點右側複製指令按 F12 貼上）', 'info');
+        });
+      }
+      if (el.btnCopyEdocScript) {
+        el.btnCopyEdocScript.addEventListener('click', async () => {
+          await copyFallbackText(scriptBody);
+          flashButton(el.btnCopyEdocScript, '✓ 已複製指令！請到公文視窗按 F12 貼上');
+          showStatus('✓ 已複製「公文擷取＆批次下載附件」指令！請切到公文彈出視窗 → 按鍵盤 F12 → 點 Console（主控台）貼上並按 Enter。', 'success');
+        });
+      }
+      if (el.bookmarkletModeHint && isHttp) {
+        el.bookmarkletModeHint.innerHTML =
+          '✓ 目前以網頁模式開啟：點擊書籤或執行指令後，除了可在公文頁批次下載附件，點「🚀 複製並直接送回南新小幫手」更會自動帶回本頁完成解析！';
       }
     }
 
@@ -1522,7 +1582,7 @@ ${fileReaderCode}
           el.rawInput.value = data.t;
           el.sourceUrlInput.value = data.u || '';
           processInput(data.t, { url: data.u || '', title: data.h || '' });
-          showStatus('已從跨瀏覽器書籤帶入網頁內容並完成解析！', 'success');
+          showStatus('已從公文系統／跨瀏覽器書籤帶入內容並完成解析！', 'success');
         }
       } catch {}
     }

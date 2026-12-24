@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>南新公佈欄與行事曆小幫手 — 完整圖文操作安裝說明書（v2.1.0）</title>
+  <title>南新公佈欄與行事曆小幫手 — 完整圖文操作安裝說明書（v2.2.0）</title>
   <style>
     :root {
       --bg: #f4f7fb;
@@ -182,7 +182,7 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">📢 南新公佈欄與行事曆小幫手 v2.1.0</div>
+      <div class="brand">📢 南新公佈欄與行事曆小幫手 v2.2.0</div>
       <nav class="nav-links">
         <a href="#editions">版本選擇</a>
         <a href="#portable">免安裝版</a>
@@ -202,7 +202,7 @@
       <h1>南新公佈欄與行事曆小幫手 — 完整圖文操作安裝說明書</h1>
       <p>專為嘉義縣太保市南新國民小學（www.nsps.cyc.edu.tw）各處室承辦人與教職員設計：提供「免安裝跨平台版」與「Chrome / Edge 擴充功能版」，100% 本機離線整理公文、下載 Future 文書處理附件、轉貼校網公佈欄並匯入個人行事曆。</p>
       <div class="badges">
-        <span class="badge">統一版本 v2.1.0</span>
+        <span class="badge">統一版本 v2.2.0</span>
         <span class="badge">開發設計：嘉義縣南新國小 江文政</span>
         <span class="badge">100% 本機離線・零外部 CDN</span>
         <span class="badge">僅預填・絕不自動送出</span>
@@ -239,12 +239,12 @@
             </tr>
             <tr>
               <td><strong>輸入來源</strong></td>
-              <td>剪貼簿一鍵貼上、拖曳 <code>.docx</code> / <code>.html</code> / <code>.txt</code>、跨瀏覽器書籤工具</td>
+              <td>拖曳 <code>.pdf</code>（本文pdf）/ <code>.di</code> / <code>.odt</code> / <code>.docx</code> / <code>.html</code> / <code>.txt</code>、剪貼簿貼上、公文頁內擷取書籤／F12 指令</td>
               <td>一鍵擷取當前分頁、右鍵選單、<code>Alt+Shift+N</code>、跨視窗選 <code>🪟 [彈出視窗]</code></td>
             </tr>
             <tr>
               <td><strong>Future 文書處理附件</strong></td>
-              <td>顯示附件檔名提醒（需於公文系統手動下載）</td>
+              <td>內建「<strong>⚡ 南新公文擷取＆附件下載</strong>」書籤／F12 指令，穿透公文 <code>iframe</code> 並批次點擊下載文稿總管附件</td>
               <td><strong>原生掃描「文稿總管」附件樹並一鍵批次下載</strong>（<code>附件1</code>、<code>本文pdf</code>）</td>
             </tr>
             <tr>
@@ -261,26 +261,29 @@
     </section>
 
     <section id="portable" class="section">
-      <h2>2. 免安裝跨平台版使用教學（電腦／手機／平板免安裝）</h2>
-      <p>適合無法安裝外掛的公用電腦、Mac Safari 或 iPhone／iPad／Android 行動裝置：</p>
+      <h2>2. 免安裝跨平台版：如何取用 Future 公文系統與附件？</h2>
+      <p>由於瀏覽器資安沙盒限制，一般獨立網頁無法自動跨視窗偷讀隔壁已登入的公文系統；免安裝版特別內建 <strong>3 種免安裝公文與附件取用路徑</strong>：</p>
       <ol>
-        <li><strong>開啟工具</strong>：雙擊單檔 <code>web/南新公佈欄小幫手_免安裝版.html</code>，或透過網頁空間／GitHub Pages 開啟根目錄 <code>index.html</code>（手機可透過瀏覽器「加入主畫面」）。</li>
-        <li><strong>匯入資料（三選一）</strong>：
+        <li><strong>方法 A｜直接下載公文檔拖入虛線框（最簡單、免設定）</strong>：
           <ul>
-            <li>點 <strong>「📋 從剪貼簿一鍵貼上並解析」</strong>，或直接在左側輸入框按 <code>Ctrl+V</code> 自動解析。</li>
-            <li>直接將 Word 公文（<code>.docx</code>）、另存網頁（<code>.html</code>）或純文字（<code>.txt</code>）拖入虛線框，由瀏覽器本機直接解讀。</li>
-            <li>若部署於 <code>https://</code> 網址，可展開「📌 書籤擷取按鈕」拖至書籤列，瀏覽網頁時一鍵傳入解析。</li>
+            <li>在公文右側「<strong>文稿總管</strong>」點一下 <code>本文pdf</code>（或匯出 <code>.di</code> / <code>.odt</code> / <code>.docx</code>）與 <code>附件1</code> 下載到電腦。</li>
+            <li>把 <code>本文pdf</code> 直接拖進免安裝版左側 📂 虛線框，即自動在本機拆解主旨、說明與民國年日期；下載好的附件等一下直接拖到南新公佈欄上傳！</li>
           </ul>
         </li>
-        <li><strong>底部固定操作列輸出</strong>：
+        <li><strong>方法 B｜免安裝「公文頁內擷取＆批次下載附件」小工具（穿透 iframe + 自動點附件）</strong>：
           <ul>
-            <li>按 <strong>「📑 複製（含排版，貼入南新公佈欄）」</strong>，再到南新發文頁 CKEditor 按 <code>Ctrl+V</code> 貼上。</li>
-            <li>按 <strong>「📝 複製純文字」</strong> 轉傳 LINE／行政群組，或按 <strong>「🖨️ 列印標楷體」</strong> 輸出清晰紙本公告。</li>
+            <li><strong>有書籤列的一般視窗</strong>：把免安裝版頁面上的 <strong>「⚡ 南新公文擷取＆附件下載」</strong> 拖到書籤列，在公文頁點一下該書籤，公文右上角即會跳出迷你面板，一鍵穿透 <code>iframe</code> 抓出公文全文並批次點擊下載文稿總管附件！</li>
+            <li><strong>無工具列的公文彈出視窗</strong>：點免安裝版上的 <strong>「📋 複製公文擷取指令」</strong> → 切到公文彈出視窗按鍵盤 <code>F12</code>（切到 Console／主控台）貼上按 Enter，同樣會跳出全文複製與附件批次下載面板。</li>
+          </ul>
+        </li>
+        <li><strong>方法 C｜滑鼠點進「公文內文區」再全選複製</strong>：
+          <ul>
+            <li>因為公文內文包在獨立 <code>iframe</code> 框架裡，請先<strong>在公文正中央「主旨／說明」文字上點一下滑鼠左鍵</strong>，再按 <code>Ctrl+A</code> → <code>Ctrl+C</code>，回免安裝版點「📋 從剪貼簿一鍵貼上並解析」。</li>
           </ul>
         </li>
       </ol>
       <div class="callout info">
-        💡 <strong>新手零門檻</strong>：頁首右上角常駐 <strong>「📖 使用說明」</strong>，左側提供 <strong>「載入範例」</strong> 按鈕，免準備公文即可直接試用！
+        💡 <strong>日常大量處理公文推薦</strong>：若電腦可載入 Chrome / Edge 擴充功能，安裝同專案 <code>extension/</code> 版即可在無工具列公文彈出視窗按滑鼠右鍵或 <code>Alt+Shift+N</code> 全自動擷取、批次下載附件並自動預填南新公佈欄！
       </div>
     </section>
 
@@ -436,11 +439,11 @@
       <ol>
         <li>Chrome 輸入 <code>chrome://extensions/</code>（Edge 輸入 <code>edge://extensions/</code>），打開 <strong>「開發人員模式」</strong>。</li>
         <li>點擊 <strong>「載入未封裝項目」</strong>，點進解壓縮後的 <code>realtime-main</code>，選擇裡面的 <strong><code>extension</code></strong> 子資料夾。</li>
-        <li>確認畫面上出現 <strong>「南新公佈欄與行事曆小幫手 v2.1.0」</strong> 卡片且無錯誤訊息。</li>
+        <li>確認畫面上出現 <strong>「南新公佈欄與行事曆小幫手 v2.2.0」</strong> 卡片且無錯誤訊息。</li>
         <li>點擊瀏覽器右上角拼圖（🧩）將小幫手 <strong>釘選（📌）</strong> 到工具列。</li>
       </ol>
       <h3>日後更新版本（偏好設定自動保留）</h3>
-      <p>重新下載 ZIP 覆蓋原資料夾（或執行 <code>git pull</code>），再到 <code>chrome://extensions/</code> 按卡片右下角的 <strong>重新載入（🔄）</strong> 即可更新至 <code>v2.1.0</code>，既有的排版與隱私偏好設定會自動保留不重置。</p>
+      <p>重新下載 ZIP 覆蓋原資料夾（或執行 <code>git pull</code>），再到 <code>chrome://extensions/</code> 按卡片右下角的 <strong>重新載入（🔄）</strong> 即可更新至 <code>v2.2.0</code>，既有的排版與隱私偏好設定會自動保留不重置。</p>
     </section>
 
     <section id="popup" class="section">
@@ -958,7 +961,7 @@
       </details>
       <details>
         <summary>Q3：為什麼公文附件一直偵測到操作手冊或沒反應？</summary>
-        <p>請確認已更新至 <strong>v2.1.0</strong>，且下載時<strong>尚未關閉原公文彈出視窗</strong>；若瀏覽器提示「是否允許下載多個檔案」，請點選「允許」。</p>
+        <p>請確認已更新至 <strong>v2.2.0</strong>，且下載時<strong>尚未關閉原公文彈出視窗</strong>；若瀏覽器提示「是否允許下載多個檔案」，請點選「允許」。</p>
       </details>
       <details>
         <summary>Q4：無法安裝外掛的電腦或手機怎麼使用？</summary>
@@ -972,7 +975,7 @@
   </main>
 
   <footer>
-    開發設計：嘉義縣南新國小 江文政 ｜ 南新公佈欄與行事曆小幫手 v2.1.0（100% 本機離線・離線可列印圖文說明書）
+    開發設計：嘉義縣南新國小 江文政 ｜ 南新公佈欄與行事曆小幫手 v2.2.0（100% 本機離線・離線可列印圖文說明書）
   </footer>
 </body>
 </html>

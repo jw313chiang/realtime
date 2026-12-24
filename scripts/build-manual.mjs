@@ -259,12 +259,12 @@ const html = `<!DOCTYPE html>
             </tr>
             <tr>
               <td><strong>輸入來源</strong></td>
-              <td>剪貼簿一鍵貼上、拖曳 <code>.docx</code> / <code>.html</code> / <code>.txt</code>、跨瀏覽器書籤工具</td>
+              <td>拖曳 <code>.pdf</code>（本文pdf）/ <code>.di</code> / <code>.odt</code> / <code>.docx</code> / <code>.html</code> / <code>.txt</code>、剪貼簿貼上、公文頁內擷取書籤／F12 指令</td>
               <td>一鍵擷取當前分頁、右鍵選單、<code>Alt+Shift+N</code>、跨視窗選 <code>🪟 [彈出視窗]</code></td>
             </tr>
             <tr>
               <td><strong>Future 文書處理附件</strong></td>
-              <td>顯示附件檔名提醒（需於公文系統手動下載）</td>
+              <td>內建「<strong>⚡ 南新公文擷取＆附件下載</strong>」書籤／F12 指令，穿透公文 <code>iframe</code> 並批次點擊下載文稿總管附件</td>
               <td><strong>原生掃描「文稿總管」附件樹並一鍵批次下載</strong>（<code>附件1</code>、<code>本文pdf</code>）</td>
             </tr>
             <tr>
@@ -281,26 +281,29 @@ const html = `<!DOCTYPE html>
     </section>
 
     <section id="portable" class="section">
-      <h2>2. 免安裝跨平台版使用教學（電腦／手機／平板免安裝）</h2>
-      <p>適合無法安裝外掛的公用電腦、Mac Safari 或 iPhone／iPad／Android 行動裝置：</p>
+      <h2>2. 免安裝跨平台版：如何取用 Future 公文系統與附件？</h2>
+      <p>由於瀏覽器資安沙盒限制，一般獨立網頁無法自動跨視窗偷讀隔壁已登入的公文系統；免安裝版特別內建 <strong>3 種免安裝公文與附件取用路徑</strong>：</p>
       <ol>
-        <li><strong>開啟工具</strong>：雙擊單檔 <code>web/南新公佈欄小幫手_免安裝版.html</code>，或透過網頁空間／GitHub Pages 開啟根目錄 <code>index.html</code>（手機可透過瀏覽器「加入主畫面」）。</li>
-        <li><strong>匯入資料（三選一）</strong>：
+        <li><strong>方法 A｜直接下載公文檔拖入虛線框（最簡單、免設定）</strong>：
           <ul>
-            <li>點 <strong>「📋 從剪貼簿一鍵貼上並解析」</strong>，或直接在左側輸入框按 <code>Ctrl+V</code> 自動解析。</li>
-            <li>直接將 Word 公文（<code>.docx</code>）、另存網頁（<code>.html</code>）或純文字（<code>.txt</code>）拖入虛線框，由瀏覽器本機直接解讀。</li>
-            <li>若部署於 <code>https://</code> 網址，可展開「📌 書籤擷取按鈕」拖至書籤列，瀏覽網頁時一鍵傳入解析。</li>
+            <li>在公文右側「<strong>文稿總管</strong>」點一下 <code>本文pdf</code>（或匯出 <code>.di</code> / <code>.odt</code> / <code>.docx</code>）與 <code>附件1</code> 下載到電腦。</li>
+            <li>把 <code>本文pdf</code> 直接拖進免安裝版左側 📂 虛線框，即自動在本機拆解主旨、說明與民國年日期；下載好的附件等一下直接拖到南新公佈欄上傳！</li>
           </ul>
         </li>
-        <li><strong>底部固定操作列輸出</strong>：
+        <li><strong>方法 B｜免安裝「公文頁內擷取＆批次下載附件」小工具（穿透 iframe + 自動點附件）</strong>：
           <ul>
-            <li>按 <strong>「📑 複製（含排版，貼入南新公佈欄）」</strong>，再到南新發文頁 CKEditor 按 <code>Ctrl+V</code> 貼上。</li>
-            <li>按 <strong>「📝 複製純文字」</strong> 轉傳 LINE／行政群組，或按 <strong>「🖨️ 列印標楷體」</strong> 輸出清晰紙本公告。</li>
+            <li><strong>有書籤列的一般視窗</strong>：把免安裝版頁面上的 <strong>「⚡ 南新公文擷取＆附件下載」</strong> 拖到書籤列，在公文頁點一下該書籤，公文右上角即會跳出迷你面板，一鍵穿透 <code>iframe</code> 抓出公文全文並批次點擊下載文稿總管附件！</li>
+            <li><strong>無工具列的公文彈出視窗</strong>：點免安裝版上的 <strong>「📋 複製公文擷取指令」</strong> → 切到公文彈出視窗按鍵盤 <code>F12</code>（切到 Console／主控台）貼上按 Enter，同樣會跳出全文複製與附件批次下載面板。</li>
+          </ul>
+        </li>
+        <li><strong>方法 C｜滑鼠點進「公文內文區」再全選複製</strong>：
+          <ul>
+            <li>因為公文內文包在獨立 <code>iframe</code> 框架裡，請先<strong>在公文正中央「主旨／說明」文字上點一下滑鼠左鍵</strong>，再按 <code>Ctrl+A</code> → <code>Ctrl+C</code>，回免安裝版點「📋 從剪貼簿一鍵貼上並解析」。</li>
           </ul>
         </li>
       </ol>
       <div class="callout info">
-        💡 <strong>新手零門檻</strong>：頁首右上角常駐 <strong>「📖 使用說明」</strong>，左側提供 <strong>「載入範例」</strong> 按鈕，免準備公文即可直接試用！
+        💡 <strong>日常大量處理公文推薦</strong>：若電腦可載入 Chrome / Edge 擴充功能，安裝同專案 <code>extension/</code> 版即可在無工具列公文彈出視窗按滑鼠右鍵或 <code>Alt+Shift+N</code> 全自動擷取、批次下載附件並自動預填南新公佈欄！
       </div>
     </section>
 

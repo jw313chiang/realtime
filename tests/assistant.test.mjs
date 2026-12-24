@@ -22,7 +22,11 @@ import {
 } from '../extension/lib/attachments.js';
 import {
   extractTextFromDocxXml,
-  extractTextFromHtmlString
+  extractTextFromOdtXml,
+  extractTextFromDiXml,
+  extractTextFromPdfBytes,
+  extractTextFromHtmlString,
+  buildEdocBridgeScript
 } from '../extension/lib/local-file-reader.js';
 import { selectBestFrameResult } from '../extension/content/extractor.js';
 
@@ -502,6 +506,96 @@ test('免安裝跨平台版：純本機解析 .docx XML 與另存 .html 網頁�
   assert.equal(htmlRes.title, '校園活動公告 - 南新國小');
   assert.match(htmlRes.text, /校慶運動會/);
   assert.doesNotMatch(htmlRes.text, /alert|color:red/);
+});
+
+test('免安裝跨平台版：純本機解析公文 .odt、電子公文交換檔 .di 與文字型 .pdf（本文pdf）', async () => {
+  // 1. OpenDocument (.odt) content.xml
+  const odtText = extractTextFromOdtXml(`
+    <office:document-content>
+      <office:body><office:text>
+        <text:p>嘉義縣政府 函</text:p>
+        <text:p>主旨：檢送115學年度本土語文競賽實施計畫，請查照。</text:p>
+        <text:p>說明：一、競賽日期：115年11月15日（星期日）上午9時至12時。</text:p>
+      </office:text></office:body>
+    </office:document-content>
+  `);
+  assert.match(odtText, /嘉義縣政府 函/);
+  assert.match(odtText, /本土語文競賽實施計畫/);
+  assert.match(odtText, /115年11月15日/);
+
+  // 2. 台灣電子公文交換檔 (.di XML)
+  const diText = extractTextFromDiXml(`<?xml version="1.0" encoding="UTF-8"?>
+    <函>
+      <發文機關><全銜>嘉義縣政府</全銜></發文機關>
+      <文別>函</文別>
+      <受文者>嘉義縣太保市南新國民小學</受文者>
+      <發文日期><中華民國年月日>中華民國115年12月24日</中華民國年月日></發文日期>
+      <發文字號><字號>府教發字第1150099888號</字號></發文字號>
+      <附件><文字>如說明三（實施計畫1份.pdf）</文字></附件>
+      <主旨><文字>函轉「校園資安防護研習」實施計畫，請查照。</文字></主旨>
+      <說明>
+        <條列><文字>一、研習時間：115年12月29日下午1時30分至4時30分。</文字></條列>
+        <條列><文字>二、研習地點：南新國小視聽教室。</文字></條列>
+      </說明>
+    </函>
+  `);
+  const parsedDi = parseInput(diText);
+  assert.equal(parsedDi.sourceType, 'official_doc');
+  assert.equal(parsedDi.agency, '嘉義縣政府');
+  assert.match(parsedDi.subject, /校園資安防護研習/);
+  const diEvents = extractCalendarEvents(parsedDi);
+  assert.equal(diEvents.filter((e) => e.selected)[0].startDate, '2026-12-29');
+
+  // 3. 文字型 PDF（含 ToUnicode CMap 與 UTF-16BE 中文字串，模擬公文系統「本文pdf」）
+  const toUtf16BeHex = (str) =>
+    'FEFF' +
+    Array.from(str)
+      .map((ch) => ch.charCodeAt(0).toString(16).padStart(4, '0').toUpperCase())
+      .join('');
+  const cmapStream = `
+/CIDInit /ProcSet findresource begin
+1 begincmap
+2 beginbfchar
+<0001> <4E3B>
+<0002> <65E8>
+endbfchar
+endcmap
+`;
+  const contentStream = `
+BT
+<00010002> Tj
+(<${toUtf16BeHex('：測試公文PDF')}>)
+<${toUtf16BeHex('：函轉AI教學研習計畫，請查照。')}> Tj
+T*
+<${toUtf16BeHex('說明：一、研習時間：115年12月30日。')}> Tj
+ET
+`;
+  const fakePdf = `%PDF-1.4
+1 0 obj
+<< /Length ${cmapStream.length} >>
+stream
+${cmapStream}
+endstream
+endobj
+2 0 obj
+<< /Length ${contentStream.length} >>
+stream
+${contentStream}
+endstream
+endobj
+%%EOF`;
+  const pdfBytes = new TextEncoder().encode(fakePdf);
+  const pdfText = await extractTextFromPdfBytes(pdfBytes);
+  assert.match(pdfText, /主旨：函轉AI教學研習計畫/);
+  assert.match(pdfText, /115年12月30日/);
+
+  // 4. Future 文書處理頁內擷取＆附件下載橋接腳本語法與特徵檢查
+  const bridgeOffline = buildEdocBridgeScript('');
+  const bridgeHosted = buildEdocBridgeScript('https://jw313chiang.github.io/realtime/index.html');
+  assert.doesNotThrow(() => new Function(bridgeOffline), '離線版公文橋接腳本應為合法 JS');
+  assert.doesNotThrow(() => new Function(bridgeHosted), '網頁版公文橋接腳本應為合法 JS');
+  assert.match(bridgeOffline, /RadTreeView_Manage/);
+  assert.match(bridgeHosted, /#nsps=/);
 });
 
 test('nsps-dev-conventions 合規檢查：全專案版本一致、零外部 CDN、署名與離線單檔結構完整', async () => {
