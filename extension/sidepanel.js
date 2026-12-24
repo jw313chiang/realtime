@@ -15,6 +15,7 @@ import {
   inspectAttachmentStructureInFrame
 } from './content/extractor.js';
 import { fillTadnewsForm } from './content/tadnews-autofill.js';
+import { AlwaysOnTopManager } from './lib/pin-on-top.js';
 
 const STORAGE_KEY_HISTORY = 'nspsExtractHistory';
 const STORAGE_KEY_PREFS = 'nspsFormatPrefs';
@@ -147,19 +148,111 @@ const el = {
   btnOpenGcalSelected: document.getElementById('btn-open-gcal-selected'),
 
   historyCount: document.getElementById('history-count'),
-  historyList: document.getElementById('history-list')
+  historyList: document.getElementById('history-list'),
+
+  appRoot: document.getElementById('app-root'),
+  pipHostNotice: document.getElementById('pip-host-notice'),
+  helpModal: document.getElementById('help-modal'),
+  btnOpenHelp: document.getElementById('btn-open-help'),
+  btnCloseHelp: document.getElementById('btn-close-help'),
+  btnPinTop: document.getElementById('btn-pin-top'),
+  pinCallout: document.getElementById('pin-callout'),
+  btnPinCalloutGo: document.getElementById('btn-pin-callout-go'),
+  btnPinCalloutDismiss: document.getElementById('btn-pin-callout-dismiss'),
+  btnFocusPip: document.getElementById('btn-focus-pip'),
+  btnRestoreFromPip: document.getElementById('btn-restore-from-pip'),
+  linkOpenPostPage: document.getElementById('link-open-post-page')
 };
 
+const urlParams = new URLSearchParams(window.location.search);
+const isWindowMode = urlParams.get('mode') === 'window';
+let pinCalloutDismissed = false;
+
+function updatePinUi({ mode, supported }) {
+  if (el.btnPinTop) {
+    const pinned = mode === 'pip' || mode === 'fallback';
+    el.btnPinTop.classList.toggle('is-pinned', pinned);
+    if (mode === 'pip') {
+      el.btnPinTop.textContent = '📌 已置頂';
+      el.btnPinTop.title = '目前已於全視窗最上層浮動，點擊可收回原視窗';
+    } else if (mode === 'fallback') {
+      el.btnPinTop.textContent = '📌 相容置頂';
+      el.btnPinTop.title = '相容置頂模式（動作後自動拉回前置），點擊取消';
+    } else {
+      el.btnPinTop.textContent = '📌 置頂';
+      el.btnPinTop.title = supported
+        ? '啟動作業系統層級最上層置頂浮動視窗（蓋在公文與校網上方）'
+        : '此瀏覽器不支援最上層置頂 API，點擊啟用相容置頂模式';
+    }
+  }
+
+  if (el.pinCallout) {
+    const showCallout = mode === 'normal' && !pinCalloutDismissed && supported;
+    el.pinCallout.classList.toggle('hidden', !showCallout);
+  }
+}
+
+const pinManager = new AlwaysOnTopManager({
+  rootEl: el.appRoot,
+  modalEl: el.helpModal,
+  hostNoticeEl: el.pipHostNotice,
+  cssHref: chrome.runtime?.getURL ? chrome.runtime.getURL('sidepanel.css') : 'sidepanel.css',
+  title: '📌 南新公佈欄與行事曆小幫手（置頂）',
+  onStateChange: updatePinUi
+});
+
+async function togglePinOnTop() {
+  if (pinManager.isPipActive()) {
+    pinManager.closePip();
+    showStatus('已收回置頂視窗。', 'info');
+    return;
+  }
+
+  if (pinManager.supported) {
+    const res = await pinManager.openPip({ minimizeLauncher: isWindowMode });
+    if (res.ok) {
+      showStatus(
+        '📌 已啟動全視窗最上層置頂！無論點公文視窗或校網發文頁，小幫手都會穩穩留在最上方。',
+        'success'
+      );
+      return;
+    }
+
+    if (!isWindowMode) {
+      await chrome.runtime.sendMessage({ type: 'OPEN_PIP_LAUNCHER' }).catch(() => {});
+      showStatus('已開啟獨立啟動視窗，請在新視窗按一下「📌 置頂」即可常駐所有視窗最上方。', 'info');
+      return;
+    }
+
+    pinManager.setFallbackPinned(true);
+    showStatus(
+      '無法啟動瀏覽器原生置頂視窗，已改用相容置頂模式（操作後自動拉回前置，按 Alt+Shift+N 亦可隨時叫出）。',
+      'warn'
+    );
+    return;
+  }
+
+  const next = !pinManager.fallbackPinned;
+  pinManager.setFallbackPinned(next);
+  showStatus(
+    next
+      ? '此瀏覽器版本不支援原生置頂 API（需 Chrome / Edge 116+），已啟用相容置頂模式。'
+      : '已關閉相容置頂模式。',
+    next ? 'warn' : 'info'
+  );
+}
+
 function showStatus(message, type = 'info', action = null) {
+  const doc = el.statusBanner.ownerDocument || document;
   el.statusBanner.className = `status-banner ${type}`;
   el.statusBanner.innerHTML = '';
 
-  const textSpan = document.createElement('span');
+  const textSpan = doc.createElement('span');
   textSpan.textContent = message;
   el.statusBanner.appendChild(textSpan);
 
   if (action?.label && action?.onClick) {
-    const btn = document.createElement('button');
+    const btn = doc.createElement('button');
     btn.type = 'button';
     btn.className = 'status-action-btn';
     btn.textContent = action.label;
@@ -735,7 +828,7 @@ async function copyAttachmentDebugSnapshot() {
       return;
     }
 
-    await navigator.clipboard.writeText(reportLines.join('\n'));
+    await pinManager.writeClipboardText(reportLines.join('\n'));
     showStatus('已複製去敏頁面結構至剪貼簿！', 'success');
   } catch (err) {
     showStatus(`無法讀取結構：${err?.message || '請確認公文分頁仍開啟中。'}`, 'error');
@@ -904,6 +997,10 @@ async function downloadSelectedAttachments() {
     }
   }
 
+  if (pinManager.fallbackPinned) {
+    await pinManager.focusSelf();
+  }
+
   if (okCount > 0) {
     showStatus(`已觸發下載 ${okCount} / ${selected.length} 個附件！`, 'success', {
       label: '📂 開啟資料夾',
@@ -940,32 +1037,21 @@ async function copyRichToClipboard() {
   const fullHtml = payload.html;
   const fullPlain = payload.title ? `${payload.title}\n\n${payload.plainText}` : payload.plainText;
 
-  try {
-    if (window.ClipboardItem && navigator.clipboard?.write) {
-      const item = new ClipboardItem({
-        'text/html': new Blob([fullHtml], { type: 'text/html' }),
-        'text/plain': new Blob([fullPlain], { type: 'text/plain' })
-      });
-      await navigator.clipboard.write([item]);
-      state.stepDone.bulletin = true;
-      updateStepper();
-      showStatus('✓ 已複製含排版內容，可直接 Ctrl+V 貼到編輯器！', 'success');
-      return;
-    }
-  } catch {
-    // Fallback below
-  }
-
-  await navigator.clipboard.writeText(fullPlain);
+  const mode = await pinManager.writeClipboardRich(fullHtml, fullPlain);
   state.stepDone.bulletin = true;
   updateStepper();
-  showStatus('✓ 已複製公告內容至剪貼簿。', 'success');
+  showStatus(
+    mode === 'rich'
+      ? '✓ 已複製含排版內容，可直接 Ctrl+V 貼到編輯器！'
+      : '✓ 已複製公告內容至剪貼簿。',
+    'success'
+  );
 }
 
 async function copyPlainToClipboard() {
   const payload = getCurrentBulletinPayload();
   const fullPlain = payload.title ? `${payload.title}\n\n${payload.plainText}` : payload.plainText;
-  await navigator.clipboard.writeText(fullPlain);
+  await pinManager.writeClipboardText(fullPlain);
   state.stepDone.bulletin = true;
   updateStepper();
   showStatus('✓ 已複製純文字公告（含標題）！', 'success');
@@ -1032,7 +1118,7 @@ async function autofillCurrentTab() {
     if (!tab?.id) {
       showStatus('尚未開啟南新國小發文頁，請先開啟並登入。', 'warn', {
         label: '開啟發文頁 ↗',
-        onClick: () => window.open(NSPS_POST_URL, '_blank', 'noopener')
+        onClick: () => pinManager.openExternalUrl(NSPS_POST_URL)
       });
       return;
     }
@@ -1075,7 +1161,7 @@ async function autofillCurrentTab() {
     } else {
       showStatus(report?.message || '找不到南新發文表單，請先開啟並登入發文頁。', 'warn', {
         label: '開啟發文頁 ↗',
-        onClick: () => window.open(NSPS_POST_URL, '_blank', 'noopener')
+        onClick: () => pinManager.openExternalUrl(NSPS_POST_URL)
       });
     }
   } catch (err) {
@@ -1092,19 +1178,12 @@ function downloadSelectedIcs() {
 
   const icsContent = buildIcsContent(selected);
   const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
 
   const safeName = (state.bulletin.title || 'nsps-events')
     .replace(/[\\/:*?"<>|\s]+/g, '_')
     .slice(0, 32);
 
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${safeName}.ics`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  pinManager.triggerDownload(blob, `${safeName}.ics`);
 
   state.stepDone.calendar = true;
   updateStepper();
@@ -1119,14 +1198,14 @@ function openSelectedInGoogleCalendar() {
   }
 
   if (selected.length > 4) {
-    const ok = window.confirm(
+    const ok = pinManager.confirm(
       `目前勾選了 ${selected.length} 筆事件，將開啟 ${selected.length} 個 Google 日曆分頁；若要一次匯入建議改用「下載 .ics」。確定要全部開啟嗎？`
     );
     if (!ok) return;
   }
 
   selected.forEach((ev) => {
-    window.open(buildGoogleCalendarUrl(ev), '_blank', 'noopener');
+    pinManager.openExternalUrl(buildGoogleCalendarUrl(ev));
   });
   state.stepDone.calendar = true;
   updateStepper();
@@ -1254,8 +1333,29 @@ function initListeners() {
   el.btnCopyTitle?.addEventListener('click', async () => {
     const t = el.bulletinTitle.value.trim();
     if (!t) return;
-    await navigator.clipboard.writeText(t);
+    await pinManager.writeClipboardText(t);
     showStatus('✓ 已複製標題！', 'success');
+  });
+
+  el.btnPinTop?.addEventListener('click', () => {
+    togglePinOnTop().catch(() => {});
+  });
+  el.btnPinCalloutGo?.addEventListener('click', () => {
+    togglePinOnTop().catch(() => {});
+  });
+  el.btnPinCalloutDismiss?.addEventListener('click', () => {
+    pinCalloutDismissed = true;
+    el.pinCallout?.classList.add('hidden');
+  });
+  el.btnFocusPip?.addEventListener('click', () => {
+    pinManager.focusSelf().catch(() => {});
+  });
+  el.btnRestoreFromPip?.addEventListener('click', () => {
+    pinManager.closePip();
+  });
+  el.linkOpenPostPage?.addEventListener('click', (e) => {
+    e.preventDefault();
+    pinManager.openExternalUrl(NSPS_POST_URL);
   });
 
   el.btnViewPreview.addEventListener('click', () => {
@@ -1311,21 +1411,27 @@ function initListeners() {
     });
   });
 
-  const helpModal = document.getElementById('help-modal');
-  document.getElementById('btn-open-help')?.addEventListener('click', () => {
-    helpModal?.showModal?.();
+  el.btnOpenHelp?.addEventListener('click', () => {
+    el.helpModal?.showModal?.();
   });
-  document.getElementById('btn-close-help')?.addEventListener('click', () => {
-    helpModal?.close?.();
+  el.btnCloseHelp?.addEventListener('click', () => {
+    el.helpModal?.close?.();
   });
-  helpModal?.addEventListener('click', (e) => {
-    if (e.target === helpModal) helpModal.close();
+  el.helpModal?.addEventListener('click', (e) => {
+    if (e.target === el.helpModal) el.helpModal.close();
   });
 
-  chrome.runtime.onMessage.addListener((msg) => {
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg?.type === 'CONTEXT_EXTRACT_READY') {
       consumePendingContextExtract().catch(() => {});
+      return false;
     }
+    if (msg?.type === 'FOCUS_ASSISTANT') {
+      pinManager.focusSelf().catch(() => {});
+      sendResponse({ handled: true, mode: pinManager.getMode() });
+      return false;
+    }
+    return false;
   });
 
   let refreshTimer = null;
@@ -1353,6 +1459,7 @@ async function bootstrap() {
   }
 
   initListeners();
+  updatePinUi({ mode: pinManager.getMode(), supported: pinManager.supported });
   await loadPreferences();
   const stored = await chrome.storage.local.get(STORAGE_KEY_HISTORY);
   state.history = Array.isArray(stored?.[STORAGE_KEY_HISTORY]) ? stored[STORAGE_KEY_HISTORY] : [];

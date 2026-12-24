@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="sidepanel.css" />
 </head>
 <body>
-  <div class="app">
+  <div class="app" id="app-root">
     <!-- 頂部品牌與擷取列 -->
     <header class="app-header">
       <div class="header-top">
@@ -16,16 +16,20 @@
           <div class="brand-text">
             <div class="brand-title-row">
               <h1>南新公佈欄小幫手</h1>
-              <span id="app-version" class="version-pill">v2.2.0</span>
+              <span id="app-version" class="version-pill">v3.0.0</span>
             </div>
-            <p class="subtitle">100% 本機解析・公文資料不外傳</p>
+            <p class="subtitle">100% 本機解析・支援全視窗最上層置頂</p>
           </div>
         </div>
         <div class="header-links">
+          <button id="btn-pin-top" class="link-btn link-btn-pin" type="button" title="切換作業系統層級最上層置頂浮動視窗（蓋在公文與校網上方）">
+            📌 置頂
+          </button>
           <button id="btn-open-help" class="link-btn link-btn-muted" type="button" title="查看內建離線操作說明">
             📖 說明
           </button>
           <a
+            id="link-open-post-page"
             class="link-btn"
             href="https://www.nsps.cyc.edu.tw/modules/tadnews/post.php"
             target="_blank"
@@ -35,6 +39,16 @@
             發文頁 ↗
           </a>
         </div>
+      </div>
+
+      <!-- 一鍵啟動全視窗最上層置頂引導條（未置頂時顯示） -->
+      <div id="pin-callout" class="pin-callout hidden">
+        <button id="btn-pin-callout-go" class="pin-callout-btn" type="button">
+          📌 一鍵置頂浮動（永遠在公文與校網視窗最上方）
+        </button>
+        <button id="btn-pin-callout-dismiss" class="pin-callout-close" type="button" title="暫時隱藏提示">
+          ✕
+        </button>
       </div>
 
       <div class="capture-actions">
@@ -309,11 +323,25 @@
           <button id="btn-debug-attachments" class="btn-debug-link" type="button" title="複製去敏後的頁面結構以協助診斷">
             🔍 診斷
           </button>
-          <span id="footer-version" class="credit-version">v2.2.0</span>
+          <span id="footer-version" class="credit-version">v3.0.0</span>
         </div>
       </div>
     </footer>
   </div>
+
+  <!-- 當小幫手已移至最上層置頂浮動視窗（Document PiP）時，於背景啟動視窗顯示的狀態頁 -->
+  <section id="pip-host-notice" class="pip-host-notice hidden">
+    <div class="pip-host-card">
+      <div class="pip-host-icon">📌</div>
+      <h2>置頂浮動小幫手執行中</h2>
+      <p>小幫手目前已固定在<strong>所有視窗最上方</strong>（包含公文彈出視窗與校網發文頁），可直接進行擷取、下載附件、填入公佈欄與加入行事曆。</p>
+      <p class="pip-host-warn">⚠️ 請保留此背景啟動視窗（可縮小於工作列），若直接關閉此視窗，最上層置頂視窗也會一併結束。</p>
+      <div class="pip-host-actions">
+        <button id="btn-focus-pip" class="btn btn-primary btn-sm" type="button">聚焦置頂視窗</button>
+        <button id="btn-restore-from-pip" class="btn btn-secondary btn-sm" type="button">收回至此視窗</button>
+      </div>
+    </div>
+  </section>
 
   <!-- 內建離線使用說明（零外部依賴） -->
   <dialog id="help-modal" class="help-modal">
@@ -322,19 +350,22 @@
       <button id="btn-close-help" class="btn btn-ghost btn-xs" type="button">✕ 關閉</button>
     </div>
     <div class="help-modal-body">
-      <h3>一、公文「無工具列彈出視窗」三種擷取方式</h3>
+      <h3>一、全視窗「最上層置頂浮動」操作方式</h3>
+      <ul>
+        <li>點右上角 <strong>「📌 置頂」</strong> 或上方置頂提示條，即可啟動作業系統層級的最上層浮動視窗（適用 Chrome / Edge 116+）。</li>
+        <li>啟動後無論您點選<strong>公文無工具列彈出視窗</strong>、<strong>南新發文頁</strong>或<strong>下載資料夾</strong>，小幫手都會穩穩留在最上方，不會被蓋住。</li>
+        <li>⚠️ 背景啟動視窗會自動縮小至工作列，<strong>請勿手動關閉</strong>（關閉會一併關閉置頂視窗）。</li>
+        <li>若使用舊版瀏覽器不支援置頂 API，系統會自動切換為「相容模式」，在完成動作後保持小幫手可一鍵拉回（按 <code>Alt + Shift + N</code> 亦可隨時叫出）。</li>
+      </ul>
+      <h3>二、公文「無工具列彈出視窗」三種擷取方式</h3>
       <ul>
         <li><strong>滑鼠右鍵</strong>：在公文頁按右鍵 →「擷取整頁內容 → 南新公佈欄小幫手」。</li>
         <li><strong>快捷鍵</strong>：直接按 <code>Alt + Shift + N</code>。</li>
         <li><strong>跨視窗挑選</strong>：在「來源」下拉選單挑選 <code>🪟 [彈出視窗]</code> 再按擷取。</li>
       </ul>
-      <h3>二、Future 文書處理附件下載</h3>
+      <h3>三、Future 文書處理附件下載與填入公佈欄</h3>
       <ul>
-        <li>確認公文右側「文稿總管」顯示 <code>附件1</code> 等項目後按擷取。</li>
-        <li>直接按 <strong>「⬇ 下載」</strong> 或 <strong>「📥 批次下載」</strong> 即可呼叫公文系統原生下載。</li>
-      </ul>
-      <h3>三、填入南新公佈欄與行事曆</h3>
-      <ul>
+        <li>確認公文右側「文稿總管」顯示 <code>附件1</code> 等項目後按擷取，再按 <strong>「⬇ 下載」</strong> 或 <strong>「📥 批次下載」</strong> 即可呼叫公文系統原生下載。</li>
         <li>開啟並登入「發文頁 ↗」後，點底部綠色 <strong>「✨ 一鍵填入南新公佈欄」</strong>（僅填表，絕不自動送出）。</li>
         <li>切換「📅 加入行事曆」勾選研習或截止日期，一鍵匯入 Google 日曆或下載 <code>.ics</code>（Apple／Outlook 通用）。</li>
       </ul>

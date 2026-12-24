@@ -1113,3 +1113,133 @@ body {
   font-weight: 600;
 }
 
+/* Always-on-top (Document PiP) controls & host notice */
+.link-btn-pin {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+  font-weight: 700;
+}
+
+.link-btn-pin:hover {
+  background: #fde68a;
+}
+
+.link-btn-pin.is-pinned {
+  background: #0f766e;
+  color: #ffffff;
+  border-color: #0f766e;
+}
+
+.link-btn-pin.is-pinned:hover {
+  background: #115e59;
+}
+
+.pin-callout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #fffbeb 0%, #fef3c7 100%);
+  border: 1px solid #f59e0b;
+}
+
+.pin-callout-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  padding: 2px 4px;
+  font-family: inherit;
+}
+
+.pin-callout-btn:hover {
+  color: #78350f;
+  text-decoration: underline;
+}
+
+.pin-callout-close {
+  border: none;
+  background: transparent;
+  color: #b45309;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.pin-callout-close:hover {
+  background: rgba(180, 83, 9, 0.12);
+}
+
+.pip-window-body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.pip-window-body .app {
+  height: 100vh;
+}
+
+.pip-host-notice {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--bg);
+}
+
+.pip-host-card {
+  max-width: 340px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 16px;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+}
+
+.pip-host-icon {
+  font-size: 32px;
+  margin-bottom: 6px;
+}
+
+.pip-host-card h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.pip-host-card p {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.pip-host-warn {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #92400e !important;
+  font-weight: 600;
+}
+
+.pip-host-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+

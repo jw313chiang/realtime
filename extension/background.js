@@ -1,13 +1,15 @@
 const MENU_ID_EXTRACT_SELECTION = 'nsps-extract-selection';
 const MENU_ID_EXTRACT_PAGE = 'nsps-extract-page';
+const MENU_ID_OPEN_SIDEPANEL = 'nsps-open-sidepanel';
 
 function configureSidePanelBehavior() {
   if (chrome.sidePanel?.setPanelBehavior) {
-    chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+    // 改由 action.onClicked 統一開啟獨立置頂啟動視窗，確保在公文無工具列彈窗與跨視窗操作時都能常駐最上方
+    chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
   }
 }
 
-// Service worker 啟動時即確保點擊工具列圖示會開啟側邊欄
+// Service worker 啟動時即設定工具列點擊行為
 configureSidePanelBehavior();
 
 function registerContextMenus() {
@@ -22,6 +24,11 @@ function registerContextMenus() {
       title: '擷取整頁內容 → 南新公佈欄／行事曆小幫手',
       contexts: ['page', 'frame']
     });
+    chrome.contextMenus.create({
+      id: MENU_ID_OPEN_SIDEPANEL,
+      title: '改以瀏覽器側邊欄開啟（僅限一般視窗）',
+      contexts: ['action']
+    });
   });
 }
 
@@ -35,52 +42,60 @@ chrome.runtime.onStartup.addListener(() => {
 });
 
 /**
- * 在一般視窗優先開啟側邊欄；若目前是公文系統的「彈出視窗（type: popup）」或瀏覽器不支援側邊欄，
- * 則自動開啟（或聚焦）獨立的小幫手浮動視窗，確保在沒有工具列的彈出視窗中也能正常使用。
- * @param {chrome.tabs.Tab | undefined} tab
+ * 開啟或聚焦單一小幫手浮動視窗（可一鍵啟用 OS 層級全視窗最上層置頂）。
+ * 若已有開啟中的置頂視窗（Document PiP），則直接通知它聚焦，不重複開窗。
+ * @param {chrome.tabs.Tab | undefined} _tab
+ * @param {{ autoPromptPip?: boolean }} [options]
  */
-async function openAssistantUiForTab(tab) {
-  let isNormalWindow = false;
-  if (tab?.windowId) {
-    try {
-      const win = await chrome.windows.get(tab.windowId);
-      isNormalWindow = win?.type === 'normal';
-    } catch {
-      isNormalWindow = false;
-    }
-  }
-
-  if (isNormalWindow && chrome.sidePanel?.open && tab?.windowId) {
-    try {
-      await chrome.sidePanel.open({ windowId: tab.windowId });
-      return 'sidepanel';
-    } catch {
-      // Fallback to companion popup window below
-    }
-  }
-
-  // 檢查是否已有開啟中的獨立小幫手視窗，若有則直接聚焦
+async function openAssistantUiForTab(_tab, options = {}) {
   const panelUrl = chrome.runtime.getURL('sidepanel.html');
   const existingTabs = await chrome.tabs.query({ url: `${panelUrl}*` });
+
   if (existingTabs.length > 0 && existingTabs[0].windowId) {
-    await chrome.windows.update(existingTabs[0].windowId, { focused: true });
+    // 先詢問既有的小幫手頁是否正處於 Document PiP 置頂中；若是，只需聚焦 PiP 視窗即可
+    try {
+      const resp = await chrome.runtime.sendMessage({ type: 'FOCUS_ASSISTANT' });
+      if (resp?.handled && resp?.mode === 'pip') {
+        return 'pip-focused';
+      }
+    } catch {
+      // Fall through to focus existing window
+    }
+
+    await chrome.windows
+      .update(existingTabs[0].windowId, { state: 'normal', focused: true })
+      .catch(() => {});
     return 'window-reused';
   }
 
+  const query = options.autoPromptPip ? '?mode=window&autopip=1' : '?mode=window';
   await chrome.windows.create({
-    url: `${panelUrl}?mode=window`,
+    url: `${panelUrl}${query}`,
     type: 'popup',
-    width: 460,
+    width: 450,
     height: 780
   });
   return 'window-created';
 }
 
 /**
- * 若瀏覽器不支援 openPanelOnActionClick，點擊圖示時仍能開啟小幫手視窗
+ * 點擊擴充功能圖示：開啟／聚焦可全視窗置頂的小幫手視窗
  */
 chrome.action.onClicked.addListener(async (tab) => {
+  if (tab?.id) {
+    await recordLastWebTab(tab);
+  }
   await openAssistantUiForTab(tab);
+});
+
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg?.type === 'OPEN_PIP_LAUNCHER') {
+    openAssistantUiForTab(undefined, { autoPromptPip: true })
+      .then((result) => sendResponse({ ok: true, result }))
+      .catch((err) => sendResponse({ ok: false, error: err?.message || 'open failed' }));
+    return true;
+  }
+  return false;
 });
 
 async function dispatchExtractAction(pendingAction, tab) {
@@ -97,6 +112,13 @@ async function dispatchExtractAction(pendingAction, tab) {
 }
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId === MENU_ID_OPEN_SIDEPANEL) {
+    if (chrome.sidePanel?.open && tab?.windowId) {
+      await chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+    }
+    return;
+  }
+
   if (!tab?.id) return;
 
   const pendingAction =
