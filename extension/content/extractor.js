@@ -114,22 +114,27 @@ export function extractFrameContent() {
   const filenameInTextRe =
     /([^\s\\/:*?"<>|()（）[\]【】]{1,120}\.(?:pdf|docx?|xlsx?|pptx?|odt|ods|odp|zip|rar|7z|jpe?g|png|gif|tiff?|csv|txt|rtf|mp4|mp3|di))/i;
   const downloadHintRe =
-    /(?:\/download\b|download\.(?:aspx|php|jsp|do)|getfile|getatt|downfile|downloadfile|attach(?:ment)?|file_sn=|op=tufdl|att_id=|fileid=|act=download)/i;
-  const onclickDownloadRe = /(?:download|downfile|getfile|getatt|attach|openfile|docfile|__dopostback)/i;
+    /(?:\/download\b|download\.(?:aspx|php|jsp|do)|getfile|getatt|downfile|downloadfile|attach(?:ment)?|file_sn=|op=tufdl|att_id=|fileid=|act=download|viewfile|openatt)/i;
+  const onclickDownloadRe =
+    /(?:download|downfile|getfile|getatt|attach|openfile|openatt|viewatt|showatt|viewfile|showfile|docfile|dlfile|filedown|__dopostback)/i;
   const nonAttachmentBtnRe =
-    /^(?:關閉|取消|返回|上一頁|下一頁|列印|登出|登入|查詢|搜尋|確定|確認|儲存|送出|新增|刪除|編輯|修改|簽核|陳核|決行|退文|轉寄|收文|發文|全部下載|打包下載|整批下載|下載全部)$/;
+    /^(?:關閉|取消|返回|上一頁|下一頁|列印|登出|登入|查詢|搜尋|確定|確認|儲存|送出|新增|刪除|編輯|修改|簽核|陳核|決行|退文|轉寄|收文|發文|全部下載|打包下載|整批下載|下載全部|操作手冊)$/;
 
   const isInsideAttachmentContainer = (el) => {
     let node = el.parentElement;
     let depth = 0;
     while (node && depth < 7) {
       const idClass = `${node.id || ''} ${typeof node.className === 'string' ? node.className : ''}`;
-      if (/attach|attlist|upfile|file-list|filelist|doc-file|download-list|append|enclosure/i.test(idClass)) {
+      if (
+        /attach|attlist|upfile|file-list|filelist|doc-file|download-list|append|enclosure|_att\b|att_|radgrid.*att|radlistbox.*att/i.test(
+          idClass
+        )
+      ) {
         return true;
       }
       if (node.tagName === 'TR' || node.tagName === 'LI' || node.tagName === 'SECTION' || node.tagName === 'DIV' || node.tagName === 'TABLE') {
         const headingText = (node.innerText || '').slice(0, 120);
-        if (/(?:^|\n|\s)附\s*件\s*[：:\n]|附件清單|附件下載|附件檔案|下載檔案|相關檔案/.test(headingText)) {
+        if (/(?:^|\n|\s)(?:參考)?附\s*件\s*[：:\n]|附件清單|附件下載|附件檔案|下載檔案|相關檔案/.test(headingText)) {
           return true;
         }
       }
@@ -363,9 +368,16 @@ export function inspectAttachmentStructureInFrame() {
   const snippets = [];
   const seen = new Set();
 
+  const isElVisible = (el) => {
+    const st = window.getComputedStyle(el);
+    if (!st || st.display === 'none' || st.visibility === 'hidden') return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 || r.height > 0;
+  };
+
   const serializeShallow = (el) => {
     const tag = el.tagName.toLowerCase();
-    const attrs = [];
+    const attrs = [`vis=${isElVisible(el)}`];
     for (const name of ['data-nsps-att-id', 'id', 'class', 'name', 'type', 'role', 'download', 'title', 'aria-label', 'alt']) {
       const v = el.getAttribute(name);
       if (v) attrs.push(`${name}="${v.slice(0, 60)}"`);
@@ -376,8 +388,8 @@ export function inspectAttachmentStructureInFrame() {
       attrs.push(`href="${maskedHref}"`);
     }
     const src = el.getAttribute('src');
-    if (src && tag === 'img') {
-      attrs.push(`src="${src.split('?')[0].slice(-50)}"`);
+    if (src && (tag === 'img' || tag === 'iframe')) {
+      attrs.push(`src="${src.split('?')[0].slice(-60)}"`);
     }
     const onclick = el.getAttribute('onclick');
     if (onclick) {
@@ -391,12 +403,12 @@ export function inspectAttachmentStructureInFrame() {
     }
     const style = window.getComputedStyle(el);
     if (style?.cursor === 'pointer') attrs.push('cursor=pointer');
-    const text = (el.innerText || el.value || '').replace(/\s+/g, ' ').trim().slice(0, 45);
-    return `<${tag}${attrs.length ? ' ' + attrs.join(' ') : ''}>${text}</${tag}>`;
+    const text = (el.innerText || el.value || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+    return `<${tag} ${attrs.join(' ')}>${text}</${tag}>`;
   };
 
   const pushEl = (el, prefix = '') => {
-    if (!el || snippets.length >= 35) return;
+    if (!el || snippets.length >= 45) return;
     const line = `${prefix}${serializeShallow(el)}`;
     if (!seen.has(line)) {
       seen.add(line);
@@ -404,23 +416,43 @@ export function inspectAttachmentStructureInFrame() {
     }
   };
 
-  const all = document.querySelectorAll('*');
-  for (const el of all) {
-    if (snippets.length >= 35) break;
-    if (el.children.length > 8) continue;
-    const text = (el.innerText || el.value || '').replace(/\s+/g, ' ').trim();
-    const idCls = `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''} ${el.getAttribute('title') || ''}`;
-    const isHit =
-      el.hasAttribute('data-nsps-att-id') ||
-      /附\s*件|下載|\.(?:pdf|docx?|xlsx?|odt|ods|zip|rar|jpg|png|di)\b/i.test(text) ||
-      /attach|attlist|upfile|download|getfile|docfile/i.test(idCls);
+  // 1. 先列出本框架內所有 iframe，方便確認附件是否藏在子 iframe 裡
+  document.querySelectorAll('iframe').forEach((f) => pushEl(f, 'IFRAME: '));
 
-    if (isHit) {
-      if (el.parentElement && el.parentElement.tagName !== 'BODY') {
-        pushEl(el.parentElement, 'PARENT: ');
+  // 2. 優先掃描公文編輯區（如 Future 系統的 #Panel_editor / #ctl00_MainContent_RadSplitter_DOC）內的互動元素與檔名
+  const scopeRoot =
+    document.querySelector('#Panel_editor, #ctl00_MainContent_RadSplitter_DOC, #ctl00_MainContent_RadPane_EditorMain') ||
+    document.body;
+
+  if (scopeRoot) {
+    // 2a. 所有互動元素（a, button, input, img, [onclick], [ondblclick]）
+    scopeRoot
+      .querySelectorAll('a, button, input[type="button"], input[type="submit"], input[type="image"], img, [onclick], [ondblclick]')
+      .forEach((el) => {
+        if (snippets.length >= 45) return;
+        const text = (el.innerText || el.value || el.getAttribute('title') || el.getAttribute('alt') || '').trim();
+        const meta = `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''} ${el.getAttribute('href') || ''} ${el.getAttribute('onclick') || ''} ${el.getAttribute('src') || ''} ${text}`;
+        if (
+          el.hasAttribute('data-nsps-att-id') ||
+          /附\s*件|下載|attach|att|file|down|pdf|docx?|xlsx?|odt|zip|__dopostback|radgrid/i.test(meta)
+        ) {
+          pushEl(el, 'CTRL: ');
+        }
+      });
+
+    // 2b. 葉節點文字（不含大型外層排版容器）包含副檔名或「附件」字樣
+    scopeRoot.querySelectorAll('span, td, li, p, label, font, a, div').forEach((el) => {
+      if (snippets.length >= 45) return;
+      if (el.children.length > 2) return;
+      const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
+      if (!text || text.length > 100) return;
+      if (/\.(?:pdf|docx?|xlsx?|pptx?|odt|ods|zip|rar|jpg|png|di)\b/i.test(text) || /^參考?附\s*件/.test(text)) {
+        pushEl(el, 'LEAF: ');
+        if (el.parentElement && el.parentElement.children.length <= 8) {
+          pushEl(el.parentElement, '  PARENT: ');
+        }
       }
-      pushEl(el, '  NODE: ');
-    }
+    });
   }
 
   return {
