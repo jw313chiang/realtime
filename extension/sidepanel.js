@@ -56,6 +56,8 @@ const el = {
   btnExtractTab: document.getElementById('btn-extract-tab'),
   btnTogglePaste: document.getElementById('btn-toggle-paste'),
   btnLoadSample: document.getElementById('btn-load-sample'),
+  selectSourceTab: document.getElementById('select-source-tab'),
+  btnRefreshTabs: document.getElementById('btn-refresh-tabs'),
   pasteDrawer: document.getElementById('paste-drawer'),
   manualRawText: document.getElementById('manual-raw-text'),
   btnParseManual: document.getElementById('btn-parse-manual'),
@@ -378,27 +380,113 @@ function processExtractedContent(rawText, pageMeta = {}, { saveToHistory = true 
   }
 }
 
-async function extractFromActiveTab(targetTabId = null) {
+function isExtractableUrl(url = '') {
+  return /^https?:\/\//i.test(url);
+}
+
+/**
+ * 列出所有開啟中的一般分頁與公文彈出視窗（排除瀏覽器系統頁與擴充功能頁）
+ */
+async function refreshSourceTabs(preferredTabId = null) {
+  if (!el.selectSourceTab) return;
   try {
-    let tab;
-    if (targetTabId) {
-      tab = await chrome.tabs.get(targetTabId);
-    } else {
-      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-      tab = tabs[0];
+    const windows = await chrome.windows.getAll({ populate: true });
+    const previousValue = preferredTabId ? String(preferredTabId) : el.selectSourceTab.value;
+    const candidates = [];
+
+    for (const win of windows) {
+      const isPopup = win.type === 'popup';
+      for (const tab of win.tabs || []) {
+        if (!tab.id || !isExtractableUrl(tab.url || '')) continue;
+        candidates.push({
+          id: tab.id,
+          title: (tab.title || tab.url || '未命名分頁').trim(),
+          url: tab.url || '',
+          isPopup,
+          active: Boolean(tab.active),
+          focused: Boolean(win.focused)
+        });
+      }
     }
 
+    // 排序：彈出視窗優先（方便一眼找到公文彈出視窗），其次為目前使用中的分頁
+    candidates.sort((a, b) => {
+      if (a.isPopup !== b.isPopup) return a.isPopup ? -1 : 1;
+      if (a.focused !== b.focused) return a.focused ? -1 : 1;
+      if (a.active !== b.active) return a.active ? -1 : 1;
+      return 0;
+    });
+
+    const optionsHtml = ['<option value="">自動（目前分頁／最近公文視窗）</option>'];
+    for (const item of candidates) {
+      const prefix = item.isPopup ? '🪟 [彈出視窗] ' : item.active ? '● ' : '';
+      const shortTitle = item.title.length > 36 ? `${item.title.slice(0, 36)}…` : item.title;
+      optionsHtml.push(
+        `<option value="${item.id}" title="${escapeHtml(item.url)}">${escapeHtml(prefix + shortTitle)}</option>`
+      );
+    }
+
+    el.selectSourceTab.innerHTML = optionsHtml.join('');
+    if (previousValue && candidates.some((c) => String(c.id) === previousValue)) {
+      el.selectSourceTab.value = previousValue;
+    }
+  } catch {
+    // Ignore tab query errors
+  }
+}
+
+async function resolveTargetExtractTab(explicitTabId = null) {
+  const chosenId = explicitTabId || (el.selectSourceTab?.value ? Number(el.selectSourceTab.value) : null);
+  if (chosenId) {
+    try {
+      return await chrome.tabs.get(chosenId);
+    } catch {
+      // Tab may have been closed; fall through
+    }
+  }
+
+  // 優先取目前視窗的啟用分頁（若不是擴充功能自己的視窗）
+  const [currentActive] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (currentActive?.id && isExtractableUrl(currentActive.url || '')) {
+    return currentActive;
+  }
+
+  // 若小幫手開在獨立浮動視窗中，尋找開啟中的彈出視窗或一般視窗啟用分頁
+  const windows = await chrome.windows.getAll({ populate: true });
+  for (const win of windows) {
+    if (win.type === 'popup') {
+      const popupTab = (win.tabs || []).find((t) => t.id && isExtractableUrl(t.url || ''));
+      if (popupTab) return popupTab;
+    }
+  }
+  for (const win of windows) {
+    if (win.type === 'normal') {
+      const activeTab = (win.tabs || []).find((t) => t.active && t.id && isExtractableUrl(t.url || ''));
+      if (activeTab) return activeTab;
+    }
+  }
+
+  return currentActive || null;
+}
+
+async function extractFromActiveTab(targetTabId = null) {
+  try {
+    const tab = await resolveTargetExtractTab(targetTabId);
+
     if (!tab?.id) {
-      showStatus('找不到目前使用中的分頁。', 'error');
+      showStatus('找不到可擷取的網頁或公文視窗，請確認公文分頁已開啟並按「🔄」重整清單。', 'error');
       return;
     }
 
     if (/^(?:chrome|edge|about|chrome-extension):/i.test(tab.url || '')) {
-      showStatus('瀏覽器系統頁面無法擷取，請切換到公文系統或外部網頁分頁再試。', 'warn');
+      showStatus('目前選到瀏覽器系統頁面，請在「來源」下拉選單挑選公文視窗或外部網頁再試。', 'warn');
       return;
     }
 
-    showStatus('正在掃描分頁與內嵌框架內容...', 'info');
+    // 同步更新下拉選單顯示目前擷取目標
+    await refreshSourceTabs(tab.id);
+
+    showStatus(`正在掃描「${(tab.title || '目標頁面').slice(0, 24)}」與內嵌框架內容...`, 'info');
 
     const injectionResults = await chrome.scripting.executeScript({
       target: { tabId: tab.id, allFrames: true },
@@ -490,11 +578,34 @@ async function copyPlainToClipboard() {
   showStatus('已複製純文字公告（含標題）至剪貼簿！', 'success');
 }
 
+async function resolveTargetAutofillTab() {
+  // 1. 若目前視窗啟用分頁已是南新網站或一般網頁，先檢查是否就是發文頁
+  const [currentActive] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (currentActive?.id && /nsps\.cyc\.edu\.tw.*tadnews/i.test(currentActive.url || '')) {
+    return currentActive;
+  }
+
+  // 2. 跨視窗尋找已開啟的南新國小發文頁（post.php 優先）
+  const allTabs = await chrome.tabs.query({});
+  const nspsPostTab = allTabs.find((t) => t.id && /nsps\.cyc\.edu\.tw\/modules\/tadnews\/post\.php/i.test(t.url || ''));
+  if (nspsPostTab) return nspsPostTab;
+
+  const nspsTab = allTabs.find((t) => t.id && /nsps\.cyc\.edu\.tw/i.test(t.url || ''));
+  if (nspsTab) return nspsTab;
+
+  // 3. 退回目前視窗啟用分頁（若不是擴充功能本身）
+  if (currentActive?.id && isExtractableUrl(currentActive.url || '')) {
+    return currentActive;
+  }
+
+  return null;
+}
+
 async function autofillCurrentTab() {
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const tab = await resolveTargetAutofillTab();
     if (!tab?.id) {
-      showStatus('找不到目前使用中的分頁。', 'error');
+      showStatus('找不到南新國小發文分頁，請先按右上角「南新發文頁 ↗」登入並開啟發文頁面。', 'warn');
       return;
     }
 
@@ -513,6 +624,11 @@ async function autofillCurrentTab() {
 
     const report = results?.[0]?.result;
     if (report?.ok) {
+      // 若發文頁在其他分頁或主視窗，自動切換過去方便承辦人確認
+      if (tab.windowId) {
+        await chrome.tabs.update(tab.id, { active: true }).catch(() => {});
+        await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
+      }
       showStatus(report.message, 'success');
     } else {
       showStatus(
@@ -696,10 +812,30 @@ function initListeners() {
   el.btnDownloadIcs.addEventListener('click', downloadSelectedIcs);
   el.btnOpenGcalSelected.addEventListener('click', openSelectedInGoogleCalendar);
 
+  el.btnRefreshTabs.addEventListener('click', () => {
+    refreshSourceTabs().then(() => {
+      showStatus('已重新整理開啟中的分頁與彈出視窗清單。', 'info');
+    });
+  });
+
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg?.type === 'CONTEXT_EXTRACT_READY') {
       consumePendingContextExtract().catch(() => {});
     }
+  });
+
+  // 當公文彈出視窗開啟或分頁切換時，自動同步來源清單
+  let refreshTimer = null;
+  const scheduleRefreshTabs = () => {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => {
+      refreshSourceTabs().catch(() => {});
+    }, 300);
+  };
+  chrome.tabs.onCreated.addListener(scheduleRefreshTabs);
+  chrome.tabs.onRemoved.addListener(scheduleRefreshTabs);
+  chrome.tabs.onUpdated.addListener((_id, info) => {
+    if (info.status === 'complete' || info.title) scheduleRefreshTabs();
   });
 }
 
@@ -708,6 +844,7 @@ async function bootstrap() {
   const stored = await chrome.storage.local.get(STORAGE_KEY_HISTORY);
   state.history = Array.isArray(stored?.[STORAGE_KEY_HISTORY]) ? stored[STORAGE_KEY_HISTORY] : [];
   renderHistory();
+  await refreshSourceTabs();
   await consumePendingContextExtract();
 }
 

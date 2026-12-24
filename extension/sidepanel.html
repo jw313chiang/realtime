@@ -30,13 +30,23 @@
 
       <div class="capture-actions">
         <button id="btn-extract-tab" class="btn btn-primary" type="button">
-          ⚡ 擷取目前分頁
+          ⚡ 擷取選定分頁／視窗
         </button>
         <button id="btn-toggle-paste" class="btn btn-secondary" type="button">
           📋 貼上文字
         </button>
         <button id="btn-load-sample" class="btn btn-ghost" type="button" title="載入模擬公文測試效果">
           範例
+        </button>
+      </div>
+
+      <div class="source-picker">
+        <label for="select-source-tab" class="source-picker-label">來源：</label>
+        <select id="select-source-tab" class="compact-select source-picker-select" title="選擇要擷取的分頁或公文彈出視窗">
+          <option value="">自動（目前分頁）</option>
+        </select>
+        <button id="btn-refresh-tabs" class="btn btn-ghost btn-icon" type="button" title="重新整理開啟中的分頁與彈出視窗清單">
+          🔄
         </button>
       </div>
 

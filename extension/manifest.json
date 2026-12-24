@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "南新公佈欄與行事曆小幫手",
-  "version": "1.0.0",
-  "description": "從公文系統或外部網頁一鍵擷取資料，純本機整理成南新國小公佈欄公告並自動填入，同時偵測活動日期加入個人行事曆。",
+  "version": "1.1.0",
+  "description": "從公文系統（含彈出視窗）或外部網頁一鍵擷取資料，純本機整理成南新國小公佈欄公告並自動填入，同時偵測活動日期加入個人行事曆。",
   "permissions": [
     "activeTab",
     "scripting",
@@ -24,6 +24,14 @@
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
+    }
+  },
+  "commands": {
+    "extract-current-page": {
+      "suggested_key": {
+        "default": "Alt+Shift+N"
+      },
+      "description": "擷取目前分頁或彈出視窗至南新公佈欄小幫手"
     }
   },
   "side_panel": {
