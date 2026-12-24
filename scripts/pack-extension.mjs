@@ -144,11 +144,16 @@ export function packExtension() {
 
   const latestPath = path.join(DIST_DIR, 'nsps-assistant-extension.zip');
   const versionedPath = path.join(DIST_DIR, `nsps-assistant-v${PKG.version}.zip`);
+  const updaterSrc = path.join(ROOT, '一鍵更新擴充功能.bat');
+  const updaterDist = path.join(DIST_DIR, 'nsps-assistant-updater.bat');
 
   fs.writeFileSync(latestPath, zipBuf);
   fs.writeFileSync(versionedPath, zipBuf);
+  if (fs.existsSync(updaterSrc)) {
+    fs.copyFileSync(updaterSrc, updaterDist);
+  }
 
-  return { files, latestPath, versionedPath, size: zipBuf.length, version: PKG.version };
+  return { files, latestPath, versionedPath, updaterDist, size: zipBuf.length, version: PKG.version };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

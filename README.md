@@ -23,7 +23,7 @@
 * **⚡ 最新版擴充功能一鍵直連下載（純擴充功能包，免進 GitHub 找按鈕）**：  
   https://github.com/jw313chiang/realtime/releases/latest/download/nsps-assistant-extension.zip
 * **🪟 Windows 一鍵自動下載／覆蓋更新工具（免裝 Git）**：  
-  https://github.com/jw313chiang/realtime/releases/latest/download/%E4%B8%80%E9%8D%B5%E6%9B%B4%E6%96%B0%E6%93%B4%E5%85%85%E5%8A%9F%E8%83%BD.bat （放進固定資料夾後雙擊即可自動抓最新版並更新 `extension\` 資料夾）
+  https://github.com/jw313chiang/realtime/releases/latest/download/nsps-assistant-updater.bat （放進固定資料夾後雙擊即可自動抓最新版並更新 `extension\` 資料夾）
 
 1. 下載上方 **`nsps-assistant-extension.zip`** 並解壓縮至固定本機資料夾（例如 `文件\南新公佈欄小幫手\extension\`），或直接下載 **`一鍵更新擴充功能.bat`** 雙擊自動建立並更新 `extension\` 資料夾。
 2. 開啟 `chrome://extensions/`（或 `edge://extensions/`），打開右上角 **「開發人員模式」**。
