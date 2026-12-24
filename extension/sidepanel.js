@@ -588,7 +588,14 @@ async function copyAttachmentDebugSnapshot() {
       func: inspectAttachmentStructureInFrame
     });
 
-    const reportLines = [];
+    const ver = chrome.runtime.getManifest?.().version || '';
+    const reportLines = [`[NSPS Assistant v${ver} | detected=${state.attachments.length}]`];
+    for (const att of state.attachments || []) {
+      const maskedHref = (att.href || '').replace(/=[^&]+/g, '=***').slice(0, 80);
+      reportLines.push(
+        `  DETECTED: name="${att.name}" kind=${att.kind} frame=${att.frameId} attId=${att.attId} href="${maskedHref}"`
+      );
+    }
     for (const item of res || []) {
       const r = item?.result;
       if (!r || !r.snippets?.length) continue;
@@ -596,7 +603,7 @@ async function copyAttachmentDebugSnapshot() {
       r.snippets.forEach((s) => reportLines.push(`  ${s}`));
     }
 
-    if (reportLines.length === 0) {
+    if (reportLines.length <= 1) {
       showStatus('此頁面目前未找到含「附件」或常見副檔名的 HTML 元素（請確認是否需先點開「附件」頁籤）。', 'warn');
       return;
     }
@@ -665,6 +672,8 @@ function delay(ms) {
 async function triggerNativeClickDownload(att) {
   if (!att?.tabId || !att?.attId) return { ok: false, message: '缺少原公文分頁資訊' };
   try {
+    // 先確保原公文分頁處於啟用狀態，避免瀏覽器擋掉背景分頁的下載或 window.open
+    await chrome.tabs.update(att.tabId, { active: true }).catch(() => {});
     const res = await chrome.scripting.executeScript({
       target: { tabId: att.tabId, frameIds: [att.frameId ?? 0] },
       world: 'MAIN',
@@ -1127,6 +1136,15 @@ function initListeners() {
 }
 
 async function bootstrap() {
+  const version = chrome.runtime.getManifest?.().version;
+  if (version) {
+    const label = `v${version}`;
+    const headerVer = document.getElementById('app-version');
+    const footerVer = document.getElementById('footer-version');
+    if (headerVer) headerVer.textContent = label;
+    if (footerVer) footerVer.textContent = label;
+  }
+
   initListeners();
   const stored = await chrome.storage.local.get(STORAGE_KEY_HISTORY);
   state.history = Array.isArray(stored?.[STORAGE_KEY_HISTORY]) ? stored[STORAGE_KEY_HISTORY] : [];

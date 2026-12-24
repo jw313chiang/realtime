@@ -366,45 +366,60 @@ export function inspectAttachmentStructureInFrame() {
   const serializeShallow = (el) => {
     const tag = el.tagName.toLowerCase();
     const attrs = [];
-    for (const name of ['data-nsps-att-id', 'id', 'class', 'type', 'role', 'download', 'title', 'aria-label']) {
+    for (const name of ['data-nsps-att-id', 'id', 'class', 'name', 'type', 'role', 'download', 'title', 'aria-label', 'alt']) {
       const v = el.getAttribute(name);
       if (v) attrs.push(`${name}="${v.slice(0, 60)}"`);
     }
     const href = el.getAttribute('href');
     if (href) {
-      const maskedHref = href.replace(/=[^&]+/g, '=***').slice(0, 80);
+      const maskedHref = href.replace(/=[^&]+/g, '=***').slice(0, 90);
       attrs.push(`href="${maskedHref}"`);
+    }
+    const src = el.getAttribute('src');
+    if (src && tag === 'img') {
+      attrs.push(`src="${src.split('?')[0].slice(-50)}"`);
     }
     const onclick = el.getAttribute('onclick');
     if (onclick) {
-      const maskedOnclick = onclick.replace(/'[^']*'/g, "'***'").replace(/"[^"]*"/g, '"***"').slice(0, 80);
+      const maskedOnclick = onclick.replace(/'[^']*'/g, "'***'").replace(/"[^"]*"/g, '"***"').slice(0, 90);
       attrs.push(`onclick="${maskedOnclick}"`);
     }
     const ondblclick = el.getAttribute('ondblclick');
     if (ondblclick) {
-      const maskedDbl = ondblclick.replace(/'[^']*'/g, "'***'").replace(/"[^"]*"/g, '"***"').slice(0, 80);
+      const maskedDbl = ondblclick.replace(/'[^']*'/g, "'***'").replace(/"[^"]*"/g, '"***"').slice(0, 90);
       attrs.push(`ondblclick="${maskedDbl}"`);
     }
+    const style = window.getComputedStyle(el);
+    if (style?.cursor === 'pointer') attrs.push('cursor=pointer');
     const text = (el.innerText || el.value || '').replace(/\s+/g, ' ').trim().slice(0, 45);
     return `<${tag}${attrs.length ? ' ' + attrs.join(' ') : ''}>${text}</${tag}>`;
   };
 
+  const pushEl = (el, prefix = '') => {
+    if (!el || snippets.length >= 35) return;
+    const line = `${prefix}${serializeShallow(el)}`;
+    if (!seen.has(line)) {
+      seen.add(line);
+      snippets.push(line);
+    }
+  };
+
   const all = document.querySelectorAll('*');
   for (const el of all) {
-    if (snippets.length >= 25) break;
-    if (el.children.length > 6) continue;
-    const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
-    const idCls = `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''}`;
-    if (
+    if (snippets.length >= 35) break;
+    if (el.children.length > 8) continue;
+    const text = (el.innerText || el.value || '').replace(/\s+/g, ' ').trim();
+    const idCls = `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''} ${el.getAttribute('title') || ''}`;
+    const isHit =
       el.hasAttribute('data-nsps-att-id') ||
-      /附\s*件|\.(?:pdf|docx?|xlsx?|odt|zip)/i.test(text) ||
-      /attach|attlist|upfile|download/i.test(idCls)
-    ) {
-      const line = serializeShallow(el);
-      if (!seen.has(line)) {
-        seen.add(line);
-        snippets.push(line);
+      /附\s*件|下載|\.(?:pdf|docx?|xlsx?|odt|ods|zip|rar|jpg|png|di)\b/i.test(text) ||
+      /attach|attlist|upfile|download|getfile|docfile/i.test(idCls);
+
+    if (isHit) {
+      if (el.parentElement && el.parentElement.tagName !== 'BODY') {
+        pushEl(el.parentElement, 'PARENT: ');
       }
+      pushEl(el, '  NODE: ');
     }
   }
 

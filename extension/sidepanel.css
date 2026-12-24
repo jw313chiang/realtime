@@ -77,6 +77,23 @@ body {
   letter-spacing: 0.01em;
 }
 
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.version-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #edf3ff;
+  color: var(--primary);
+  border: 1px solid #c9dcfb;
+  line-height: 1.4;
+}
+
 .subtitle {
   margin: 0;
   font-size: 11px;
@@ -778,5 +795,24 @@ body {
   display: flex;
   flex-direction: column;
   gap: 7px;
+}
+
+.credit-bar {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid #edf2f8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.credit-version {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--primary);
 }
 
