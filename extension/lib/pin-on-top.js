@@ -29,6 +29,60 @@ export function computePipWindowSize(screenLike = typeof screen !== 'undefined' 
   return { width, height };
 }
 
+/**
+ * 在置頂浮動視窗或獨立視窗模式下，自動選出使用者最新檢視或操作的可擷取網頁／公文分頁。
+ * 僅從各視窗「目前啟用中（active）」的可擷取分頁挑選，並以 lastAccessed / lastFocusedWebTabAt
+ * 最新者優先，避免誤抓背景舊分頁。
+ * @param {{
+ *   currentActiveTab?: { id?: number, url?: string } | null,
+ *   windows?: Array<{ id?: number, type?: string, focused?: boolean, tabs?: Array<any> }>,
+ *   lastFocusedWebTabId?: number | null,
+ *   lastFocusedWebTabAt?: number,
+ *   isExtractableUrl: (url: string) => boolean
+ * }} params
+ */
+export function selectAutoTargetTab({
+  currentActiveTab = null,
+  windows = [],
+  lastFocusedWebTabId = null,
+  lastFocusedWebTabAt = 0,
+  isExtractableUrl
+}) {
+  if (currentActiveTab?.id && isExtractableUrl(currentActiveTab.url || '')) {
+    return currentActiveTab;
+  }
+
+  const activeCandidates = [];
+  for (const win of windows || []) {
+    for (const tab of win.tabs || []) {
+      if (!tab?.active || !tab.id || !isExtractableUrl(tab.url || '')) continue;
+      const accessed = Number(tab.lastAccessed) || 0;
+      const recorded = tab.id === lastFocusedWebTabId ? Number(lastFocusedWebTabAt) || 0 : 0;
+      activeCandidates.push({
+        tab,
+        recency: Math.max(accessed, recorded),
+        isLastRecorded: tab.id === lastFocusedWebTabId,
+        isFocusedWin: Boolean(win.focused),
+        isPopup: win.type === 'popup'
+      });
+    }
+  }
+
+  if (activeCandidates.length === 0) {
+    return null;
+  }
+
+  activeCandidates.sort((a, b) => {
+    if (a.recency !== b.recency) return b.recency - a.recency;
+    if (a.isLastRecorded !== b.isLastRecorded) return a.isLastRecorded ? -1 : 1;
+    if (a.isFocusedWin !== b.isFocusedWin) return a.isFocusedWin ? -1 : 1;
+    if (a.isPopup !== b.isPopup) return a.isPopup ? -1 : 1;
+    return (b.tab.id || 0) - (a.tab.id || 0);
+  });
+
+  return activeCandidates[0].tab;
+}
+
 export class AlwaysOnTopManager {
   /**
    * @param {{
@@ -45,7 +99,7 @@ export class AlwaysOnTopManager {
     this.modalEl = options.modalEl || null;
     this.hostNoticeEl = options.hostNoticeEl || null;
     this.cssHref = options.cssHref || '';
-    this.title = options.title || '南新公佈欄與行事曆小幫手（置頂）';
+    this.title = options.title || '公佈欄與行事曆小幫手（置頂）';
     this.onStateChange = typeof options.onStateChange === 'function' ? options.onStateChange : () => {};
 
     /** @type {Window | null} */

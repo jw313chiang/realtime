@@ -16,12 +16,12 @@ function registerContextMenus() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: MENU_ID_EXTRACT_SELECTION,
-      title: '擷取選取文字 → 南新公佈欄／行事曆小幫手',
+      title: '擷取選取文字 → 公佈欄與行事曆小幫手',
       contexts: ['selection']
     });
     chrome.contextMenus.create({
       id: MENU_ID_EXTRACT_PAGE,
-      title: '擷取整頁內容 → 南新公佈欄／行事曆小幫手',
+      title: '擷取整頁內容 → 公佈欄與行事曆小幫手',
       contexts: ['page', 'frame']
     });
     chrome.contextMenus.create({
@@ -161,7 +161,12 @@ chrome.commands.onCommand.addListener(async (command) => {
 
 async function recordLastWebTab(tab) {
   if (!tab?.id || !/^https?:\/\//i.test(tab.url || '')) return;
-  await chrome.storage.local.set({ lastFocusedWebTabId: tab.id }).catch(() => {});
+  await chrome.storage.local
+    .set({
+      lastFocusedWebTabId: tab.id,
+      lastFocusedWebTabAt: Date.now()
+    })
+    .catch(() => {});
 }
 
 chrome.tabs.onActivated.addListener(async ({ tabId }) => {
@@ -170,6 +175,31 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
     await recordLastWebTab(tab);
   } catch {
     // Ignore closed tab
+  }
+});
+
+chrome.tabs.onUpdated.addListener(async (_tabId, changeInfo, tab) => {
+  if (!tab?.active) return;
+  if (!changeInfo.url && changeInfo.status !== 'complete') return;
+  if (!/^https?:\/\//i.test(tab.url || '')) return;
+  try {
+    const win = tab.windowId ? await chrome.windows.get(tab.windowId) : null;
+    if (!win || win.focused) {
+      await recordLastWebTab(tab);
+    }
+  } catch {
+    // Ignore inaccessible window
+  }
+});
+
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  try {
+    const stored = await chrome.storage.local.get('lastFocusedWebTabId');
+    if (stored?.lastFocusedWebTabId === tabId) {
+      await chrome.storage.local.remove(['lastFocusedWebTabId', 'lastFocusedWebTabAt']);
+    }
+  } catch {
+    // Ignore storage error
   }
 });
 
@@ -182,4 +212,5 @@ chrome.windows.onFocusChanged.addListener(async (windowId) => {
     // Ignore inaccessible window
   }
 });
+
 

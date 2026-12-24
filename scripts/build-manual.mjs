@@ -23,7 +23,7 @@ const html = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>南新公佈欄與行事曆小幫手 — 完整圖文操作安裝說明書（v${VERSION}）</title>
+  <title>公佈欄與行事曆小幫手 — 完整圖文操作安裝說明書（v${VERSION}）</title>
   <style>
     :root {
       --bg: #f4f7fb;
@@ -202,7 +202,7 @@ const html = `<!DOCTYPE html>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">📢 南新公佈欄與行事曆小幫手 v${VERSION}</div>
+      <div class="brand">📢 公佈欄與行事曆小幫手 v${VERSION}</div>
       <nav class="nav-links">
         <a href="#install">四步驟安裝</a>
         <a href="#pin">最上層置頂</a>
@@ -218,7 +218,7 @@ const html = `<!DOCTYPE html>
 
   <main class="container">
     <section class="hero">
-      <h1>南新公佈欄與行事曆小幫手 — 完整圖文操作安裝說明書</h1>
+      <h1>公佈欄與行事曆小幫手 — 完整圖文操作安裝說明書</h1>
       <p>專為嘉義縣太保市南新國民小學（www.nsps.cyc.edu.tw）各處室承辦人與教職員設計的 Chrome / Edge 擴充功能：支援<strong>全視窗最上層置頂浮動</strong>，100% 本機離線擷取 Future 公文與附件、一鍵預填校網公佈欄並匯入個人行事曆。</p>
       <div class="badges">
         <span class="badge">版本 v${VERSION}</span>
@@ -244,7 +244,7 @@ const html = `<!DOCTYPE html>
       <ol>
         <li>Chrome 輸入 <code>chrome://extensions/</code>（Edge 輸入 <code>edge://extensions/</code>），打開 <strong>「開發人員模式」</strong>。</li>
         <li>點擊 <strong>「載入未封裝項目」</strong>，選擇剛剛建立或解壓縮的 <strong><code>extension</code></strong> 資料夾。</li>
-        <li>確認畫面上出現 <strong>「南新公佈欄與行事曆小幫手 v${VERSION}」</strong> 卡片且無錯誤訊息。</li>
+        <li>確認畫面上出現 <strong>「公佈欄與行事曆小幫手 v${VERSION}」</strong> 卡片且無錯誤訊息。</li>
         <li>點擊瀏覽器右上角拼圖（🧩）將小幫手 <strong>釘選（📌）</strong> 到工具列。</li>
       </ol>
       <h3>日後一鍵更新版本（偏好設定自動保留）</h3>
@@ -289,7 +289,7 @@ const html = `<!DOCTYPE html>
             </tr>
             <tr>
               <td><strong>方式二（右鍵／快捷鍵）</strong></td>
-              <td>在公文彈出視窗內按右鍵選 <strong>「擷取整頁內容 → 南新公佈欄／行事曆小幫手」</strong>，或直接按 <code>Alt + Shift + N</code></td>
+              <td>在公文彈出視窗內按右鍵選 <strong>「擷取整頁內容 → 公佈欄與行事曆小幫手」</strong>，或直接按 <code>Alt + Shift + N</code></td>
               <td>尚未開啟小幫手時，一鍵喚醒並直接完成解析</td>
             </tr>
             <tr>
@@ -381,7 +381,7 @@ const html = `<!DOCTYPE html>
   </main>
 
   <footer>
-    開發設計：嘉義縣南新國小 江文政 ｜ 南新公佈欄與行事曆小幫手 v${VERSION}（100% 本機離線・離線可列印圖文說明書）
+    開發設計：嘉義縣南新國小 江文政 ｜ 公佈欄與行事曆小幫手 v${VERSION}（100% 本機離線・離線可列印圖文說明書）
   </footer>
 </body>
 </html>

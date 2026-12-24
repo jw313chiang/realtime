@@ -15,7 +15,7 @@ import {
   inspectAttachmentStructureInFrame
 } from './content/extractor.js';
 import { fillTadnewsForm } from './content/tadnews-autofill.js';
-import { AlwaysOnTopManager } from './lib/pin-on-top.js';
+import { AlwaysOnTopManager, selectAutoTargetTab } from './lib/pin-on-top.js';
 
 const STORAGE_KEY_HISTORY = 'nspsExtractHistory';
 const STORAGE_KEY_PREFS = 'nspsFormatPrefs';
@@ -197,7 +197,7 @@ const pinManager = new AlwaysOnTopManager({
   modalEl: el.helpModal,
   hostNoticeEl: el.pipHostNotice,
   cssHref: chrome.runtime?.getURL ? chrome.runtime.getURL('sidepanel.css') : 'sidepanel.css',
-  title: '📌 南新公佈欄與行事曆小幫手（置頂）',
+  title: '📌 公佈欄與行事曆小幫手（置頂）',
   onStateChange: updatePinUi
 });
 
@@ -638,6 +638,18 @@ async function refreshSourceTabs(preferredTabId = null) {
   if (!el.selectSourceTab) return;
   try {
     const windows = await chrome.windows.getAll({ populate: true });
+    const [currentActive] = await chrome.tabs.query({ active: true, currentWindow: true }).catch(() => []);
+    const stored = await chrome.storage.local
+      .get(['lastFocusedWebTabId', 'lastFocusedWebTabAt'])
+      .catch(() => ({}));
+    const autoTarget = selectAutoTargetTab({
+      currentActiveTab: currentActive || null,
+      windows,
+      lastFocusedWebTabId: stored?.lastFocusedWebTabId || null,
+      lastFocusedWebTabAt: stored?.lastFocusedWebTabAt || 0,
+      isExtractableUrl
+    });
+
     const previousValue = preferredTabId ? String(preferredTabId) : el.selectSourceTab.value;
     const candidates = [];
 
@@ -651,19 +663,24 @@ async function refreshSourceTabs(preferredTabId = null) {
           url: tab.url || '',
           isPopup,
           active: Boolean(tab.active),
-          focused: Boolean(win.focused)
+          focused: Boolean(win.focused),
+          lastAccessed: Number(tab.lastAccessed) || 0
         });
       }
     }
 
     candidates.sort((a, b) => {
+      if (a.lastAccessed !== b.lastAccessed) return b.lastAccessed - a.lastAccessed;
+      if (a.active !== b.active) return a.active ? -1 : 1;
       if (a.isPopup !== b.isPopup) return a.isPopup ? -1 : 1;
       if (a.focused !== b.focused) return a.focused ? -1 : 1;
-      if (a.active !== b.active) return a.active ? -1 : 1;
-      return 0;
+      return (b.id || 0) - (a.id || 0);
     });
 
-    const optionsHtml = ['<option value="">自動（目前分頁／最新公文視窗）</option>'];
+    const autoHint = autoTarget?.title
+      ? `自動（目前：${autoTarget.title.trim().slice(0, 18)}${autoTarget.title.trim().length > 18 ? '…' : ''}）`
+      : '自動（最新檢視的網頁／公文視窗）';
+    const optionsHtml = [`<option value="">${escapeHtml(autoHint)}</option>`];
     for (const item of candidates) {
       const prefix = item.isPopup ? '🪟 [彈出視窗] ' : item.active ? '● ' : '';
       const shortTitle = item.title.length > 34 ? `${item.title.slice(0, 34)}…` : item.title;
@@ -691,44 +708,21 @@ async function resolveTargetExtractTab(explicitTabId = null) {
     }
   }
 
-  const [currentActive] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (currentActive?.id && isExtractableUrl(currentActive.url || '')) {
-    return currentActive;
-  }
-
-  const stored = await chrome.storage.local.get('lastFocusedWebTabId').catch(() => ({}));
-  if (stored?.lastFocusedWebTabId) {
-    try {
-      const lastTab = await chrome.tabs.get(stored.lastFocusedWebTabId);
-      if (lastTab?.id && isExtractableUrl(lastTab.url || '')) {
-        return lastTab;
-      }
-    } catch {
-      // Tab closed
-    }
-  }
-
+  const [currentActive] = await chrome.tabs.query({ active: true, currentWindow: true }).catch(() => []);
   const windows = await chrome.windows.getAll({ populate: true });
-  const popupTabs = [];
-  for (const win of windows) {
-    if (win.type === 'popup') {
-      const popupTab = (win.tabs || []).find((t) => t.id && isExtractableUrl(t.url || ''));
-      if (popupTab) popupTabs.push(popupTab);
-    }
-  }
-  if (popupTabs.length > 0) {
-    popupTabs.sort((a, b) => (b.id || 0) - (a.id || 0));
-    return popupTabs[0];
-  }
+  const stored = await chrome.storage.local
+    .get(['lastFocusedWebTabId', 'lastFocusedWebTabAt'])
+    .catch(() => ({}));
 
-  for (const win of windows) {
-    if (win.type === 'normal') {
-      const activeTab = (win.tabs || []).find((t) => t.active && t.id && isExtractableUrl(t.url || ''));
-      if (activeTab) return activeTab;
-    }
-  }
+  const autoTab = selectAutoTargetTab({
+    currentActiveTab: currentActive || null,
+    windows,
+    lastFocusedWebTabId: stored?.lastFocusedWebTabId || null,
+    lastFocusedWebTabAt: stored?.lastFocusedWebTabAt || 0,
+    isExtractableUrl
+  });
 
-  return currentActive || null;
+  return autoTab || currentActive || null;
 }
 
 async function extractFromActiveTab(targetTabId = null) {
@@ -786,8 +780,10 @@ async function extractFromActiveTab(targetTabId = null) {
     const activeEventCount = state.events.filter((e) => e.selected).length;
     const attHint =
       state.attachments.length > 0 ? `、${state.attachments.length} 個附件` : '';
+    const tabTitle = (tab.title || '').trim();
+    const tabHint = tabTitle ? `「${tabTitle.slice(0, 16)}${tabTitle.length > 16 ? '…' : ''}」` : '';
     showStatus(
-      `擷取成功！辨識為「${modeLabel}」${selHint}：${activeEventCount} 個行事曆日期${attHint}。`,
+      `已擷取${tabHint}（${modeLabel}${selHint}）：${activeEventCount} 個行事曆日期${attHint}。`,
       'success'
     );
   } catch (err) {
@@ -1443,8 +1439,10 @@ function initListeners() {
   };
   chrome.tabs.onCreated.addListener(scheduleRefreshTabs);
   chrome.tabs.onRemoved.addListener(scheduleRefreshTabs);
+  chrome.tabs.onActivated.addListener(scheduleRefreshTabs);
+  chrome.windows.onFocusChanged?.addListener(scheduleRefreshTabs);
   chrome.tabs.onUpdated.addListener((_id, info) => {
-    if (info.status === 'complete' || info.title) scheduleRefreshTabs();
+    if (info.status === 'complete' || info.title || info.url) scheduleRefreshTabs();
   });
 }
 

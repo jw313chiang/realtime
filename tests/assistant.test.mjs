@@ -598,8 +598,8 @@ endobj
   assert.match(bridgeHosted, /#nsps=/);
 });
 
-test('全視窗置頂管理器（pin-on-top）：支援度偵測與合理視窗尺寸計算', async () => {
-  const { isDocumentPipSupported, computePipWindowSize } = await import(
+test('全視窗置頂管理器（pin-on-top）：支援度偵測、視窗尺寸與最新分頁自動挑選', async () => {
+  const { isDocumentPipSupported, computePipWindowSize, selectAutoTargetTab } = await import(
     '../extension/lib/pin-on-top.js'
   );
 
@@ -617,6 +617,47 @@ test('全視窗置頂管理器（pin-on-top）：支援度偵測與合理視窗�
   const large = computePipWindowSize({ availWidth: 2560, availHeight: 1440 });
   assert.equal(large.width, 460);
   assert.equal(large.height, 780);
+
+  const isWeb = (u) => /^https?:\/\//i.test(u || '');
+  const extTab = { id: 99, url: 'chrome-extension://abc/sidepanel.html?mode=window', active: true };
+  const windows = [
+    {
+      id: 1,
+      type: 'popup',
+      focused: false,
+      tabs: [{ id: 10, url: 'https://edoc.cyc.edu.tw/doc1', title: '舊公文視窗', active: true, lastAccessed: 1000 }]
+    },
+    {
+      id: 2,
+      type: 'normal',
+      focused: false,
+      tabs: [
+        { id: 20, url: 'https://example.edu.tw/old', title: '舊背景分頁', active: false, lastAccessed: 9000 },
+        { id: 21, url: 'https://news.cyc.edu.tw/latest', title: '最新網頁', active: true, lastAccessed: 5000 }
+      ]
+    }
+  ];
+
+  // 最新檢視的 active 網頁應優先於較舊的彈出視窗與非 active 背景分頁
+  const pickedLatestWeb = selectAutoTargetTab({
+    currentActiveTab: extTab,
+    windows,
+    lastFocusedWebTabId: 20, // 即使舊紀錄指到已切換走的背景分頁也不應誤抓
+    lastFocusedWebTabAt: 9500,
+    isExtractableUrl: isWeb
+  });
+  assert.equal(pickedLatestWeb?.id, 21);
+
+  // 當使用者切回公文彈出視窗（lastAccessed 更新），應改抓公文彈出視窗
+  windows[0].tabs[0].lastAccessed = 8000;
+  const pickedPopup = selectAutoTargetTab({
+    currentActiveTab: extTab,
+    windows,
+    lastFocusedWebTabId: 10,
+    lastFocusedWebTabAt: 8000,
+    isExtractableUrl: isWeb
+  });
+  assert.equal(pickedPopup?.id, 10);
 });
 
 test('nsps-dev-conventions 合規檢查：全專案版本一致、零外部 CDN、置頂介面與署名完整', async () => {

@@ -43,7 +43,7 @@ jobs:
             gh release upload "${TAG}" "${ASSETS[@]}" --clobber
           else
             gh release create "${TAG}" "${ASSETS[@]}" \
-              --title "南新公佈欄與行事曆小幫手 ${TAG}" \
+              --title "公佈欄與行事曆小幫手 ${TAG}" \
               --notes "## 下載與更新方式
 
           - **一鍵直接下載最新版擴充功能（純 extension 內容，解壓即載入）**：\`nsps-assistant-extension.zip\`

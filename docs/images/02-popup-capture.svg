@@ -31,8 +31,8 @@
     <text x="54" y="144" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#94a3b8">複製 / 列印...</text>
     <line x1="50" y1="152" x2="260" y2="152" stroke="#e2e8f0"/>
     <rect x="50" y="156" width="212" height="22" rx="4" fill="#dbeafe"/>
-    <text x="56" y="171" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#1d4ed8">擷取整頁內容 → 南新公佈欄小幫手</text>
-    <text x="56" y="198" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#334155">擷取選取文字 → 南新公佈欄小幫手</text>
+    <text x="56" y="171" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#1d4ed8">擷取整頁內容 → 公佈欄與行事曆小幫手</text>
+    <text x="56" y="198" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#334155">擷取選取文字 → 公佈欄與行事曆小幫手</text>
 
     <rect x="16" y="232" width="258" height="68" rx="8" fill="#ecfdf5" stroke="#a7f3d0"/>
     <text x="26" y="253" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700" fill="#065f46">結果：自動彈出獨立小幫手視窗</text>
