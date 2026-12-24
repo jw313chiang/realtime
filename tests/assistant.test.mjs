@@ -20,6 +20,10 @@ import {
   buildDownloadPath,
   dedupeAttachments
 } from '../extension/lib/attachments.js';
+import {
+  extractTextFromDocxXml,
+  extractTextFromHtmlString
+} from '../extension/lib/local-file-reader.js';
 import { selectBestFrameResult } from '../extension/content/extractor.js';
 
 const SAMPLE_DOC = `嘉義縣政府 函
@@ -474,5 +478,29 @@ test('Future 文書處理系統：合併本文檢視框架與主框架文稿總�
   assert.equal(result.attachments[1].name, '附件1');
   assert.equal(result.attachments[1].selected, true);
   assert.equal(result.attachments[1].frameId, 0);
+});
+
+test('免安裝跨平台版：純本機解析 .docx XML 與另存 .html 網頁文字', () => {
+  const sampleXml = `
+    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body>
+        <w:p><w:r><w:t>嘉義縣政府 函</w:t></w:r></w:p>
+        <w:p><w:r><w:t>主旨：函轉「數位學習 &amp; AI 研習」計畫。</w:t></w:r></w:p>
+        <w:p><w:r><w:t>說明：一、訂於115年12月30日辦理。</w:t></w:r></w:p>
+      </w:body>
+    </w:document>
+  `;
+  const docxText = extractTextFromDocxXml(sampleXml);
+  assert.match(docxText, /嘉義縣政府 函/);
+  assert.match(docxText, /數位學習 & AI 研習/);
+  assert.match(docxText, /115年12月30日/);
+
+  const htmlRes = extractTextFromHtmlString(`
+    <html><head><title>校園活動公告 - 南新國小</title><style>body{color:red}</style></head>
+    <body><h1>校慶運動會</h1><p>時間：115年11月20日上午8時至12時</p><script>alert(1)</script></body></html>
+  `);
+  assert.equal(htmlRes.title, '校園活動公告 - 南新國小');
+  assert.match(htmlRes.text, /校慶運動會/);
+  assert.doesNotMatch(htmlRes.text, /alert|color:red/);
 });
 

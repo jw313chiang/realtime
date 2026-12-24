@@ -5,6 +5,7 @@
   "type": "module",
   "description": "南新國小公佈欄轉貼與行事曆瀏覽器擴充功能（Chrome / Edge Manifest V3）",
   "scripts": {
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "build:web": "node scripts/build-web.mjs"
   }
 }
