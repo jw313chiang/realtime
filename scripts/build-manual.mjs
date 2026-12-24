@@ -338,7 +338,7 @@ const html = `<!DOCTYPE html>
       <p>針對 <strong>Future 文書處理系統</strong> 深度整合：自動掃描右側「<strong>文稿總管</strong>」（<code>RadTreeView_Manage</code>）的附件樹狀節點（<code>附件1</code>、<code>參考附件</code>、<code>本文pdf</code>），同時自動過濾系統頂部的「操作手冊／跨平台元件」雜訊。</p>
       <ol>
         <li><strong>批次下載附件</strong>：在附件卡片勾選項目後點 <strong>「📥 批次下載已勾選附件」</strong>，已觸發項目會顯示 <code>✓ 已下載</code>；網址型附件自動歸類至 <code>下載/南新公佈欄附件/&lt;公告簡稱&gt;/</code>，文稿總管節點則在原公文頁以原生點擊觸發下載。</li>
-        <li><strong>一鍵預填南新公佈欄</strong>：先點右上角 <strong>「發文頁 ↗」</strong> 登入 <code>tadnews/post.php</code>，再點底部固定操作列綠色 <strong>「✨ 一鍵填入南新公佈欄」</strong>，自動跨分頁填入標題、標籤、CKEditor 排版內文與（網址型）附件。</li>
+        <li><strong>一鍵預填南新公佈欄</strong>：先點右上角 <strong>「發文頁 ↗」</strong> 登入 <code>tadnews/post.php</code>，再點底部固定操作列綠色 <strong>「✨ 一鍵填入公佈欄」</strong>，自動跨分頁填入標題、標籤、CKEditor 排版內文與（網址型）附件。</li>
         <li><strong>人工確認送出</strong>：小幫手常駐最上方方便對照附件清單上傳檔案，最後由承辦人確認無誤後親自發布，工具絕不自動送出。</li>
       </ol>
       <div class="callout info">

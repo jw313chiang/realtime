@@ -96,7 +96,11 @@ export class AlwaysOnTopManager {
    */
   constructor(options) {
     this.rootEl = options.rootEl;
-    this.modalEl = options.modalEl || null;
+    this.modalEls = Array.isArray(options.modalEls)
+      ? options.modalEls.filter(Boolean)
+      : options.modalEl
+        ? [options.modalEl]
+        : [];
     this.hostNoticeEl = options.hostNoticeEl || null;
     this.cssHref = options.cssHref || '';
     this.title = options.title || '校務快轉（置頂）';
@@ -198,8 +202,8 @@ export class AlwaysOnTopManager {
 
     pipDoc.body.className = 'pip-window-body';
     pipDoc.body.append(this.rootEl);
-    if (this.modalEl) {
-      pipDoc.body.append(this.modalEl);
+    for (const modal of this.modalEls) {
+      pipDoc.body.append(modal);
     }
 
     if (this.hostNoticeEl) {
@@ -253,8 +257,10 @@ export class AlwaysOnTopManager {
       if (this.rootEl && this.rootEl.ownerDocument !== document) {
         document.body.prepend(this.rootEl);
       }
-      if (this.modalEl && this.modalEl.ownerDocument !== document) {
-        document.body.append(this.modalEl);
+      for (const modal of this.modalEls) {
+        if (modal && modal.ownerDocument !== document) {
+          document.body.append(modal);
+        }
       }
       if (this.hostNoticeEl) {
         this.hostNoticeEl.classList.add('hidden');

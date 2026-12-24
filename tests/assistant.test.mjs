@@ -702,8 +702,16 @@ test('nsps-dev-conventions 合規檢查：全專案版本一致、零外部 CDN�
     assert.ok(content.includes('嘉義縣南新國小 江文政'), `${label} 應包含開發者署名`);
   }
   assert.ok(
-    sidepanelHtml.includes('📖 說明') && sidepanelHtml.includes('id="help-modal"'),
+    sidepanelHtml.includes('id="btn-open-help"') && sidepanelHtml.includes('id="help-modal"'),
     '擴充功能應具內建離線使用說明'
+  );
+  assert.ok(
+    sidepanelHtml.includes('id="school-modal"') && sidepanelHtml.includes('id="btn-open-school-setup"'),
+    '擴充功能應具首次學校與公佈欄位置設定視窗'
+  );
+  assert.ok(
+    sidepanelHtml.includes('✨ 一鍵填入公佈欄') && !sidepanelHtml.includes('一鍵填入南新公佈欄'),
+    '主按鈕應為通用名稱「✨ 一鍵填入公佈欄」'
   );
   assert.ok(
     sidepanelHtml.includes('id="btn-pin-top"') && sidepanelHtml.includes('id="pip-host-notice"'),
@@ -723,7 +731,8 @@ test('nsps-dev-conventions 合規檢查：全專案版本一致、零外部 CDN�
     'extension/sidepanel.js',
     'extension/background.js',
     'extension/lib/pin-on-top.js',
-    'extension/lib/exporter.js'
+    'extension/lib/exporter.js',
+    'extension/lib/school-config.js'
   ];
   for (const rel of deliverableFiles) {
     const body = fs.readFileSync(path.join(root, rel), 'utf8');
@@ -750,6 +759,57 @@ test('nsps-dev-conventions 合規檢查：全專案版本一致、零外部 CDN�
   const docOut = buildWordDocExport({ title: '數位閱讀研習', html: '<p>時間：115年12月30日</p>' });
   assert.match(docOut, /urn:schemas-microsoft-com:office:word/);
   assert.match(docOut, /標楷體/);
+
+  // 學校網址自動抓取與彈性公佈欄設定測試
+  const {
+    normalizeSchoolConfig,
+    findBuiltinSchools,
+    extractEduTwUrlsFromHtml,
+    lookupSchoolUrlByName,
+    matchBulletinTab
+  } = await import('../extension/lib/school-config.js');
+
+  assert.ok(findBuiltinSchools('南新').some((s) => s.url.includes('nsps.cyc.edu.tw')));
+  const customCfg = normalizeSchoolConfig({
+    configured: true,
+    schoolName: '太保國小',
+    schoolUrl: 'www.tbps.cyc.edu.tw',
+    bulletinPostUrl: ''
+  });
+  assert.equal(customCfg.schoolUrl, 'https://www.tbps.cyc.edu.tw');
+  assert.equal(customCfg.bulletinPostUrl, 'https://www.tbps.cyc.edu.tw/modules/tadnews/post.php');
+
+  const deepCfg = normalizeSchoolConfig({
+    configured: true,
+    schoolName: '測試國小',
+    schoolUrl: 'https://www.demo.tp.edu.tw/news/create',
+    bulletinPostUrl: ''
+  });
+  assert.equal(deepCfg.schoolUrl, 'https://www.demo.tp.edu.tw');
+  assert.equal(deepCfg.bulletinPostUrl, 'https://www.demo.tp.edu.tw/news/create');
+
+  const extractedUrls = extractEduTwUrlsFromHtml(
+    '<a href="https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.jaes.tp.edu.tw%2F">建安國小</a>'
+  );
+  assert.deepEqual(extractedUrls, ['https://www.jaes.tp.edu.tw']);
+
+  const onlineMock = await lookupSchoolUrlByName('臺北市建安國小', async () => ({
+    ok: true,
+    text: async () => '<a href="https://www.jaes.tp.edu.tw/index.php">官網</a>'
+  }));
+  assert.equal(onlineMock.ok, true);
+  assert.equal(onlineMock.candidates[0].url, 'https://www.jaes.tp.edu.tw');
+
+  const matched = matchBulletinTab({
+    allTabs: [
+      { id: 1, url: 'https://www.nsps.cyc.edu.tw/modules/tadnews/post.php' },
+      { id: 2, url: 'https://www.demo.tp.edu.tw/news/create?cat=1' }
+    ],
+    currentActiveTab: null,
+    schoolConfig: deepCfg,
+    isExtractableUrl: (u) => /^https?:\/\//i.test(u)
+  });
+  assert.equal(matched?.id, 2, '應優先比對使用者自訂的公佈欄發文頁網址');
 
   const sidepanelCss = fs.readFileSync(path.join(root, 'extension/sidepanel.css'), 'utf8');
   const pipBodyBlock = sidepanelCss.match(/\.pip-window-body\s*\{[\s\S]*?\}/);

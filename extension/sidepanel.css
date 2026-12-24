@@ -1254,5 +1254,91 @@ body {
   color: var(--primary);
 }
 
+/* First-run / customizable school setup modal */
+.school-modal {
+  width: min(94vw, 410px);
+}
+
+.school-intro {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.school-search-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.school-search-row .text-input {
+  flex: 1;
+}
+
+.school-lookup-status {
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  background: var(--primary-soft);
+  color: #1649a3;
+}
+
+.school-lookup-status.warn {
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.school-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.school-chip {
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.school-chip:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.school-preset-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.school-preset-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.school-modal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.school-modal-actions .btn-accent {
+  flex: 1;
+}
+
+
 
 

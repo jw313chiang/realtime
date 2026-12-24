@@ -15,12 +15,15 @@
           <img src="icons/icon48.png" alt="Logo" class="brand-icon" />
           <div class="brand-title-row">
             <h1>校務快轉</h1>
-            <span id="app-version" class="version-pill">v3.1.0</span>
+            <span id="app-version" class="version-pill">v3.2.0</span>
           </div>
         </div>
         <div class="header-links">
           <button id="btn-pin-top" class="link-btn link-btn-pin" type="button" title="切換全視窗最上層置頂浮動（蓋在公文與校網上方）">
             📌 置頂
+          </button>
+          <button id="btn-open-school-setup" class="link-btn link-btn-muted" type="button" title="設定學校網址與公佈欄發文頁位置">
+            🏫 學校
           </button>
           <a
             id="link-open-post-page"
@@ -28,12 +31,12 @@
             href="https://www.nsps.cyc.edu.tw/modules/tadnews/post.php"
             target="_blank"
             rel="noopener noreferrer"
-            title="開啟南新國小處室公告發文頁"
+            title="開啟已設定的學校公佈欄發文頁"
           >
             發文頁 ↗
           </a>
           <button id="btn-open-help" class="link-btn link-btn-muted" type="button" title="查看內建離線操作說明">
-            📖 說明
+            📖
           </button>
         </div>
       </div>
@@ -285,7 +288,7 @@
     <!-- 固定於底部的快速輸出操作列（填表、複製轉貼、下載成檔皆 1 鍵完成） -->
     <div id="dock-bulletin" class="action-dock hidden">
       <button id="btn-autofill-nsps" class="btn btn-accent btn-full" type="button">
-        ✨ 一鍵填入南新公佈欄
+        ✨ 一鍵填入公佈欄
       </button>
       <div class="action-grid-2x2">
         <button id="btn-copy-rich" class="btn btn-primary btn-sm" type="button" title="複製含 HTML 排版，適合貼入公佈欄或 Email">
@@ -326,7 +329,7 @@
           <button id="btn-debug-attachments" class="btn-debug-link" type="button" title="複製去敏後的頁面結構以協助診斷">
             🔍 診斷
           </button>
-          <span id="footer-version" class="credit-version">v3.1.0</span>
+          <span id="footer-version" class="credit-version">v3.2.0</span>
         </div>
       </div>
     </footer>
@@ -346,6 +349,66 @@
     </div>
   </section>
 
+  <!-- 首次使用／隨時可調的「學校與公佈欄位置設定」視窗 -->
+  <dialog id="school-modal" class="help-modal school-modal">
+    <div class="help-modal-head">
+      <strong>🏫 設定學校與公佈欄位置</strong>
+      <button id="btn-close-school" class="btn btn-ghost btn-xs" type="button">✕</button>
+    </div>
+    <div class="help-modal-body school-modal-body">
+      <p class="school-intro">輸入<strong>學校名稱</strong>自動抓取官網網址，或直接貼上<strong>學校首頁／公佈欄發文頁網址</strong>，之後皆可點右上角「🏫 學校」彈性調整。</p>
+
+      <label for="input-school-query" class="field-label">1. 搜尋學校名稱或貼上網址</label>
+      <div class="school-search-row">
+        <input
+          id="input-school-query"
+          type="text"
+          class="text-input"
+          placeholder="例如：南新國小、太保國小 或 www.xxx.edu.tw"
+        />
+        <button id="btn-lookup-school" class="btn btn-primary btn-sm" type="button">
+          🔍 抓取網址
+        </button>
+      </div>
+      <div id="school-lookup-status" class="school-lookup-status hidden"></div>
+      <div id="school-suggestions" class="school-suggestions"></div>
+
+      <label for="input-school-name" class="field-label mt-10">2. 學校名稱（顯示用）</label>
+      <input id="input-school-name" type="text" class="text-input" placeholder="例如：嘉義縣南新國小" />
+
+      <label for="input-school-url" class="field-label mt-10">3. 學校官網首頁</label>
+      <input id="input-school-url" type="url" class="text-input" placeholder="https://www.nsps.cyc.edu.tw" />
+
+      <div class="card-row-between mt-10">
+        <label for="input-bulletin-url" class="field-label" style="margin-bottom:0;">4. 公佈欄發文頁位置（可彈性調整）</label>
+        <button id="btn-use-current-tab-url" class="btn-inline-link" type="button" title="直接帶入目前開啟中的瀏覽器分頁網址">
+          ⚡ 帶入目前分頁網址
+        </button>
+      </div>
+      <input
+        id="input-bulletin-url"
+        type="url"
+        class="text-input"
+        placeholder="https://www.nsps.cyc.edu.tw/modules/tadnews/post.php"
+      />
+      <div class="school-preset-row">
+        <button id="btn-preset-tadnews" class="btn btn-ghost btn-xs" type="button">
+          套用 XOOPS TadNews 路徑
+        </button>
+        <span class="school-preset-hint">（各縣市國中小最常見）</span>
+      </div>
+
+      <div class="school-modal-actions">
+        <button id="btn-save-school" class="btn btn-accent btn-sm" type="button">
+          💾 儲存設定
+        </button>
+        <button id="btn-skip-school" class="btn btn-ghost btn-sm" type="button">
+          先用預設值
+        </button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- 內建離線使用說明（零外部依賴） -->
   <dialog id="help-modal" class="help-modal">
     <div class="help-modal-head">
@@ -353,10 +416,10 @@
       <button id="btn-close-help" class="btn btn-ghost btn-xs" type="button">✕ 關閉</button>
     </div>
     <div class="help-modal-body">
-      <h3>一、全視窗「最上層置頂浮動」</h3>
+      <h3>一、設定貴校公佈欄與置頂浮動</h3>
       <ul>
-        <li>點右上角 <strong>「📌 置頂」</strong> 啟動作業系統層級最上層浮動視窗（Chrome / Edge 116+）。</li>
-        <li>背景啟動視窗會自動縮小至工作列，<strong>請勿關閉</strong>（關閉會一併關閉置頂視窗）。</li>
+        <li>首次開啟可輸入<strong>學校名稱</strong>自動抓取官網，或點 <strong>「⚡ 帶入目前分頁網址」</strong> 彈性設定任意學校的公佈欄發文頁；日後隨時可點 <strong>「🏫 學校」</strong> 修改。</li>
+        <li>點右上角 <strong>「📌 置頂」</strong> 啟動作業系統層級最上層浮動視窗（Chrome / Edge 116+）；請勿關閉工作列上縮小的背景啟動視窗。</li>
       </ul>
       <h3>二、擷取公文與最新網頁</h3>
       <ul>
@@ -365,7 +428,7 @@
       </ul>
       <h3>三、一鍵轉貼、下載成檔與行事曆</h3>
       <ul>
-        <li><strong>✨ 一鍵填入南新公佈欄</strong>：自動跨分頁預填 <code>tadnews/post.php</code>（絕不自動送出）。</li>
+        <li><strong>✨ 一鍵填入公佈欄</strong>：自動跨分頁找到貴校公佈欄發文頁並預填標題與內文（絕不自動送出）。</li>
         <li><strong>📑 複製含排版 / 📋 複製純文字</strong>：一鍵複製供轉貼 LINE 群組、Email 或其他系統。</li>
         <li><strong>💾 下載 .txt / 📄 下載 Word 檔</strong>：將整理好的內文一鍵存成純文字檔（UTF-8 BOM 不亂碼）或標楷體 Word 文件。</li>
         <li><strong>📅 加入行事曆</strong>：自動辨識民國年日期，匯入 Google 日曆或下載跨平台 <code>.ics</code>。</li>

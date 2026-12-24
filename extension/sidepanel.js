@@ -21,10 +21,18 @@ import {
   buildPlainTextExport,
   buildWordDocExport
 } from './lib/exporter.js';
+import {
+  STORAGE_KEY_SCHOOL_CONFIG,
+  DEFAULT_SCHOOL_CONFIG,
+  normalizeSchoolConfig,
+  normalizeHttpUrl,
+  findBuiltinSchools,
+  lookupSchoolUrlByName,
+  matchBulletinTab
+} from './lib/school-config.js';
 
 const STORAGE_KEY_HISTORY = 'nspsExtractHistory';
 const STORAGE_KEY_PREFS = 'nspsFormatPrefs';
-const NSPS_POST_URL = 'https://www.nsps.cyc.edu.tw/modules/tadnews/post.php';
 const MAX_HISTORY = 8;
 
 const SAMPLE_OFFICIAL_DOC = `嘉義縣政府 函
@@ -71,6 +79,7 @@ const state = {
   events: [],
   attachments: [],
   bulletin: { title: '', html: '', plainText: '', suggestedTag: '公告', suggestedOffice: '教務處' },
+  schoolConfig: { ...DEFAULT_SCHOOL_CONFIG },
   viewMode: 'preview', // 'preview' | 'plain'
   activeTab: 'bulletin',
   stepDone: { extract: false, bulletin: false, calendar: false },
@@ -168,7 +177,22 @@ const el = {
   btnPinCalloutDismiss: document.getElementById('btn-pin-callout-dismiss'),
   btnFocusPip: document.getElementById('btn-focus-pip'),
   btnRestoreFromPip: document.getElementById('btn-restore-from-pip'),
-  linkOpenPostPage: document.getElementById('link-open-post-page')
+  linkOpenPostPage: document.getElementById('link-open-post-page'),
+
+  btnOpenSchoolSetup: document.getElementById('btn-open-school-setup'),
+  schoolModal: document.getElementById('school-modal'),
+  btnCloseSchool: document.getElementById('btn-close-school'),
+  inputSchoolQuery: document.getElementById('input-school-query'),
+  btnLookupSchool: document.getElementById('btn-lookup-school'),
+  schoolLookupStatus: document.getElementById('school-lookup-status'),
+  schoolSuggestions: document.getElementById('school-suggestions'),
+  inputSchoolName: document.getElementById('input-school-name'),
+  inputSchoolUrl: document.getElementById('input-school-url'),
+  inputBulletinUrl: document.getElementById('input-bulletin-url'),
+  btnUseCurrentTabUrl: document.getElementById('btn-use-current-tab-url'),
+  btnPresetTadnews: document.getElementById('btn-preset-tadnews'),
+  btnSaveSchool: document.getElementById('btn-save-school'),
+  btnSkipSchool: document.getElementById('btn-skip-school')
 };
 
 const urlParams = new URLSearchParams(window.location.search);
@@ -201,12 +225,157 @@ function updatePinUi({ mode, supported }) {
 
 const pinManager = new AlwaysOnTopManager({
   rootEl: el.appRoot,
-  modalEl: el.helpModal,
+  modalEls: [el.helpModal, el.schoolModal],
   hostNoticeEl: el.pipHostNotice,
   cssHref: chrome.runtime?.getURL ? chrome.runtime.getURL('sidepanel.css') : 'sidepanel.css',
   title: '📌 校務快轉（置頂）',
   onStateChange: updatePinUi
 });
+
+function applySchoolConfigToUi() {
+  const cfg = state.schoolConfig || DEFAULT_SCHOOL_CONFIG;
+  if (el.linkOpenPostPage) {
+    el.linkOpenPostPage.href = cfg.bulletinPostUrl;
+    el.linkOpenPostPage.title = `開啟 ${cfg.schoolName} 公佈欄發文頁（${cfg.bulletinPostUrl}）`;
+  }
+  if (el.btnOpenSchoolSetup) {
+    el.btnOpenSchoolSetup.title = `目前學校：${cfg.schoolName}（點擊可修改網址與公佈欄位置）`;
+  }
+}
+
+async function loadSchoolConfig() {
+  const stored = await chrome.storage.local.get(STORAGE_KEY_SCHOOL_CONFIG).catch(() => ({}));
+  const saved = stored?.[STORAGE_KEY_SCHOOL_CONFIG];
+  state.schoolConfig = normalizeSchoolConfig(saved || {});
+  applySchoolConfigToUi();
+  return Boolean(saved && saved.configured);
+}
+
+function setSchoolLookupStatus(text, isWarn = false) {
+  if (!el.schoolLookupStatus) return;
+  if (!text) {
+    el.schoolLookupStatus.classList.add('hidden');
+    el.schoolLookupStatus.textContent = '';
+    return;
+  }
+  el.schoolLookupStatus.textContent = text;
+  el.schoolLookupStatus.className = `school-lookup-status${isWarn ? ' warn' : ''}`;
+}
+
+function applyCandidateToSchoolForm(cand) {
+  if (!cand) return;
+  if (el.inputSchoolName && cand.name) el.inputSchoolName.value = cand.name;
+  if (el.inputSchoolUrl && cand.url) el.inputSchoolUrl.value = cand.url;
+  if (el.inputBulletinUrl) {
+    const targetUrl =
+      cand.fullUrl && cand.fullUrl !== cand.url
+        ? cand.fullUrl
+        : `${cand.url.replace(/\/+$/, '')}/modules/tadnews/post.php`;
+    el.inputBulletinUrl.value = targetUrl;
+  }
+}
+
+function renderSchoolSuggestions(list) {
+  if (!el.schoolSuggestions) return;
+  const doc = el.schoolSuggestions.ownerDocument || document;
+  el.schoolSuggestions.innerHTML = '';
+  for (const item of (list || []).slice(0, 6)) {
+    const btn = doc.createElement('button');
+    btn.type = 'button';
+    btn.className = 'school-chip';
+    btn.textContent = item.name === item.url ? item.url : `${item.name}`;
+    btn.title = item.url;
+    btn.addEventListener('click', () => {
+      applyCandidateToSchoolForm(item);
+      setSchoolLookupStatus(`已帶入：${item.name}（${item.url}）`);
+    });
+    el.schoolSuggestions.appendChild(btn);
+  }
+}
+
+function openSchoolSetupModal() {
+  const cfg = state.schoolConfig || DEFAULT_SCHOOL_CONFIG;
+  if (el.inputSchoolQuery) el.inputSchoolQuery.value = '';
+  if (el.inputSchoolName) el.inputSchoolName.value = cfg.schoolName || '';
+  if (el.inputSchoolUrl) el.inputSchoolUrl.value = cfg.schoolUrl || '';
+  if (el.inputBulletinUrl) el.inputBulletinUrl.value = cfg.bulletinPostUrl || '';
+  setSchoolLookupStatus('');
+  renderSchoolSuggestions(findBuiltinSchools(''));
+  el.schoolModal?.showModal?.();
+}
+
+async function handleLookupSchool() {
+  const q = el.inputSchoolQuery?.value?.trim() || '';
+  if (!q) {
+    setSchoolLookupStatus('請先輸入學校名稱或貼上學校網址。', true);
+    return;
+  }
+  setSchoolLookupStatus('正在比對並抓取學校網址...');
+  const res = await lookupSchoolUrlByName(q);
+  if (res.ok && res.candidates.length > 0) {
+    applyCandidateToSchoolForm(res.candidates[0]);
+    renderSchoolSuggestions(res.candidates);
+    const srcLabel =
+      res.source === 'local'
+        ? '已從內建清單找到'
+        : res.source === 'url'
+          ? '已解析輸入網址'
+          : '已自動抓到學校官網';
+    setSchoolLookupStatus(`✓ ${srcLabel}：${res.candidates[0].url}（可於下方微調公佈欄路徑）`);
+  } else {
+    renderSchoolSuggestions(findBuiltinSchools(''));
+    setSchoolLookupStatus(
+      '找不到對應學校網址，請直接於下方貼上貴校首頁或發文頁網址，或點「⚡ 帶入目前分頁網址」。',
+      true
+    );
+  }
+}
+
+async function handleUseCurrentTabUrl() {
+  const tab = await resolveTargetExtractTab();
+  if (!tab?.url || !isExtractableUrl(tab.url)) {
+    setSchoolLookupStatus('找不到開啟中的網頁分頁，請先開啟貴校公佈欄發文頁再試。', true);
+    return;
+  }
+  try {
+    const u = new URL(tab.url);
+    if (el.inputSchoolUrl) el.inputSchoolUrl.value = u.origin;
+    if (el.inputBulletinUrl) el.inputBulletinUrl.value = tab.url;
+    if (el.inputSchoolName && !el.inputSchoolName.value.trim() && tab.title) {
+      el.inputSchoolName.value = tab.title.split(/[-|｜]/)[0].trim().slice(0, 20);
+    }
+    setSchoolLookupStatus(`✓ 已帶入目前分頁網址：${tab.url}`);
+  } catch {
+    setSchoolLookupStatus('無法解析目前分頁網址，請手動貼上。', true);
+  }
+}
+
+async function handleSaveSchoolConfig(skipWithDefault = false) {
+  let next;
+  if (skipWithDefault) {
+    next = normalizeSchoolConfig({ ...state.schoolConfig, configured: true });
+  } else {
+    const rawSchoolUrl = el.inputSchoolUrl?.value?.trim() || '';
+    const rawBulletinUrl = el.inputBulletinUrl?.value?.trim() || '';
+    if (!normalizeHttpUrl(rawSchoolUrl) && !normalizeHttpUrl(rawBulletinUrl)) {
+      setSchoolLookupStatus('請輸入有效的學校網址或公佈欄發文頁網址（需含網域名稱）。', true);
+      return;
+    }
+    next = normalizeSchoolConfig({
+      configured: true,
+      schoolName: el.inputSchoolName?.value?.trim() || '',
+      schoolUrl: rawSchoolUrl,
+      bulletinPostUrl: rawBulletinUrl,
+      cmsPreset: /\/modules\/tadnews\/post\.php/i.test(rawBulletinUrl) ? 'tadnews' : 'custom'
+    });
+  }
+
+  state.schoolConfig = next;
+  await chrome.storage.local.set({ [STORAGE_KEY_SCHOOL_CONFIG]: next }).catch(() => {});
+  applySchoolConfigToUi();
+  el.schoolModal?.close?.();
+  showStatus(`✓ 已設定公佈欄位置：${next.schoolName}（${next.bulletinPostUrl}）`, 'success');
+}
 
 async function togglePinOnTop() {
   if (pinManager.isPipActive()) {
@@ -1097,25 +1266,14 @@ function downloadBulletinAsWord() {
 }
 
 async function resolveTargetAutofillTab() {
-  const [currentActive] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (currentActive?.id && /nsps\.cyc\.edu\.tw.*tadnews/i.test(currentActive.url || '')) {
-    return currentActive;
-  }
-
+  const [currentActive] = await chrome.tabs.query({ active: true, currentWindow: true }).catch(() => []);
   const allTabs = await chrome.tabs.query({});
-  const nspsPostTab = allTabs.find(
-    (t) => t.id && /nsps\.cyc\.edu\.tw\/modules\/tadnews\/post\.php/i.test(t.url || '')
-  );
-  if (nspsPostTab) return nspsPostTab;
-
-  const nspsTab = allTabs.find((t) => t.id && /nsps\.cyc\.edu\.tw/i.test(t.url || ''));
-  if (nspsTab) return nspsTab;
-
-  if (currentActive?.id && isExtractableUrl(currentActive.url || '')) {
-    return currentActive;
-  }
-
-  return null;
+  return matchBulletinTab({
+    allTabs,
+    currentActiveTab: currentActive || null,
+    schoolConfig: state.schoolConfig,
+    isExtractableUrl
+  });
 }
 
 async function fetchSelectedAttachmentsForAutofill() {
@@ -1153,11 +1311,13 @@ async function fetchSelectedAttachmentsForAutofill() {
 
 async function autofillCurrentTab() {
   try {
+    const postUrl = state.schoolConfig?.bulletinPostUrl || DEFAULT_SCHOOL_CONFIG.bulletinPostUrl;
+    const schoolLabel = state.schoolConfig?.schoolName || '學校';
     const tab = await resolveTargetAutofillTab();
     if (!tab?.id) {
-      showStatus('尚未開啟南新國小發文頁，請先開啟並登入。', 'warn', {
+      showStatus(`尚未開啟「${schoolLabel}」公佈欄發文頁，請先開啟並登入。`, 'warn', {
         label: '開啟發文頁 ↗',
-        onClick: () => pinManager.openExternalUrl(NSPS_POST_URL)
+        onClick: () => pinManager.openExternalUrl(postUrl)
       });
       return;
     }
@@ -1198,13 +1358,13 @@ async function autofillCurrentTab() {
           : '';
       showStatus(`${report.message}${hint}`, 'success');
     } else {
-      showStatus(report?.message || '找不到南新發文表單，請先開啟並登入發文頁。', 'warn', {
+      showStatus(report?.message || '找不到公佈欄發文表單，請先開啟並登入發文頁（或點「🏫 學校」調整網址）。', 'warn', {
         label: '開啟發文頁 ↗',
-        onClick: () => pinManager.openExternalUrl(NSPS_POST_URL)
+        onClick: () => pinManager.openExternalUrl(postUrl)
       });
     }
   } catch (err) {
-    showStatus(`無法自動填入此分頁：${err?.message || '請改用「📑 複製（含排版）」手動貼上。'}`, 'error');
+    showStatus(`無法自動填入此分頁：${err?.message || '請改用「📑 複製含排版」手動貼上。'}`, 'error');
   }
 }
 
@@ -1394,7 +1554,49 @@ function initListeners() {
   });
   el.linkOpenPostPage?.addEventListener('click', (e) => {
     e.preventDefault();
-    pinManager.openExternalUrl(NSPS_POST_URL);
+    pinManager.openExternalUrl(
+      state.schoolConfig?.bulletinPostUrl || DEFAULT_SCHOOL_CONFIG.bulletinPostUrl
+    );
+  });
+
+  el.btnOpenSchoolSetup?.addEventListener('click', openSchoolSetupModal);
+  el.btnCloseSchool?.addEventListener('click', () => el.schoolModal?.close?.());
+  el.schoolModal?.addEventListener('click', (e) => {
+    if (e.target === el.schoolModal) el.schoolModal.close();
+  });
+  el.btnLookupSchool?.addEventListener('click', () => {
+    handleLookupSchool().catch(() => {});
+  });
+  el.inputSchoolQuery?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleLookupSchool().catch(() => {});
+    }
+  });
+  el.inputSchoolQuery?.addEventListener('input', () => {
+    const hits = findBuiltinSchools(el.inputSchoolQuery.value);
+    if (hits.length > 0) renderSchoolSuggestions(hits);
+  });
+  el.btnUseCurrentTabUrl?.addEventListener('click', () => {
+    handleUseCurrentTabUrl().catch(() => {});
+  });
+  el.btnPresetTadnews?.addEventListener('click', () => {
+    const norm = normalizeHttpUrl(el.inputSchoolUrl?.value || '');
+    if (!norm) {
+      setSchoolLookupStatus('請先填入「學校官網首頁」網址。', true);
+      return;
+    }
+    const origin = new URL(norm).origin;
+    if (el.inputBulletinUrl) {
+      el.inputBulletinUrl.value = `${origin}/modules/tadnews/post.php`;
+      setSchoolLookupStatus(`已套用 XOOPS TadNews 路徑：${el.inputBulletinUrl.value}`);
+    }
+  });
+  el.btnSaveSchool?.addEventListener('click', () => {
+    handleSaveSchoolConfig(false).catch(() => {});
+  });
+  el.btnSkipSchool?.addEventListener('click', () => {
+    handleSaveSchoolConfig(true).catch(() => {});
   });
 
   el.btnViewPreview.addEventListener('click', () => {
@@ -1503,6 +1705,7 @@ async function bootstrap() {
 
   initListeners();
   updatePinUi({ mode: pinManager.getMode(), supported: pinManager.supported });
+  const isSchoolConfigured = await loadSchoolConfig();
   await loadPreferences();
   const stored = await chrome.storage.local.get(STORAGE_KEY_HISTORY);
   state.history = Array.isArray(stored?.[STORAGE_KEY_HISTORY]) ? stored[STORAGE_KEY_HISTORY] : [];
@@ -1510,6 +1713,11 @@ async function bootstrap() {
   updateStepper();
   await refreshSourceTabs();
   await consumePendingContextExtract();
+
+  // 首次使用時自動開啟學校與公佈欄位置設定視窗
+  if (!isSchoolConfigured) {
+    openSchoolSetupModal();
+  }
 }
 
 bootstrap();
