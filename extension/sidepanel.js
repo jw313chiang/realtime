@@ -363,6 +363,8 @@ function renderHistory() {
     btn.addEventListener('click', () => {
       const item = state.history[Number(btn.dataset.hidx)];
       if (!item) return;
+      state.attachments = [];
+      renderAttachments();
       processExtractedContent(item.rawText, item.pageMeta, { saveToHistory: false });
       showStatus(`已載入本機紀錄：${item.title}`, 'info');
     });
@@ -459,20 +461,39 @@ async function resolveTargetExtractTab(explicitTabId = null) {
     }
   }
 
-  // 優先取目前視窗的啟用分頁（若不是擴充功能自己的視窗）
+  // 1. 優先取目前視窗的啟用分頁（若不是擴充功能自己的獨立視窗）
   const [currentActive] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (currentActive?.id && isExtractableUrl(currentActive.url || '')) {
     return currentActive;
   }
 
-  // 若小幫手開在獨立浮動視窗中，尋找開啟中的彈出視窗或一般視窗啟用分頁
+  // 2. 若小幫手開在獨立浮動視窗中，優先取使用者最後瀏覽／聚焦的公文或網頁分頁
+  const stored = await chrome.storage.local.get('lastFocusedWebTabId').catch(() => ({}));
+  if (stored?.lastFocusedWebTabId) {
+    try {
+      const lastTab = await chrome.tabs.get(stored.lastFocusedWebTabId);
+      if (lastTab?.id && isExtractableUrl(lastTab.url || '')) {
+        return lastTab;
+      }
+    } catch {
+      // Tab already closed
+    }
+  }
+
+  // 3. 否則尋找最新開啟的彈出視窗或一般視窗啟用分頁
   const windows = await chrome.windows.getAll({ populate: true });
+  const popupTabs = [];
   for (const win of windows) {
     if (win.type === 'popup') {
       const popupTab = (win.tabs || []).find((t) => t.id && isExtractableUrl(t.url || ''));
-      if (popupTab) return popupTab;
+      if (popupTab) popupTabs.push(popupTab);
     }
   }
+  if (popupTabs.length > 0) {
+    popupTabs.sort((a, b) => (b.id || 0) - (a.id || 0));
+    return popupTabs[0];
+  }
+
   for (const win of windows) {
     if (win.type === 'normal') {
       const activeTab = (win.tabs || []).find((t) => t.active && t.id && isExtractableUrl(t.url || ''));
@@ -497,8 +518,8 @@ async function extractFromActiveTab(targetTabId = null) {
       return;
     }
 
-    // 同步更新下拉選單顯示目前擷取目標
-    await refreshSourceTabs(tab.id);
+    // 重整來源清單但保持「自動」選項不被鎖死在舊公文分頁
+    await refreshSourceTabs();
 
     showStatus(`正在掃描「${(tab.title || '目標頁面').slice(0, 24)}」與內嵌框架內容...`, 'info');
 

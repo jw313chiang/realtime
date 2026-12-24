@@ -136,3 +136,28 @@ chrome.commands.onCommand.addListener(async (command) => {
     tab
   );
 });
+
+async function recordLastWebTab(tab) {
+  if (!tab?.id || !/^https?:\/\//i.test(tab.url || '')) return;
+  await chrome.storage.local.set({ lastFocusedWebTabId: tab.id }).catch(() => {});
+}
+
+chrome.tabs.onActivated.addListener(async ({ tabId }) => {
+  try {
+    const tab = await chrome.tabs.get(tabId);
+    await recordLastWebTab(tab);
+  } catch {
+    // Ignore closed tab
+  }
+});
+
+chrome.windows.onFocusChanged.addListener(async (windowId) => {
+  if (windowId === chrome.windows.WINDOW_ID_NONE) return;
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, windowId });
+    await recordLastWebTab(tab);
+  } catch {
+    // Ignore inaccessible window
+  }
+});
+

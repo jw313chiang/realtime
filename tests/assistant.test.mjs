@@ -342,3 +342,77 @@ test('附件檔名推論、專屬資料夾路徑與跨框架附件合併去重',
   assert.equal(dedupeAttachments(merged.attachments).length, 2);
 });
 
+test('排除隱藏 SPA 舊公文 iframe、左側選單框架與公文系統操作手冊雜訊', () => {
+  const result = selectBestFrameResult(
+    [
+      {
+        frameId: 1,
+        isTopFrame: false,
+        isFrameVisible: true,
+        title: '選單',
+        url: 'https://edoc.cyc.edu.tw/left_menu.aspx',
+        text: '收文匣 發文匣',
+        hasOfficialMarkers: false,
+        attachments: [
+          {
+            attId: 'nsps-att-1',
+            kind: 'url',
+            href: 'https://edoc.cyc.edu.tw/help/公文系統操作手冊.pdf',
+            rawLabel: '公文系統操作手冊.pdf',
+            inAttachmentSection: false
+          }
+        ]
+      },
+      {
+        frameId: 2,
+        isTopFrame: false,
+        isFrameVisible: false, // 已切換離開的舊公文隱藏 iframe
+        title: '舊公文',
+        url: 'https://edoc.cyc.edu.tw/doc_old.aspx',
+        text: '主旨：舊公文\n說明：一、舊內容',
+        hasOfficialMarkers: true,
+        attachments: [
+          {
+            attId: 'nsps-att-1',
+            kind: 'url',
+            href: 'https://edoc.cyc.edu.tw/getFile?id=OLD_999',
+            rawLabel: '舊公文附件.pdf',
+            inAttachmentSection: true
+          }
+        ]
+      },
+      {
+        frameId: 3,
+        isTopFrame: false,
+        isFrameVisible: true, // 目前正在看的新公文
+        title: '新公文',
+        url: 'https://edoc.cyc.edu.tw/doc_new.aspx',
+        text: '主旨：新公文\n說明：一、新內容',
+        hasOfficialMarkers: true,
+        attachments: [
+          {
+            attId: 'nsps-att-1',
+            kind: 'url',
+            href: 'https://edoc.cyc.edu.tw/help/跨平台元件下載.zip',
+            rawLabel: '跨平台元件下載.zip',
+            inAttachmentSection: false
+          },
+          {
+            attId: 'nsps-att-2',
+            kind: 'click',
+            href: '',
+            rawLabel: '新公文簡章.pdf',
+            inAttachmentSection: true
+          }
+        ]
+      }
+    ],
+    108
+  );
+
+  assert.match(result.text, /新公文/);
+  assert.equal(result.attachments.length, 1);
+  assert.equal(result.attachments[0].name, '新公文簡章.pdf');
+  assert.equal(result.attachments[0].frameId, 3);
+});
+

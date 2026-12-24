@@ -1,4 +1,8 @@
-import { dedupeAttachments, inferFilenameFromUrlOrLabel } from '../lib/attachments.js';
+import {
+  dedupeAttachments,
+  inferFilenameFromUrlOrLabel,
+  isSystemChromeOrHelpAttachment
+} from '../lib/attachments.js';
 
 /**
  * 網頁／公文內容與附件擷取函式
@@ -10,6 +14,30 @@ export function extractFrameContent() {
   const url = window.location.href || '';
   const title = document.title || '';
   const isTopFrame = window === window.top;
+  const isFrameVisible = window.innerWidth > 0 && window.innerHeight > 0;
+
+  // 清除前一次掃描殘留的附件標記，避免在 SPA 同頁切換公文時點到舊元件
+  document.querySelectorAll('[data-nsps-att-id]').forEach((node) => {
+    node.removeAttribute('data-nsps-att-id');
+  });
+
+  const isElementVisible = (el) => {
+    if (!el || !el.isConnected) return false;
+    const style = window.getComputedStyle(el);
+    if (!style || style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+      return false;
+    }
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  };
+
+  const isInsideSiteChrome = (el) => {
+    return Boolean(
+      el.closest(
+        'nav, header, footer, aside, [role="navigation"], [role="banner"], .navbar, .topbar, .sidebar, .side-menu, .left-menu, #menu, #nav, .footer'
+      )
+    );
+  };
 
   const bodyText = document.body ? document.body.innerText || '' : '';
   const hasOfficialMarkers =
@@ -50,11 +78,12 @@ export function extractFrameContent() {
     }
   }
 
-  // 擷取頁面中有意義的超連結
+  // 擷取頁面中有意義的超連結（僅限可見元素）
   const links = [];
   const seenHref = new Set();
   const anchorScope = rootEl || document;
   anchorScope.querySelectorAll('a[href]').forEach((a) => {
+    if (!isElementVisible(a)) return;
     const href = a.href || '';
     if (!/^https?:\/\//i.test(href)) return;
     if (href === url || href.startsWith(`${url}#`)) return;
@@ -65,7 +94,7 @@ export function extractFrameContent() {
     links.push({ text, href });
   });
 
-  // 偵測可下載附件（涵蓋檔案網址、動態下載連結、公文系統 onclick 下載按鈕）
+  // 偵測可下載附件（僅限目前可見元素；涵蓋檔案網址、動態下載連結、onclick 與 SPA 事件元素）
   const fileExtRe =
     /\.(?:pdf|docx?|xlsx?|pptx?|odt|ods|odp|zip|rar|7z|jpe?g|png|gif|tiff?|csv|txt|rtf|mp4|mp3|di)(?:$|[?#])/i;
   const filenameInTextRe =
@@ -77,12 +106,16 @@ export function extractFrameContent() {
   const isInsideAttachmentContainer = (el) => {
     let node = el.parentElement;
     let depth = 0;
-    while (node && depth < 5) {
+    while (node && depth < 6) {
       const idClass = `${node.id || ''} ${typeof node.className === 'string' ? node.className : ''}`;
-      if (/attach|file|attlist|upfile|download/i.test(idClass)) return true;
-      if (node.tagName === 'TR' || node.tagName === 'LI' || node.tagName === 'SECTION') {
+      if (/attach|attlist|upfile|file-list|filelist|doc-file|download-list/i.test(idClass)) {
+        return true;
+      }
+      if (node.tagName === 'TR' || node.tagName === 'LI' || node.tagName === 'SECTION' || node.tagName === 'DIV') {
         const headingText = (node.innerText || '').slice(0, 80);
-        if (/附\s*件|下載檔案|相關檔案/.test(headingText)) return true;
+        if (/(?:^|\n)\s*附\s*件\s*[：:]|附件清單|附件下載|下載檔案|相關檔案/.test(headingText)) {
+          return true;
+        }
       }
       node = node.parentElement;
       depth++;
@@ -92,26 +125,57 @@ export function extractFrameContent() {
 
   const attachments = [];
   const seenAttKeys = new Set();
+  const taggedElements = new Set();
   let attCounter = 1;
 
+  const registerAttachment = (el, { kind, href, rawLabel, downloadAttr, hasJsAction, inAttSec }) => {
+    // 避免同一顆按鈕或父子元素重複收錄
+    for (const existing of taggedElements) {
+      if (existing.contains(el) || el.contains(existing)) return;
+    }
+
+    const dedupeKey =
+      kind === 'url' && href
+        ? `url:${href}`
+        : `click:${rawLabel}|${el.getAttribute('onclick') || ''}|${el.getAttribute('href') || ''}|${attCounter}`;
+    if (seenAttKeys.has(dedupeKey)) return;
+    seenAttKeys.add(dedupeKey);
+
+    const attId = `nsps-att-${attCounter++}`;
+    el.setAttribute('data-nsps-att-id', attId);
+    taggedElements.add(el);
+
+    attachments.push({
+      attId,
+      kind,
+      href: kind === 'url' ? href : '',
+      rawLabel,
+      downloadAttr,
+      hasOnclick: hasJsAction,
+      inAttachmentSection: inAttSec
+    });
+  };
+
+  // 1. 掃描標準連結與按鈕（僅限可見元素，排除頁首／側邊欄共用導覽）
   const clickableEls = document.querySelectorAll(
     'a[href], a[onclick], button, input[type="button"], input[type="submit"], [onclick], [role="button"]'
   );
 
   clickableEls.forEach((el) => {
-    // 跳過明顯不可見的隱藏元素
-    if (el.offsetParent === null && el.tagName !== 'A') return;
+    if (!isElementVisible(el)) return;
 
-    const rawHrefAttr = el.getAttribute('href') || '';
+    const inAttSec = isInsideAttachmentContainer(el);
+    if (!inAttSec && isInsideSiteChrome(el)) return;
+
+    const rawHrefAttr = (el.getAttribute('href') || '').trim();
     const resolvedHref =
       el.tagName === 'A' && rawHrefAttr && !/^javascript:/i.test(rawHrefAttr) && rawHrefAttr !== '#'
         ? el.href || ''
         : '';
-    const onclickAttr = el.getAttribute('onclick') || '';
-    const downloadAttr = el.getAttribute('download') || '';
+    const onclickAttr = (el.getAttribute('onclick') || '').trim();
+    const downloadAttr = (el.getAttribute('download') || '').trim();
     const text = (el.innerText || el.textContent || el.value || '').replace(/\s+/g, ' ').trim();
     const titleAttr = (el.getAttribute('title') || el.getAttribute('aria-label') || '').trim();
-    const inAttSec = isInsideAttachmentContainer(el);
 
     const hasHttpHref = /^https?:\/\//i.test(resolvedHref);
     const hasJsAction = Boolean(onclickAttr) || /^javascript:/i.test(rawHrefAttr);
@@ -141,21 +205,42 @@ export function extractFrameContent() {
 
     if (!matched) return;
 
-    const kind = hasHttpHref && !hasJsAction ? 'url' : hasHttpHref ? 'url' : 'click';
-    const dedupeKey = kind === 'url' ? `url:${resolvedHref}` : `click:${text}|${onclickAttr}|${rawHrefAttr}`;
-    if (seenAttKeys.has(dedupeKey)) return;
-    seenAttKeys.add(dedupeKey);
+    // 關鍵修正：若元素帶有 onclick / javascript: 動作，強制以原按鈕點擊觸發（避免共用 href 被誤合併或下載錯檔）
+    const kind = hasJsAction || !hasHttpHref ? 'click' : 'url';
 
-    const attId = `nsps-att-${attCounter++}`;
-    el.setAttribute('data-nsps-att-id', attId);
-
-    attachments.push({
-      attId,
+    registerAttachment(el, {
       kind,
       href: hasHttpHref ? resolvedHref : '',
       rawLabel: text || titleAttr || '',
       downloadAttr,
-      hasOnclick: hasJsAction
+      hasJsAction,
+      inAttSec
+    });
+  });
+
+  // 2. 掃描現代 SPA（Vue/React/Angular/jQuery）無 href/onclick 屬性但可點擊的檔名元素
+  const spaEls = document.querySelectorAll('span, div, td, li');
+  spaEls.forEach((el) => {
+    if (el.children.length > 2) return;
+    if (!isElementVisible(el)) return;
+    if (isInsideSiteChrome(el)) return;
+
+    const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
+    if (!text || text.length > 140 || !filenameInTextRe.test(text)) return;
+
+    const style = window.getComputedStyle(el);
+    const inAttSec = isInsideAttachmentContainer(el);
+    const looksClickable = style.cursor === 'pointer' || Boolean(el.closest('a, button, [role="button"]'));
+    if (!looksClickable) return;
+
+    const clickTarget = el.closest('a, button, [role="button"]') || el;
+    registerAttachment(clickTarget, {
+      kind: 'click',
+      href: '',
+      rawLabel: text,
+      downloadAttr: '',
+      hasJsAction: true,
+      inAttSec
     });
   });
 
@@ -166,6 +251,7 @@ export function extractFrameContent() {
 
   return {
     isTopFrame,
+    isFrameVisible,
     url,
     title,
     selection,
@@ -178,13 +264,13 @@ export function extractFrameContent() {
 }
 
 /**
- * 在原公文／網頁框架中模擬點擊附件元素，觸發原生已認證下載（適用 onclick / POST 下載按鈕）
+ * 在原公文／網頁框架中模擬點擊附件元素，觸發原生已認證下載（適用 onclick / SPA / POST 下載按鈕）
  * @param {string} attId
  */
 export function clickAttachmentInFrame(attId) {
   const target = document.querySelector(`[data-nsps-att-id="${attId}"]`);
   if (!target) {
-    return { ok: false, message: '找不到該附件按鈕（公文頁面可能已重新整理或關閉）。' };
+    return { ok: false, message: '找不到該附件按鈕（公文頁面可能已切換或重新整理）。' };
   }
   target.click();
   return { ok: true };
@@ -205,7 +291,6 @@ export async function fetchAttachmentInFrame(url, fallbackName = 'attachment') {
     }
 
     const contentType = (resp.headers.get('content-type') || 'application/octet-stream').split(';')[0].trim();
-    // 防止公文系統過期或需 POST 時回傳 HTML 登入頁／錯誤頁
     if (/^text\/html$/i.test(contentType) && !/\.html?$/i.test(fallbackName)) {
       return { ok: false, reason: '回應為網頁而非檔案（可能需要改用直接下載）' };
     }
@@ -218,7 +303,6 @@ export async function fetchAttachmentInFrame(url, fallbackName = 'attachment') {
       return { ok: false, reason: '檔案超過 15MB，建議改用批次下載後手動上傳' };
     }
 
-    // 嘗試從 Content-Disposition 取得伺服器正式檔名
     let finalName = fallbackName;
     const disp = resp.headers.get('content-disposition') || '';
     const utf8Match = disp.match(/filename\*\s*=\s*UTF-8''([^;\n]+)/i);
@@ -233,7 +317,6 @@ export async function fetchAttachmentInFrame(url, fallbackName = 'attachment') {
       finalName = plainMatch[1].trim();
     }
 
-    // 分塊轉換 ArrayBuffer → base64，避免大檔造成 call stack overflow
     const bytes = new Uint8Array(buffer);
     const chunkSize = 0x8000;
     let binary = '';
@@ -255,39 +338,70 @@ export async function fetchAttachmentInFrame(url, fallbackName = 'attachment') {
 }
 
 /**
+ * 過濾並彙整目前「可見且屬於當前公文」的附件清單，排除隱藏舊頁籤與全站說明手冊雜訊
+ */
+function collectRelevantAttachments(visibleFrames, bestFrame, tabId) {
+  const mapFrameAttachments = (frame) => {
+    const frameId = typeof frame.frameId === 'number' ? frame.frameId : 0;
+    return (frame.attachments || [])
+      .map((att) => {
+        const name = inferFilenameFromUrlOrLabel(att.rawLabel, att.href, att.downloadAttr);
+        return {
+          id: `${frameId}:${att.attId}`,
+          attId: att.attId,
+          tabId,
+          frameId,
+          kind: att.kind || (att.href ? 'url' : 'click'),
+          href: att.href || '',
+          hasOnclick: Boolean(att.hasOnclick),
+          inAttachmentSection: Boolean(att.inAttachmentSection),
+          name,
+          selected: true
+        };
+      })
+      .filter((att) => att.inAttachmentSection || !isSystemChromeOrHelpAttachment(att.name, att.href));
+  };
+
+  // 1. 優先收集主公文框架的附件
+  const bestAtts = bestFrame ? mapFrameAttachments(bestFrame) : [];
+
+  // 2. 補充收集其他「可見且含明確附件區塊（或 URL 含 attach）」的子框架（避免抓到左側導覽選單框架）
+  const extraAtts = [];
+  for (const frame of visibleFrames) {
+    if (frame === bestFrame) continue;
+    const isLikelyMenuFrame = /(?:menu|nav|left|header|top|sidebar)/i.test(frame.url || '');
+    if (isLikelyMenuFrame) continue;
+
+    const frameAtts = mapFrameAttachments(frame);
+    const hasExplicitAtts = frameAtts.some((a) => a.inAttachmentSection);
+    const isLikelyAttachmentFrame = /(?:attach|\/att\b|attlist|附件)/i.test(
+      `${frame.url || ''} ${frame.title || ''}`
+    );
+    if (hasExplicitAtts || isLikelyAttachmentFrame || bestAtts.length === 0) {
+      extraAtts.push(...frameAtts);
+    }
+  }
+
+  return dedupeAttachments([...bestAtts, ...extraAtts]);
+}
+
+/**
  * 合併多個 frame 的擷取結果：
- * 文字優先順序：使用者反白選取文字 > 含公文特徵的 frame > 內容最長的有效 frame
- * 附件則彙整所有 frame 中偵測到的可下載附件並標註各自 frameId
+ * 先排除隱藏的 iframe（避免 SPA 舊公文頁籤干擾），再依優先順序選取文字與附件。
  * @param {Array<object>} frameResults
  * @param {number | null} [tabId]
  */
 export function selectBestFrameResult(frameResults = [], tabId = null) {
-  const valid = frameResults.filter(Boolean);
-  if (valid.length === 0) return null;
+  const allValid = frameResults.filter(Boolean);
+  if (allValid.length === 0) return null;
+
+  // 過濾掉寬高為 0 的隱藏 iframe（若測試資料未帶 isFrameVisible 則視為可見）
+  const visibleFrames = allValid.filter((f) => f.isFrameVisible !== false);
+  const valid = visibleFrames.length > 0 ? visibleFrames : allValid;
 
   const topFrame = valid.find((f) => f.isTopFrame) || valid[0];
 
-  // 彙整所有 frame 的附件清單（部分公文系統將附件列在獨立子框架）
-  const rawAttachments = [];
-  for (const frame of valid) {
-    const frameId = typeof frame.frameId === 'number' ? frame.frameId : 0;
-    for (const att of frame.attachments || []) {
-      rawAttachments.push({
-        id: `${frameId}:${att.attId}`,
-        attId: att.attId,
-        tabId,
-        frameId,
-        kind: att.kind || (att.href ? 'url' : 'click'),
-        href: att.href || '',
-        hasOnclick: Boolean(att.hasOnclick),
-        name: inferFilenameFromUrlOrLabel(att.rawLabel, att.href, att.downloadAttr),
-        selected: true
-      });
-    }
-  }
-  const attachments = dedupeAttachments(rawAttachments);
-
-  // 1. 若任一 frame 有使用者選取文字，優先採用
+  // 1. 若任一可見 frame 有使用者選取文字，優先採用
   const withSelection = valid.find((f) => f.selection && f.selection.length >= 4);
   if (withSelection) {
     return {
@@ -295,14 +409,14 @@ export function selectBestFrameResult(frameResults = [], tabId = null) {
       title: topFrame.title || withSelection.title,
       url: topFrame.url || withSelection.url,
       links: withSelection.links,
-      attachments,
+      attachments: collectRelevantAttachments(valid, withSelection, tabId),
       usedSelection: true,
       isPdfPage: withSelection.isPdfPage,
       frameCount: valid.length
     };
   }
 
-  // 2. 若有含公文標記的 frame（常見於公文系統右側 iframe）
+  // 2. 若有含公文標記的可見 frame（常見於公文系統右側或彈出頁 iframe）
   const officialFrames = valid
     .filter((f) => f.hasOfficialMarkers)
     .sort((a, b) => (b.text?.length || 0) - (a.text?.length || 0));
@@ -313,14 +427,14 @@ export function selectBestFrameResult(frameResults = [], tabId = null) {
       title: topFrame.title || best.title,
       url: topFrame.url || best.url,
       links: best.links,
-      attachments,
+      attachments: collectRelevantAttachments(valid, best, tabId),
       usedSelection: false,
       isPdfPage: best.isPdfPage,
       frameCount: valid.length
     };
   }
 
-  // 3. 否則選字數最多的 frame
+  // 3. 否則選字數最多的可見 frame
   const sorted = [...valid].sort((a, b) => (b.text?.length || 0) - (a.text?.length || 0));
   const best = sorted[0];
   return {
@@ -328,7 +442,7 @@ export function selectBestFrameResult(frameResults = [], tabId = null) {
     title: topFrame.title || best.title,
     url: topFrame.url || best.url,
     links: best.links || [],
-    attachments,
+    attachments: collectRelevantAttachments(valid, best, tabId),
     usedSelection: false,
     isPdfPage: valid.some((f) => f.isPdfPage),
     frameCount: valid.length

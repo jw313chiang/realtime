@@ -135,6 +135,19 @@ export function buildDownloadPath(bulletinTitle = '', filename = 'attachment') {
 }
 
 /**
+ * 判斷是否為公文系統／網站共用的說明手冊或元件下載（非單一公文的附件）
+ * @param {string} name
+ * @param {string} href
+ * @returns {boolean}
+ */
+export function isSystemChromeOrHelpAttachment(name = '', href = '') {
+  const combined = `${name} ${href}`;
+  return /(?:操作手冊|使用手冊|教學手冊|系統說明|元件下載|跨平台元件|自然人憑證|驅動程式|安裝程式|安裝說明|常見問題|manual|userguide|driver|setup\.exe)/i.test(
+    combined
+  );
+}
+
+/**
  * 去除重複偵測到的附件（同一網址或同一框架同一按鈕只留一筆）
  * @param {Array<object>} items
  * @returns {Array<object>}
