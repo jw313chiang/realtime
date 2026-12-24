@@ -610,8 +610,9 @@ body {
 .rich-preview {
   margin-top: 5px;
   min-height: 130px;
-  max-height: 230px;
+  max-height: 300px;
   overflow-y: auto;
+  resize: vertical;
   border: 1px solid var(--border);
   border-radius: 7px;
   padding: 9px 10px;
@@ -1180,13 +1181,16 @@ body {
 
 .pip-window-body {
   margin: 0;
-  height: 100vh;
-  overflow: hidden;
+  height: auto;
+  min-height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
   background: var(--bg);
 }
 
 .pip-window-body .app {
-  height: 100vh;
+  min-height: 100vh;
+  height: auto;
 }
 
 .pip-host-notice {

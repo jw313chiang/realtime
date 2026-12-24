@@ -729,6 +729,12 @@ test('nsps-dev-conventions 合規檢查：全專案版本一致、零外部 CDN�
     assert.doesNotMatch(body, forbiddenCdn, `${rel} 不得引用任何外部 CDN`);
   }
 
+  const sidepanelCss = fs.readFileSync(path.join(root, 'extension/sidepanel.css'), 'utf8');
+  const pipBodyBlock = sidepanelCss.match(/\.pip-window-body\s*\{[\s\S]*?\}/);
+  assert.ok(pipBodyBlock, 'sidepanel.css 應定義 .pip-window-body');
+  assert.match(pipBodyBlock[0], /overflow-y:\s*auto/, '置頂浮動視窗必須允許垂直捲動');
+  assert.doesNotMatch(pipBodyBlock[0], /overflow:\s*hidden/, '置頂浮動視窗不得鎖死 overflow: hidden');
+
   // 確認一鍵更新腳本與 Release 打包工具存在
   assert.ok(fs.existsSync(path.join(root, '一鍵更新擴充功能.bat')), '應提供 Windows 一鍵更新腳本');
   const { packExtension } = await import('../scripts/pack-extension.mjs');
