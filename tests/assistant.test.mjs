@@ -687,7 +687,16 @@ test('nsps-dev-conventions 合規檢查：全專案版本一致、零外部 CDN�
     const body = fs.readFileSync(path.join(root, rel), 'utf8');
     assert.doesNotMatch(body, forbiddenCdn, `${rel} 不得引用任何外部 CDN`);
   }
+
+  // 確認一鍵更新腳本與 Release 打包工具存在
+  assert.ok(fs.existsSync(path.join(root, '一鍵更新擴充功能.bat')), '應提供 Windows 一鍵更新腳本');
+  const { packExtension } = await import('../scripts/pack-extension.mjs');
+  const packed = packExtension();
+  assert.equal(packed.version, pkg.version);
+  assert.ok(packed.files.some((f) => f.relPath === 'manifest.json'), '打包 ZIP 根目錄應包含 manifest.json');
+  assert.ok(packed.size > 1000, '打包後的擴充功能 ZIP 不應為空');
 });
+
 
 
 
