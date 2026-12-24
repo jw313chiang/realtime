@@ -1031,3 +1031,85 @@ body {
   color: var(--primary);
   font-weight: 700;
 }
+
+.header-links {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.link-btn-muted {
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.link-btn-muted:hover {
+  background: #e8eef6;
+}
+
+.help-modal {
+  width: min(92vw, 400px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
+}
+
+.help-modal::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.help-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.help-modal-body {
+  padding: 12px 14px 14px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.help-modal-body h3 {
+  margin: 10px 0 4px;
+  font-size: 12.5px;
+  color: var(--primary);
+}
+
+.help-modal-body h3:first-child {
+  margin-top: 0;
+}
+
+.help-modal-body ul {
+  margin: 0 0 6px;
+  padding-left: 18px;
+}
+
+.help-modal-body code {
+  background: #edf2f7;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.help-safe-note {
+  margin: 10px 0 0;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: #065f46;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+

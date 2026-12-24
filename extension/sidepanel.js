@@ -222,6 +222,17 @@ function updateSettingsSummaryHint() {
   el.settingsSummaryHint.textContent = tags.join('・');
 }
 
+const DEFAULT_PREFS = {
+  template: 'standard',
+  simplifyTitle: true,
+  includeAgency: true,
+  includeDocNumber: false,
+  includeDatesSummary: true,
+  includeAttachments: true,
+  includeContact: false,
+  autoAttach: true
+};
+
 async function savePreferences() {
   updateSettingsSummaryHint();
   const prefs = {
@@ -239,21 +250,18 @@ async function savePreferences() {
 
 async function loadPreferences() {
   const stored = await chrome.storage.local.get(STORAGE_KEY_PREFS).catch(() => ({}));
-  const prefs = stored?.[STORAGE_KEY_PREFS];
-  if (!prefs) {
-    updateSettingsSummaryHint();
-    return;
-  }
+  const saved = stored?.[STORAGE_KEY_PREFS];
+  const prefs = { ...DEFAULT_PREFS, ...(saved && typeof saved === 'object' ? saved : {}) };
   if (prefs.template && TEMPLATE_LABELS[prefs.template]) {
     el.selectTemplate.value = prefs.template;
   }
-  if (typeof prefs.simplifyTitle === 'boolean') el.optSimplifyTitle.checked = prefs.simplifyTitle;
-  if (typeof prefs.includeAgency === 'boolean') el.optIncludeAgency.checked = prefs.includeAgency;
-  if (typeof prefs.includeDocNumber === 'boolean') el.optIncludeDocNumber.checked = prefs.includeDocNumber;
-  if (typeof prefs.includeDatesSummary === 'boolean') el.optIncludeDates.checked = prefs.includeDatesSummary;
-  if (typeof prefs.includeAttachments === 'boolean') el.optIncludeAttachments.checked = prefs.includeAttachments;
-  if (typeof prefs.includeContact === 'boolean') el.optIncludeContact.checked = prefs.includeContact;
-  if (typeof prefs.autoAttach === 'boolean') el.optAutoAttach.checked = prefs.autoAttach;
+  el.optSimplifyTitle.checked = Boolean(prefs.simplifyTitle);
+  el.optIncludeAgency.checked = Boolean(prefs.includeAgency);
+  el.optIncludeDocNumber.checked = Boolean(prefs.includeDocNumber);
+  el.optIncludeDates.checked = Boolean(prefs.includeDatesSummary);
+  el.optIncludeAttachments.checked = Boolean(prefs.includeAttachments);
+  el.optIncludeContact.checked = Boolean(prefs.includeContact);
+  el.optAutoAttach.checked = Boolean(prefs.autoAttach);
   updateSettingsSummaryHint();
 }
 
@@ -1301,6 +1309,17 @@ function initListeners() {
     refreshSourceTabs().then(() => {
       showStatus('已重新整理分頁與彈出視窗清單。', 'info');
     });
+  });
+
+  const helpModal = document.getElementById('help-modal');
+  document.getElementById('btn-open-help')?.addEventListener('click', () => {
+    helpModal?.showModal?.();
+  });
+  document.getElementById('btn-close-help')?.addEventListener('click', () => {
+    helpModal?.close?.();
+  });
+  helpModal?.addEventListener('click', (e) => {
+    if (e.target === helpModal) helpModal.close();
   });
 
   chrome.runtime.onMessage.addListener((msg) => {

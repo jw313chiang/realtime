@@ -1,11 +1,13 @@
 {
   "name": "nsps-bulletin-calendar-extension",
-  "version": "1.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
-  "description": "南新國小公佈欄轉貼與行事曆瀏覽器擴充功能（Chrome / Edge Manifest V3）",
+  "description": "嘉義縣南新國小公佈欄轉貼與行事曆小幫手（免安裝跨平台版＋Chrome/Edge 擴充功能版）",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "build:web": "node scripts/build-web.mjs"
+    "build:web": "node scripts/build-web.mjs",
+    "build:manual": "node scripts/build-manual.mjs",
+    "build": "npm run build:web && npm run build:manual"
   }
 }

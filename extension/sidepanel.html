@@ -16,20 +16,25 @@
           <div class="brand-text">
             <div class="brand-title-row">
               <h1>南新公佈欄小幫手</h1>
-              <span id="app-version" class="version-pill">v1.4.0</span>
+              <span id="app-version" class="version-pill">v2.1.0</span>
             </div>
             <p class="subtitle">100% 本機解析・公文資料不外傳</p>
           </div>
         </div>
-        <a
-          class="link-btn"
-          href="https://www.nsps.cyc.edu.tw/modules/tadnews/post.php"
-          target="_blank"
-          rel="noopener noreferrer"
-          title="開啟南新國小處室公告發文頁"
-        >
-          南新發文頁 ↗
-        </a>
+        <div class="header-links">
+          <button id="btn-open-help" class="link-btn link-btn-muted" type="button" title="查看內建離線操作說明">
+            📖 說明
+          </button>
+          <a
+            class="link-btn"
+            href="https://www.nsps.cyc.edu.tw/modules/tadnews/post.php"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="開啟南新國小處室公告發文頁"
+          >
+            發文頁 ↗
+          </a>
+        </div>
       </div>
 
       <div class="capture-actions">
@@ -304,11 +309,38 @@
           <button id="btn-debug-attachments" class="btn-debug-link" type="button" title="複製去敏後的頁面結構以協助診斷">
             🔍 診斷
           </button>
-          <span id="footer-version" class="credit-version">v1.4.0</span>
+          <span id="footer-version" class="credit-version">v2.1.0</span>
         </div>
       </div>
     </footer>
   </div>
+
+  <!-- 內建離線使用說明（零外部依賴） -->
+  <dialog id="help-modal" class="help-modal">
+    <div class="help-modal-head">
+      <strong>📖 南新公佈欄小幫手 — 快速操作說明</strong>
+      <button id="btn-close-help" class="btn btn-ghost btn-xs" type="button">✕ 關閉</button>
+    </div>
+    <div class="help-modal-body">
+      <h3>一、公文「無工具列彈出視窗」三種擷取方式</h3>
+      <ul>
+        <li><strong>滑鼠右鍵</strong>：在公文頁按右鍵 →「擷取整頁內容 → 南新公佈欄小幫手」。</li>
+        <li><strong>快捷鍵</strong>：直接按 <code>Alt + Shift + N</code>。</li>
+        <li><strong>跨視窗挑選</strong>：在「來源」下拉選單挑選 <code>🪟 [彈出視窗]</code> 再按擷取。</li>
+      </ul>
+      <h3>二、Future 文書處理附件下載</h3>
+      <ul>
+        <li>確認公文右側「文稿總管」顯示 <code>附件1</code> 等項目後按擷取。</li>
+        <li>直接按 <strong>「⬇ 下載」</strong> 或 <strong>「📥 批次下載」</strong> 即可呼叫公文系統原生下載。</li>
+      </ul>
+      <h3>三、填入南新公佈欄與行事曆</h3>
+      <ul>
+        <li>開啟並登入「發文頁 ↗」後，點底部綠色 <strong>「✨ 一鍵填入南新公佈欄」</strong>（僅填表，絕不自動送出）。</li>
+        <li>切換「📅 加入行事曆」勾選研習或截止日期，一鍵匯入 Google 日曆或下載 <code>.ics</code>（Apple／Outlook 通用）。</li>
+      </ul>
+      <p class="help-safe-note">🔒 資安聲明：100% 本機離線解析、不存帳密、預設隱藏承辦個資與內網網址。開發設計：嘉義縣南新國小 江文政。</p>
+    </div>
+  </dialog>
 
   <script type="module" src="sidepanel.js"></script>
 </body>

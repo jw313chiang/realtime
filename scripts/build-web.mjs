@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const VERSION = '2.0.0';
+const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const VERSION = PKG.version;
 
 function stripModuleSyntax(code) {
   return code
@@ -57,7 +58,7 @@ const html = `<!DOCTYPE html>
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
-      font-size: 14px;
+      font-size: clamp(13.5px, 1.02vw, 15px);
       line-height: 1.55;
     }
     .hidden { display: none !important; }
@@ -74,7 +75,7 @@ const html = `<!DOCTYPE html>
       padding: 10px 16px;
     }
     .topbar-inner {
-      max-width: 1180px;
+      max-width: 1220px;
       margin: 0 auto;
       display: flex;
       align-items: center;
@@ -107,7 +108,7 @@ const html = `<!DOCTYPE html>
     }
     .brand h1 {
       margin: 0;
-      font-size: 17px;
+      font-size: clamp(15.5px, 1.45vw, 19px);
       font-weight: 800;
     }
     .version-pill {
@@ -121,14 +122,14 @@ const html = `<!DOCTYPE html>
     }
     .brand-sub {
       margin: 1px 0 0;
-      font-size: 12px;
+      font-size: clamp(11.5px, 0.9vw, 12.5px);
       color: var(--accent);
       font-weight: 600;
     }
     .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
     }
     .link-btn {
@@ -139,14 +140,29 @@ const html = `<!DOCTYPE html>
       padding: 7px 12px;
       border-radius: 8px;
       background: var(--primary-soft);
+      border: 1px solid transparent;
       white-space: nowrap;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
     .link-btn:hover { background: #dce8ff; }
+    .link-btn-muted {
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+    .link-btn-muted:hover {
+      background: #e8eef6;
+      color: var(--text);
+    }
 
     /* Container & Stepper */
     .container {
-      max-width: 1180px;
-      margin: 16px auto 32px;
+      max-width: 1220px;
+      margin: 16px auto 16px;
       padding: 0 16px;
       display: flex;
       flex-direction: column;
@@ -164,7 +180,7 @@ const html = `<!DOCTYPE html>
       justify-content: space-between;
       gap: 8px;
       overflow-x: auto;
-      font-size: 12.5px;
+      font-size: clamp(12px, 0.95vw, 13px);
     }
     .step {
       display: inline-flex;
@@ -178,8 +194,8 @@ const html = `<!DOCTYPE html>
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 20px;
-      height: 20px;
+      width: 21px;
+      height: 21px;
       border-radius: 50%;
       background: #dce5f0;
       color: #475569;
@@ -235,7 +251,7 @@ const html = `<!DOCTYPE html>
     }
     .card-title {
       margin: 0;
-      font-size: 15px;
+      font-size: clamp(14px, 1.15vw, 16px);
       font-weight: 800;
     }
     .field-label {
@@ -319,7 +335,7 @@ const html = `<!DOCTYPE html>
       background: var(--surface);
     }
     .compact-select { width: auto; padding: 5px 8px; font-size: 12.5px; }
-    .text-input.title-input { font-weight: 700; font-size: 14px; }
+    .text-input.title-input { font-weight: 700; font-size: clamp(13.5px, 1.1vw, 15px); }
     .textarea-input { resize: vertical; line-height: 1.6; }
     .text-input:focus, .textarea-input:focus, .rich-preview:focus {
       outline: 2px solid #b5d0ff;
@@ -408,14 +424,14 @@ const html = `<!DOCTYPE html>
 
     .rich-preview {
       margin-top: 6px;
-      min-height: 170px;
-      max-height: 320px;
+      min-height: 185px;
+      max-height: 360px;
       overflow-y: auto;
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 11px 12px;
       background: #fcfdff;
-      font-size: 13.5px;
+      font-size: clamp(13px, 1vw, 14.5px);
       line-height: 1.65;
     }
     .rich-preview p { margin: 0 0 8px; }
@@ -567,6 +583,34 @@ const html = `<!DOCTYPE html>
       background: var(--surface-muted);
     }
 
+    /* Sticky Bottom Action Dock */
+    .action-dock {
+      position: sticky;
+      bottom: 0;
+      z-index: 25;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+      padding: 10px 16px;
+    }
+    .action-dock-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .action-dock-inner .btn {
+      flex: 1;
+      min-width: 150px;
+    }
+    .action-dock-inner .btn-compact {
+      flex: 0 0 auto;
+      min-width: 112px;
+    }
+
     /* History & Footer */
     .history-list {
       list-style: none;
@@ -594,8 +638,8 @@ const html = `<!DOCTYPE html>
     .history-item-btn:hover { background: var(--primary-soft); border-color: #b7cff7; }
 
     .site-footer {
-      max-width: 1180px;
-      margin: 0 auto 28px;
+      max-width: 1220px;
+      margin: 0 auto 24px;
       padding: 12px 16px 0;
       border-top: 1px solid var(--border);
       display: flex;
@@ -606,6 +650,121 @@ const html = `<!DOCTYPE html>
       font-size: 12.5px;
       color: var(--text-muted);
       font-weight: 600;
+    }
+
+    /* Built-in Offline Help Modal */
+    .help-modal {
+      width: min(620px, 94vw);
+      max-height: 86vh;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 18px 44px rgba(15, 23, 42, 0.22);
+    }
+    .help-modal::backdrop {
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+    }
+    .help-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-muted);
+    }
+    .help-modal-header h2 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+    }
+    .help-modal-body {
+      padding: 15px 18px;
+      overflow-y: auto;
+      max-height: 68vh;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .help-modal-body h3 {
+      margin: 12px 0 5px;
+      font-size: 13.5px;
+      color: var(--primary);
+    }
+    .help-modal-body h3:first-child { margin-top: 0; }
+    .help-modal-body ol, .help-modal-body ul {
+      margin: 4px 0 10px;
+      padding-left: 20px;
+    }
+    .help-callout {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: #0e6b4a;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+    .help-modal-footer {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--surface-muted);
+    }
+
+    /* Print-only official bulletin header */
+    .print-header { display: none; }
+
+    @media print {
+      @page { margin: 18mm; }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-family: "DFKai-SB", "BiauKai", "標楷體", "TW-Kai", serif !important;
+        font-size: 13pt !important;
+        line-height: 1.8 !important;
+      }
+      .topbar, .stepper, .status-banner, .left-col, .tabs, .meta-strip,
+      details.box-details, .action-dock, .history-card, .site-footer,
+      #btn-copy-title, .segmented, dialog, #empty-output, #panel-calendar,
+      .field-label {
+        display: none !important;
+      }
+      .container { max-width: none; margin: 0; padding: 0; }
+      .workspace { display: block !important; }
+      .card { border: none !important; box-shadow: none !important; padding: 0 !important; }
+      .print-header {
+        display: block !important;
+        text-align: center;
+        border-bottom: 2px solid #000;
+        padding-bottom: 8px;
+        margin-bottom: 14px;
+      }
+      .print-header h2 { margin: 0; font-size: 18pt; letter-spacing: 2px; }
+      .print-header p { margin: 4px 0 0; font-size: 10.5pt; color: #333; }
+      #bulletin-title {
+        border: none !important;
+        padding: 0 0 8px !important;
+        font-family: "DFKai-SB", "BiauKai", "標楷體", "TW-Kai", serif !important;
+        font-size: 15pt !important;
+        font-weight: 700 !important;
+        color: #000 !important;
+      }
+      .rich-preview {
+        border: none !important;
+        background: #fff !important;
+        padding: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+        font-family: "DFKai-SB", "BiauKai", "標楷體", "TW-Kai", serif !important;
+        font-size: 13pt !important;
+        line-height: 1.85 !important;
+      }
     }
   </style>
 </head>
@@ -619,10 +778,12 @@ const html = `<!DOCTYPE html>
             <h1>南新公佈欄與行事曆小幫手</h1>
             <span class="version-pill">免安裝跨平台版 v${VERSION}</span>
           </div>
-          <p class="brand-sub">100% 本機離線運算・公文資料不上傳任何伺服器・適用電腦／手機／平板</p>
+          <p class="brand-sub">100% 本機離線運算・零外部 CDN・公文資料不上傳・適用電腦／手機／平板</p>
         </div>
       </div>
       <div class="topbar-actions">
+        <button id="btn-open-help" class="link-btn link-btn-muted" type="button">📖 使用說明</button>
+        <button id="btn-print-header" class="link-btn link-btn-muted" type="button" title="以標楷體列印公告內容">🖨️ 列印</button>
         <a class="link-btn" href="https://www.nsps.cyc.edu.tw/modules/tadnews/post.php" target="_blank" rel="noopener noreferrer">
           開啟南新發文頁 ↗
         </a>
@@ -705,6 +866,11 @@ const html = `<!DOCTYPE html>
       <!-- 右欄：公佈欄與行事曆輸出區 -->
       <section class="right-col">
         <div class="card">
+          <div class="print-header">
+            <h2>嘉義縣太保市南新國民小學 公告</h2>
+            <p id="print-meta-line">列印來源：南新公佈欄與行事曆小幫手 v${VERSION}</p>
+          </div>
+
           <nav class="tabs" role="tablist">
             <button id="tab-btn-bulletin" class="tab-btn active" type="button" role="tab" aria-selected="true">
               📢 公佈欄轉貼
@@ -748,7 +914,7 @@ const html = `<!DOCTYPE html>
             <input id="bulletin-title" type="text" class="text-input title-input" placeholder="公告標題..." />
 
             <div class="card-header" style="margin:12px 0 4px;">
-              <label class="field-label" style="margin:0;">公佈欄內文</label>
+              <label class="field-label" style="margin:0;">公佈欄內文（可直接點選微調）</label>
               <div class="segmented">
                 <button id="btn-view-preview" class="seg-btn active" type="button">排版預覽</button>
                 <button id="btn-view-plain" class="seg-btn" type="button">純文字</button>
@@ -758,18 +924,9 @@ const html = `<!DOCTYPE html>
             <div id="bulletin-preview" class="rich-preview" contenteditable="true" spellcheck="false"></div>
             <textarea id="bulletin-plaintext" class="textarea-input hidden" rows="10" style="margin-top:6px;"></textarea>
 
-            <div class="btn-row" style="margin-top:12px;">
-              <button id="btn-copy-rich" class="btn btn-accent" type="button">
-                📑 複製（含排版，貼入南新公佈欄）
-              </button>
-              <button id="btn-copy-plain" class="btn btn-primary" type="button">
-                📝 複製純文字（LINE／群組）
-              </button>
-            </div>
-
             <details class="box-details">
               <summary>
-                <span>⚙️ 格式與隱私設定（自動記憶）</span>
+                <span>⚙️ 格式與隱私設定（自動記憶，升級不覆蓋）</span>
                 <span id="settings-summary-hint" style="font-size:11.5px;color:var(--text-muted);">校網標準・已隱藏個資</span>
               </summary>
               <div class="details-body">
@@ -805,22 +962,13 @@ const html = `<!DOCTYPE html>
             </div>
 
             <div id="calendar-events-list" class="events-list"></div>
-
-            <div class="btn-row" style="margin-top:12px;">
-              <button id="btn-download-ics" class="btn btn-primary" type="button">
-                📥 下載 .ics（Apple / Outlook / Google）
-              </button>
-              <button id="btn-open-gcal-selected" class="btn btn-accent" type="button">
-                📅 開啟 Google 日曆
-              </button>
-            </div>
           </div>
         </div>
       </section>
     </div>
 
     <!-- 最近本機紀錄 -->
-    <details class="card" style="padding:12px 15px;">
+    <details class="card history-card" style="padding:12px 15px;">
       <summary style="cursor:pointer;font-weight:700;font-size:13px;color:var(--text-muted);display:flex;justify-content:space-between;align-items:center;">
         <span>🕘 最近本機暫存紀錄（<span id="history-count">0</span>，僅存於此裝置瀏覽器）</span>
         <button id="btn-clear-history" class="btn-inline-link" type="button">清空紀錄</button>
@@ -829,10 +977,67 @@ const html = `<!DOCTYPE html>
     </details>
   </main>
 
+  <!-- 固定底部操作列（Sticky Action Dock） -->
+  <div id="dock-bulletin" class="action-dock hidden" aria-label="公佈欄輸出操作列">
+    <div class="action-dock-inner">
+      <button id="btn-copy-rich" class="btn btn-accent" type="button">
+        📑 複製（含排版，貼入南新公佈欄）
+      </button>
+      <button id="btn-copy-plain" class="btn btn-primary" type="button">
+        📝 複製純文字（LINE／群組）
+      </button>
+      <button id="btn-print-dock" class="btn btn-secondary btn-compact" type="button">
+        🖨️ 列印標楷體
+      </button>
+    </div>
+  </div>
+
+  <div id="dock-calendar" class="action-dock hidden" aria-label="行事曆匯出操作列">
+    <div class="action-dock-inner">
+      <button id="btn-download-ics" class="btn btn-primary" type="button">
+        📥 下載 .ics（Apple / Outlook / Google）
+      </button>
+      <button id="btn-open-gcal-selected" class="btn btn-accent" type="button">
+        📅 開啟 Google 日曆
+      </button>
+    </div>
+  </div>
+
   <footer class="site-footer">
     <span>開發設計：嘉義縣南新國小 江文政</span>
     <span>南新公佈欄與行事曆小幫手・免安裝跨平台版 v${VERSION}（100% 本機執行）</span>
   </footer>
+
+  <!-- 內建離線使用說明 -->
+  <dialog id="help-modal" class="help-modal" aria-labelledby="help-modal-title">
+    <div class="help-modal-header">
+      <h2 id="help-modal-title">📖 南新公佈欄與行事曆小幫手 — 快速說明（v${VERSION}）</h2>
+      <button id="btn-close-help" class="btn btn-ghost btn-xs" type="button">✕ 關閉</button>
+    </div>
+    <div class="help-modal-body">
+      <h3>一、免安裝跨平台版三步驟操作</h3>
+      <ol>
+        <li><strong>匯入資料</strong>：點「📋 從剪貼簿一鍵貼上並解析」、直接於左側貼上公文／網頁文字，或拖曳 <code>.docx</code>／<code>.html</code>／<code>.txt</code> 檔案進入虛線框（也可先按「載入範例」體驗）。</li>
+        <li><strong>調整與貼上公佈欄</strong>：確認自動建議的標題、處室與標籤，可直接點擊預覽框微調文字；按底部固定操作列「📑 複製（含排版）」，再切到南新國小 <code>tadnews</code> 發文頁按 <code>Ctrl+V</code> 貼上（或按「🖨️ 列印標楷體」輸出紙本公告）。</li>
+        <li><strong>匯入個人行事曆</strong>：切到「📅 加入個人行事曆」勾選重要日期，下載 <code>.ics</code>（支援 Apple 日曆、Outlook、Google 日曆）或直接開啟 Google 日曆預填視窗。</li>
+      </ol>
+
+      <h3>二、跨裝置使用與版本選擇</h3>
+      <ul>
+        <li><strong>免安裝版（本頁）</strong>：單一 HTML 檔，Windows、Mac、iPhone、iPad、Android、Chromebook 皆可離線雙擊開啟；iPhone／Android 可用瀏覽器「加入主畫面」當成桌面工具。</li>
+        <li><strong>Chrome / Edge 擴充功能版</strong>：若常需要直接擷取 <strong>Future 文書處理</strong> 彈出公文視窗、批次下載「文稿總管」附件並自動預填南新國小發文表單，建議使用同專案 <code>extension/</code> 擴充功能版。</li>
+      </ul>
+
+      <h3>三、資安與隱私保證</h3>
+      <div class="help-callout">
+        🔒 100% 本機瀏覽器離線運算・零外部 CDN 連線・絕不上傳任何公文與檔案・不儲存帳號密碼・預設隱藏承辦人個資與內網網址・絕不自動送出公告。
+      </div>
+    </div>
+    <div class="help-modal-footer">
+      <span>開發設計：嘉義縣南新國小 江文政</span>
+      <span>v${VERSION}</span>
+    </div>
+  </dialog>
 
   <script>
   (function () {
@@ -853,6 +1058,15 @@ ${fileReaderCode}
     const MAX_HISTORY = 10;
     const TEMPLATE_LABELS = { standard: '校網標準', concise: '簡潔轉知', full: '完整原文' };
     const WEEKDAYS_ZH = ['日', '一', '二', '三', '四', '五', '六'];
+    const DEFAULT_PREFS = {
+      template: 'standard',
+      simplifyTitle: true,
+      includeAgency: true,
+      includeDocNumber: false,
+      includeDatesSummary: true,
+      includeAttachments: true,
+      includeContact: false
+    };
 
     const SAMPLE_DOC = \`嘉義縣政府 函
 機關地址：61249嘉義縣太保市祥和一路東段1號
@@ -897,6 +1111,13 @@ ${fileReaderCode}
     const el = {
       step1: $('step-1'), step2: $('step-2'), step3: $('step-3'),
       statusBanner: $('status-banner'),
+      btnOpenHelp: $('btn-open-help'),
+      btnCloseHelp: $('btn-close-help'),
+      helpModal: $('help-modal'),
+      btnPrintHeader: $('btn-print-header'),
+      btnPrintDock: $('btn-print-dock'),
+      printMetaLine: $('print-meta-line'),
+
       btnPasteClipboard: $('btn-paste-clipboard'),
       btnClearInput: $('btn-clear-input'),
       btnSample: $('btn-sample'),
@@ -916,6 +1137,8 @@ ${fileReaderCode}
       emptyOutput: $('empty-output'),
       panelBulletin: $('panel-bulletin'),
       panelCalendar: $('panel-calendar'),
+      dockBulletin: $('dock-bulletin'),
+      dockCalendar: $('dock-calendar'),
 
       chipSourceType: $('chip-source-type'),
       chipSuggestedTag: $('chip-suggested-tag'),
@@ -955,6 +1178,16 @@ ${fileReaderCode}
     function showStatus(msg, type = 'info') {
       el.statusBanner.textContent = msg;
       el.statusBanner.className = 'status-banner ' + type;
+    }
+
+    function flashButton(btn, tempText) {
+      if (!btn) return;
+      if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
+      btn.textContent = tempText;
+      clearTimeout(btn._flashTimer);
+      btn._flashTimer = setTimeout(() => {
+        btn.textContent = btn.dataset.origLabel;
+      }, 1600);
     }
 
     function updateStepper() {
@@ -1012,16 +1245,15 @@ ${fileReaderCode}
 
     function loadPreferences() {
       try {
-        const prefs = JSON.parse(localStorage.getItem(STORAGE_KEY_PREFS) || 'null');
-        if (prefs) {
-          if (prefs.template && TEMPLATE_LABELS[prefs.template]) el.selectTemplate.value = prefs.template;
-          if (typeof prefs.simplifyTitle === 'boolean') el.optSimplifyTitle.checked = prefs.simplifyTitle;
-          if (typeof prefs.includeAgency === 'boolean') el.optIncludeAgency.checked = prefs.includeAgency;
-          if (typeof prefs.includeDocNumber === 'boolean') el.optIncludeDocNumber.checked = prefs.includeDocNumber;
-          if (typeof prefs.includeDatesSummary === 'boolean') el.optIncludeDates.checked = prefs.includeDatesSummary;
-          if (typeof prefs.includeAttachments === 'boolean') el.optIncludeAttachments.checked = prefs.includeAttachments;
-          if (typeof prefs.includeContact === 'boolean') el.optIncludeContact.checked = prefs.includeContact;
-        }
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_PREFS) || 'null');
+        const prefs = Object.assign({}, DEFAULT_PREFS, saved && typeof saved === 'object' ? saved : {});
+        if (prefs.template && TEMPLATE_LABELS[prefs.template]) el.selectTemplate.value = prefs.template;
+        el.optSimplifyTitle.checked = Boolean(prefs.simplifyTitle);
+        el.optIncludeAgency.checked = Boolean(prefs.includeAgency);
+        el.optIncludeDocNumber.checked = Boolean(prefs.includeDocNumber);
+        el.optIncludeDates.checked = Boolean(prefs.includeDatesSummary);
+        el.optIncludeAttachments.checked = Boolean(prefs.includeAttachments);
+        el.optIncludeContact.checked = Boolean(prefs.includeContact);
       } catch {}
       updateSettingsHint();
     }
@@ -1033,9 +1265,15 @@ ${fileReaderCode}
       el.tabBtnBulletin.setAttribute('aria-selected', String(isB));
       el.tabBtnCalendar.classList.toggle('active', !isB);
       el.tabBtnCalendar.setAttribute('aria-selected', String(!isB));
-      if (!state.parsed) return;
+      if (!state.parsed) {
+        el.dockBulletin.classList.add('hidden');
+        el.dockCalendar.classList.add('hidden');
+        return;
+      }
       el.panelBulletin.classList.toggle('hidden', !isB);
       el.panelCalendar.classList.toggle('hidden', isB);
+      el.dockBulletin.classList.toggle('hidden', !isB);
+      el.dockCalendar.classList.toggle('hidden', isB);
       updateStepper();
     }
 
@@ -1048,6 +1286,9 @@ ${fileReaderCode}
       el.bulletinTitle.value = state.bulletin.title;
       el.bulletinPreview.innerHTML = state.bulletin.html;
       el.bulletinPlaintext.value = state.bulletin.plainText;
+      if (el.printMetaLine) {
+        el.printMetaLine.textContent = '承辦處室：' + state.bulletin.suggestedOffice + '　｜　分類：' + state.bulletin.suggestedTag;
+      }
     }
 
     function renderCalendarEvents() {
@@ -1221,6 +1462,7 @@ ${fileReaderCode}
           })]);
           state.stepDone.bulletin = true;
           updateStepper();
+          flashButton(el.btnCopyRich, '✓ 已複製含排版內容');
           showStatus('✓ 已複製含排版內容！可直接到南新國小公佈欄 CKEditor 按 Ctrl+V 貼上。', 'success');
           return;
         }
@@ -1228,6 +1470,7 @@ ${fileReaderCode}
       await copyFallbackText(fullPlain);
       state.stepDone.bulletin = true;
       updateStepper();
+      flashButton(el.btnCopyRich, '✓ 已複製內容');
       showStatus('✓ 已複製文字至剪貼簿！', 'success');
     }
 
@@ -1244,6 +1487,18 @@ ${fileReaderCode}
       ta.select();
       document.execCommand('copy');
       ta.remove();
+    }
+
+    function printBulletin() {
+      if (!state.parsed) {
+        showStatus('請先貼上公文或載入範例後，再列印公告內容。', 'warn');
+        return;
+      }
+      switchTab('bulletin');
+      if (state.viewMode !== 'preview') {
+        el.btnViewPreview.click();
+      }
+      window.print();
     }
 
     function setupBookmarklet() {
@@ -1273,6 +1528,14 @@ ${fileReaderCode}
     }
 
     // 綁定事件
+    el.btnOpenHelp.addEventListener('click', () => el.helpModal?.showModal?.());
+    el.btnCloseHelp.addEventListener('click', () => el.helpModal?.close?.());
+    el.helpModal.addEventListener('click', (e) => {
+      if (e.target === el.helpModal) el.helpModal.close();
+    });
+    el.btnPrintHeader.addEventListener('click', printBulletin);
+    el.btnPrintDock.addEventListener('click', printBulletin);
+
     el.btnPasteClipboard.addEventListener('click', async () => {
       try {
         if (!navigator.clipboard?.readText) throw new Error('no-api');
@@ -1345,6 +1608,7 @@ ${fileReaderCode}
       const t = el.bulletinTitle.value.trim();
       if (!t) return;
       await copyFallbackText(t);
+      flashButton(el.btnCopyTitle, '✓ 已複製');
       showStatus('✓ 已複製公佈欄標題！', 'success');
     });
 
@@ -1370,6 +1634,7 @@ ${fileReaderCode}
       await copyFallbackText(title ? title + '\\n\\n' + plainText : plainText);
       state.stepDone.bulletin = true;
       updateStepper();
+      flashButton(el.btnCopyPlain, '✓ 已複製純文字');
       showStatus('✓ 已複製純文字公告（含標題），可直接貼到 LINE 或群組！', 'success');
     });
 
@@ -1417,6 +1682,7 @@ ${fileReaderCode}
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       state.stepDone.calendar = true;
       updateStepper();
+      flashButton(el.btnDownloadIcs, '✓ 已下載 .ics');
       showStatus('✓ 已下載 ' + selected.length + ' 筆事件至 .ics 檔（Apple / Outlook / Google 通用）！', 'success');
     });
 

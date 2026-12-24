@@ -504,3 +504,67 @@ test('免安裝跨平台版：純本機解析 .docx XML 與另存 .html 網頁�
   assert.doesNotMatch(htmlRes.text, /alert|color:red/);
 });
 
+test('nsps-dev-conventions 合規檢查：全專案版本一致、零外部 CDN、署名與離線單檔結構完整', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const root = path.resolve(import.meta.dirname, '..');
+
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'extension/manifest.json'), 'utf8'));
+  const webHtml = fs.readFileSync(path.join(root, 'web/南新公佈欄小幫手_免安裝版.html'), 'utf8');
+  const rootIndex = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const manualMd = fs.readFileSync(path.join(root, 'docs/操作安裝說明書.md'), 'utf8');
+  const manualHtml = fs.readFileSync(path.join(root, 'docs/操作安裝說明書.html'), 'utf8');
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  const sidepanelHtml = fs.readFileSync(path.join(root, 'extension/sidepanel.html'), 'utf8');
+
+  const verTag = `v${pkg.version}`;
+  assert.equal(manifest.version, pkg.version, 'manifest.json 應與 package.json 版本一致');
+  assert.equal(webHtml, rootIndex, 'web 免安裝單檔應與根目錄 index.html 完全同步');
+  assert.ok(webHtml.includes(verTag), '免安裝版應顯示統一版本號');
+  assert.ok(sidepanelHtml.includes(verTag), '擴充功能側邊欄應顯示統一版本號');
+  assert.ok(manualMd.includes(verTag), 'Markdown 說明書應顯示統一版本號');
+  assert.ok(manualHtml.includes(verTag), '離線 HTML 說明書應顯示統一版本號');
+  assert.ok(readme.includes(verTag), 'README.md 應顯示統一版本號');
+
+  // 署名與內建使用說明入口檢查
+  for (const [label, content] of [
+    ['web HTML', webHtml],
+    ['sidepanel HTML', sidepanelHtml],
+    ['manual MD', manualMd],
+    ['manual HTML', manualHtml],
+    ['README', readme]
+  ]) {
+    assert.ok(content.includes('嘉義縣南新國小 江文政'), `${label} 應包含開發者署名`);
+  }
+  assert.ok(webHtml.includes('📖 使用說明') && webHtml.includes('id="help-modal"'), '免安裝版應具內建離線使用說明');
+  assert.ok(sidepanelHtml.includes('📖 說明') && sidepanelHtml.includes('id="help-modal"'), '擴充功能版應具內建離線使用說明');
+
+  // 流體字級 clamp()、固定底部操作列與標楷體列印樣式
+  assert.ok(webHtml.includes('clamp('), '免安裝版應支援 clamp() 流體字級');
+  assert.ok(webHtml.includes('@media print') && webHtml.includes('標楷體'), '免安裝版應支援標楷體列印樣式');
+  assert.ok(webHtml.includes('id="dock-bulletin"') && webHtml.includes('id="dock-calendar"'), '免安裝版應具固定底部操作列');
+
+  // 嚴格零外部 CDN 檢查（涵蓋擴充功能、免安裝版與離線說明書）
+  const forbiddenCdn = /(?:cdn\.tailwindcss|cdn\.jsdelivr|unpkg\.com|cdnjs\.cloudflare|fonts\.googleapis|fonts\.gstatic|esm\.sh|gstatic\.com\/antigravity)/i;
+  const deliverableFiles = [
+    'web/南新公佈欄小幫手_免安裝版.html',
+    'index.html',
+    'docs/操作安裝說明書.html',
+    'extension/sidepanel.html',
+    'extension/sidepanel.css',
+    'extension/sidepanel.js',
+    'extension/background.js'
+  ];
+  for (const rel of deliverableFiles) {
+    const body = fs.readFileSync(path.join(root, rel), 'utf8');
+    assert.doesNotMatch(body, forbiddenCdn, `${rel} 不得引用任何外部 CDN`);
+  }
+
+  // 確認免安裝單檔內嵌 <script> 語法有效
+  const scriptMatch = webHtml.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(scriptMatch, '免安裝版應包含內嵌腳本');
+  assert.doesNotThrow(() => new Function(scriptMatch[1]), '免安裝版內嵌腳本不得有語法錯誤');
+});
+
+
