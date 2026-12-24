@@ -16,8 +16,22 @@ export function extractFrameContent() {
   const isTopFrame = window === window.top;
   const isFrameVisible = window.innerWidth > 0 && window.innerHeight > 0;
 
+  // 支援遍歷 Shadow DOM，避免新式元件框架把附件包在 shadowRoot 內
+  const queryAllDeep = (selector, root = document) => {
+    const out = [];
+    const visit = (node) => {
+      if (!node || !node.querySelectorAll) return;
+      node.querySelectorAll(selector).forEach((el) => out.push(el));
+      node.querySelectorAll('*').forEach((el) => {
+        if (el.shadowRoot) visit(el.shadowRoot);
+      });
+    };
+    visit(root);
+    return out;
+  };
+
   // 清除前一次掃描殘留的附件標記，避免在 SPA 同頁切換公文時點到舊元件
-  document.querySelectorAll('[data-nsps-att-id]').forEach((node) => {
+  queryAllDeep('[data-nsps-att-id]').forEach((node) => {
     node.removeAttribute('data-nsps-att-id');
   });
 
@@ -28,7 +42,7 @@ export function extractFrameContent() {
       return false;
     }
     const rect = el.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0;
+    return rect.width > 0 || rect.height > 0 || el.getClientRects().length > 0;
   };
 
   const isInsideSiteChrome = (el) => {
@@ -94,7 +108,7 @@ export function extractFrameContent() {
     links.push({ text, href });
   });
 
-  // 偵測可下載附件（僅限目前可見元素；涵蓋檔案網址、動態下載連結、onclick 與 SPA 事件元素）
+  // 偵測可下載附件（涵蓋檔案網址、動態下載連結、onclick、無 href/onclick 的前端事件按鈕、表格同列下載圖示）
   const fileExtRe =
     /\.(?:pdf|docx?|xlsx?|pptx?|odt|ods|odp|zip|rar|7z|jpe?g|png|gif|tiff?|csv|txt|rtf|mp4|mp3|di)(?:$|[?#])/i;
   const filenameInTextRe =
@@ -102,18 +116,20 @@ export function extractFrameContent() {
   const downloadHintRe =
     /(?:\/download\b|download\.(?:aspx|php|jsp|do)|getfile|getatt|downfile|downloadfile|attach(?:ment)?|file_sn=|op=tufdl|att_id=|fileid=|act=download)/i;
   const onclickDownloadRe = /(?:download|downfile|getfile|getatt|attach|openfile|docfile|__dopostback)/i;
+  const nonAttachmentBtnRe =
+    /^(?:關閉|取消|返回|上一頁|下一頁|列印|登出|登入|查詢|搜尋|確定|確認|儲存|送出|新增|刪除|編輯|修改|簽核|陳核|決行|退文|轉寄|收文|發文|全部下載|打包下載|整批下載|下載全部)$/;
 
   const isInsideAttachmentContainer = (el) => {
     let node = el.parentElement;
     let depth = 0;
-    while (node && depth < 6) {
+    while (node && depth < 7) {
       const idClass = `${node.id || ''} ${typeof node.className === 'string' ? node.className : ''}`;
-      if (/attach|attlist|upfile|file-list|filelist|doc-file|download-list/i.test(idClass)) {
+      if (/attach|attlist|upfile|file-list|filelist|doc-file|download-list|append|enclosure/i.test(idClass)) {
         return true;
       }
-      if (node.tagName === 'TR' || node.tagName === 'LI' || node.tagName === 'SECTION' || node.tagName === 'DIV') {
-        const headingText = (node.innerText || '').slice(0, 80);
-        if (/(?:^|\n)\s*附\s*件\s*[：:]|附件清單|附件下載|下載檔案|相關檔案/.test(headingText)) {
+      if (node.tagName === 'TR' || node.tagName === 'LI' || node.tagName === 'SECTION' || node.tagName === 'DIV' || node.tagName === 'TABLE') {
+        const headingText = (node.innerText || '').slice(0, 120);
+        if (/(?:^|\n|\s)附\s*件\s*[：:\n]|附件清單|附件下載|附件檔案|下載檔案|相關檔案/.test(headingText)) {
           return true;
         }
       }
@@ -123,13 +139,22 @@ export function extractFrameContent() {
     return false;
   };
 
+  // 若按鈕本身只有「下載」或圖示，嘗試從同一列（tr / li / .row）抓出對應檔名
+  const findRowFilename = (el) => {
+    const row = el.closest('tr, li, .row, [class*="item"], [class*="file"], [class*="attach"]');
+    if (!row) return '';
+    const rowText = (row.innerText || '').replace(/\s+/g, ' ').trim();
+    if (rowText.length > 400) return '';
+    const m = rowText.match(filenameInTextRe);
+    return m ? m[1] : '';
+  };
+
   const attachments = [];
   const seenAttKeys = new Set();
   const taggedElements = new Set();
   let attCounter = 1;
 
   const registerAttachment = (el, { kind, href, rawLabel, downloadAttr, hasJsAction, inAttSec }) => {
-    // 避免同一顆按鈕或父子元素重複收錄
     for (const existing of taggedElements) {
       if (existing.contains(el) || el.contains(existing)) return;
     }
@@ -156,9 +181,9 @@ export function extractFrameContent() {
     });
   };
 
-  // 1. 掃描標準連結與按鈕（僅限可見元素，排除頁首／側邊欄共用導覽）
-  const clickableEls = document.querySelectorAll(
-    'a[href], a[onclick], button, input[type="button"], input[type="submit"], [onclick], [role="button"]'
+  // 1. 掃描所有互動按鈕與連結（含無 href / 無 inline onclick 的 Vue/React/Angular/jQuery 按鈕）
+  const clickableEls = queryAllDeep(
+    'a, button, input[type="button"], input[type="submit"], input[type="image"], [onclick], [role="button"], img[onclick]'
   );
 
   clickableEls.forEach((el) => {
@@ -175,51 +200,75 @@ export function extractFrameContent() {
     const onclickAttr = (el.getAttribute('onclick') || '').trim();
     const downloadAttr = (el.getAttribute('download') || '').trim();
     const text = (el.innerText || el.textContent || el.value || '').replace(/\s+/g, ' ').trim();
-    const titleAttr = (el.getAttribute('title') || el.getAttribute('aria-label') || '').trim();
+    const titleAttr = (el.getAttribute('title') || el.getAttribute('aria-label') || el.getAttribute('alt') || '').trim();
+    const classStr = typeof el.className === 'string' ? el.className : '';
+    const innerHtmlHint = `${classStr} ${el.innerHTML?.slice(0, 160) || ''}`;
 
     const hasHttpHref = /^https?:\/\//i.test(resolvedHref);
-    const hasJsAction = Boolean(onclickAttr) || /^javascript:/i.test(rawHrefAttr);
+    const hasJsAction = Boolean(onclickAttr) || /^javascript:/i.test(rawHrefAttr) || rawHrefAttr === '#';
+    const isNativeButton =
+      el.tagName === 'BUTTON' ||
+      el.tagName === 'A' ||
+      el.tagName === 'INPUT' ||
+      el.getAttribute('role') === 'button';
 
-    if (!hasHttpHref && !hasJsAction && !downloadAttr) return;
+    if (!hasHttpHref && !hasJsAction && !downloadAttr && !isNativeButton) return;
+
+    const rowFilename = findRowFilename(el);
+    const isDownloadIconOrText =
+      /^下載$|下載附件|下載檔案|download/i.test(`${text} ${titleAttr}`) ||
+      /(?:fa-download|icon-download|bi-download|mdi-download|btn-download|download\.png|download\.gif|download\.svg)/i.test(
+        innerHtmlHint
+      );
 
     let matched = false;
-    if (downloadAttr) matched = true;
-    else if (hasHttpHref && fileExtRe.test(resolvedHref)) matched = true;
-    else if (filenameInTextRe.test(text) || filenameInTextRe.test(titleAttr)) matched = true;
-    else if (hasHttpHref && downloadHintRe.test(resolvedHref)) matched = true;
-    else if (
+    let labelToUse = text || titleAttr || '';
+
+    if (downloadAttr) {
+      matched = true;
+    } else if (hasHttpHref && fileExtRe.test(resolvedHref)) {
+      matched = true;
+    } else if (filenameInTextRe.test(text) || filenameInTextRe.test(titleAttr)) {
+      matched = true;
+    } else if (hasHttpHref && downloadHintRe.test(resolvedHref)) {
+      matched = true;
+    } else if (isDownloadIconOrText && rowFilename) {
+      // 表格同列有檔名（如 <td>實施計畫.pdf</td><td><button>下載</button></td>）
+      matched = true;
+      labelToUse = rowFilename;
+    } else if (
       hasJsAction &&
       onclickDownloadRe.test(`${onclickAttr} ${rawHrefAttr}`) &&
-      (inAttSec || /下載|附件|檔案|簡章|計畫|報名表|名冊/.test(`${text} ${titleAttr}`))
+      (inAttSec || rowFilename || /下載|附件|檔案|簡章|計畫|報名表|名冊/.test(`${text} ${titleAttr}`))
     ) {
       matched = true;
+      if (!filenameInTextRe.test(labelToUse) && rowFilename) labelToUse = rowFilename;
     } else if (
       inAttSec &&
-      (hasHttpHref || hasJsAction) &&
-      text.length >= 2 &&
-      text.length <= 120 &&
-      !/^(?:關閉|取消|返回|上一頁|下一頁|列印|登出|全部下載)$/.test(text)
+      isNativeButton &&
+      ((labelToUse.length >= 2 && labelToUse.length <= 120 && !nonAttachmentBtnRe.test(labelToUse)) || rowFilename)
     ) {
       matched = true;
+      if (!filenameInTextRe.test(labelToUse) && rowFilename) labelToUse = rowFilename;
     }
 
     if (!matched) return;
+    if (!labelToUse && rowFilename) labelToUse = rowFilename;
 
-    // 關鍵修正：若元素帶有 onclick / javascript: 動作，強制以原按鈕點擊觸發（避免共用 href 被誤合併或下載錯檔）
-    const kind = hasJsAction || !hasHttpHref ? 'click' : 'url';
+    const kind = hasHttpHref && !hasJsAction ? 'url' : 'click';
 
     registerAttachment(el, {
       kind,
       href: hasHttpHref ? resolvedHref : '',
-      rawLabel: text || titleAttr || '',
+      rawLabel: labelToUse || '公文附件',
       downloadAttr,
-      hasJsAction,
-      inAttSec
+      hasJsAction: kind === 'click',
+      inAttSec: inAttSec || Boolean(rowFilename)
     });
   });
 
-  // 2. 掃描現代 SPA（Vue/React/Angular/jQuery）無 href/onclick 屬性但可點擊的檔名元素
-  const spaEls = document.querySelectorAll('span, div, td, li');
+  // 2. 掃描現代 SPA（Vue/React/Angular/jQuery）任何包含明確檔名的可點擊文字節點
+  const spaEls = queryAllDeep('span, div, td, li, p, label');
   spaEls.forEach((el) => {
     if (el.children.length > 2) return;
     if (!isElementVisible(el)) return;
@@ -230,10 +279,12 @@ export function extractFrameContent() {
 
     const style = window.getComputedStyle(el);
     const inAttSec = isInsideAttachmentContainer(el);
-    const looksClickable = style.cursor === 'pointer' || Boolean(el.closest('a, button, [role="button"]'));
-    if (!looksClickable) return;
+    const ancestorClickable = el.closest('a, button, [role="button"], [onclick]');
+    const looksClickable =
+      style.cursor === 'pointer' || Boolean(ancestorClickable) || el.hasAttribute('tabindex');
+    if (!looksClickable && !inAttSec) return;
 
-    const clickTarget = el.closest('a, button, [role="button"]') || el;
+    const clickTarget = ancestorClickable || el;
     registerAttachment(clickTarget, {
       kind: 'click',
       href: '',
@@ -264,11 +315,80 @@ export function extractFrameContent() {
 }
 
 /**
+ * 產生去敏後的附件區 DOM 結構快照（僅保留 HTML 標籤、class、屬性名稱與簡短標籤文字，絕不含公文內文個資），
+ * 供承辦人一鍵複製回報以精準微調特殊公文系統的附件偵測規則。
+ */
+export function inspectAttachmentStructureInFrame() {
+  const isVisible = window.innerWidth > 0 && window.innerHeight > 0;
+  const snippets = [];
+  const seen = new Set();
+
+  const serializeShallow = (el) => {
+    const tag = el.tagName.toLowerCase();
+    const attrs = [];
+    for (const name of ['id', 'class', 'type', 'role', 'download', 'title', 'aria-label']) {
+      const v = el.getAttribute(name);
+      if (v) attrs.push(`${name}="${v.slice(0, 60)}"`);
+    }
+    const href = el.getAttribute('href');
+    if (href) {
+      // 隱藏網址參數值以保護機敏資訊
+      const maskedHref = href.replace(/=[^&]+/g, '=***').slice(0, 80);
+      attrs.push(`href="${maskedHref}"`);
+    }
+    const onclick = el.getAttribute('onclick');
+    if (onclick) {
+      const maskedOnclick = onclick.replace(/'[^']*'/g, "'***'").replace(/"[^"]*"/g, '"***"').slice(0, 80);
+      attrs.push(`onclick="${maskedOnclick}"`);
+    }
+    const text = (el.innerText || el.value || '').replace(/\s+/g, ' ').trim().slice(0, 45);
+    return `<${tag}${attrs.length ? ' ' + attrs.join(' ') : ''}>${text}</${tag}>`;
+  };
+
+  const all = document.querySelectorAll('*');
+  for (const el of all) {
+    if (snippets.length >= 20) break;
+    if (el.children.length > 6) continue;
+    const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
+    const idCls = `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''}`;
+    if (
+      /附\s*件|\.(?:pdf|docx?|xlsx?|odt|zip)/i.test(text) ||
+      /attach|attlist|upfile|download/i.test(idCls)
+    ) {
+      const line = serializeShallow(el);
+      if (!seen.has(line)) {
+        seen.add(line);
+        snippets.push(line);
+      }
+    }
+  }
+
+  return {
+    isVisible,
+    host: window.location.host || '',
+    path: window.location.pathname || '',
+    snippets
+  };
+}
+
+/**
  * 在原公文／網頁框架中模擬點擊附件元素，觸發原生已認證下載（適用 onclick / SPA / POST 下載按鈕）
  * @param {string} attId
  */
 export function clickAttachmentInFrame(attId) {
-  const target = document.querySelector(`[data-nsps-att-id="${attId}"]`);
+  const findDeep = (root = document) => {
+    const direct = root.querySelector(`[data-nsps-att-id="${attId}"]`);
+    if (direct) return direct;
+    for (const el of root.querySelectorAll('*')) {
+      if (el.shadowRoot) {
+        const found = findDeep(el.shadowRoot);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+
+  const target = findDeep();
   if (!target) {
     return { ok: false, message: '找不到該附件按鈕（公文頁面可能已切換或重新整理）。' };
   }
@@ -362,10 +482,8 @@ function collectRelevantAttachments(visibleFrames, bestFrame, tabId) {
       .filter((att) => att.inAttachmentSection || !isSystemChromeOrHelpAttachment(att.name, att.href));
   };
 
-  // 1. 優先收集主公文框架的附件
   const bestAtts = bestFrame ? mapFrameAttachments(bestFrame) : [];
 
-  // 2. 補充收集其他「可見且含明確附件區塊（或 URL 含 attach）」的子框架（避免抓到左側導覽選單框架）
   const extraAtts = [];
   for (const frame of visibleFrames) {
     if (frame === bestFrame) continue;
@@ -395,13 +513,11 @@ export function selectBestFrameResult(frameResults = [], tabId = null) {
   const allValid = frameResults.filter(Boolean);
   if (allValid.length === 0) return null;
 
-  // 過濾掉寬高為 0 的隱藏 iframe（若測試資料未帶 isFrameVisible 則視為可見）
   const visibleFrames = allValid.filter((f) => f.isFrameVisible !== false);
   const valid = visibleFrames.length > 0 ? visibleFrames : allValid;
 
   const topFrame = valid.find((f) => f.isTopFrame) || valid[0];
 
-  // 1. 若任一可見 frame 有使用者選取文字，優先採用
   const withSelection = valid.find((f) => f.selection && f.selection.length >= 4);
   if (withSelection) {
     return {
@@ -416,7 +532,6 @@ export function selectBestFrameResult(frameResults = [], tabId = null) {
     };
   }
 
-  // 2. 若有含公文標記的可見 frame（常見於公文系統右側或彈出頁 iframe）
   const officialFrames = valid
     .filter((f) => f.hasOfficialMarkers)
     .sort((a, b) => (b.text?.length || 0) - (a.text?.length || 0));
@@ -434,7 +549,6 @@ export function selectBestFrameResult(frameResults = [], tabId = null) {
     };
   }
 
-  // 3. 否則選字數最多的可見 frame
   const sorted = [...valid].sort((a, b) => (b.text?.length || 0) - (a.text?.length || 0));
   const best = sorted[0];
   return {

@@ -11,7 +11,8 @@ import {
   extractFrameContent,
   selectBestFrameResult,
   clickAttachmentInFrame,
-  fetchAttachmentInFrame
+  fetchAttachmentInFrame,
+  inspectAttachmentStructureInFrame
 } from './content/extractor.js';
 import { fillTadnewsForm } from './content/tadnews-autofill.js';
 
@@ -48,6 +49,7 @@ const SAMPLE_OFFICIAL_DOC = `嘉義縣政府 函
 const state = {
   rawText: '',
   pageMeta: { url: '', title: '', links: [] },
+  lastExtractedTabId: null,
   forceMode: 'auto',
   parsed: null,
   events: [],
@@ -101,10 +103,13 @@ const el = {
 
   attachmentsCard: document.getElementById('attachments-card'),
   attachmentsCount: document.getElementById('attachments-count'),
+  attachmentsEmpty: document.getElementById('attachments-empty'),
   attachmentsList: document.getElementById('attachments-list'),
+  attachmentsFooter: document.getElementById('attachments-footer'),
   optAutoAttach: document.getElementById('opt-auto-attach'),
   btnDownloadAttachments: document.getElementById('btn-download-attachments'),
   btnOpenDownloads: document.getElementById('btn-open-downloads'),
+  btnDebugAttachments: document.getElementById('btn-debug-attachments'),
 
   btnAutofillNsps: document.getElementById('btn-autofill-nsps'),
   btnCopyRich: document.getElementById('btn-copy-rich'),
@@ -546,6 +551,7 @@ async function extractFromActiveTab(targetTabId = null) {
       return;
     }
 
+    state.lastExtractedTabId = tab.id;
     state.attachments = best.attachments || [];
     renderAttachments();
 
@@ -569,18 +575,55 @@ async function extractFromActiveTab(targetTabId = null) {
   }
 }
 
+async function copyAttachmentDebugSnapshot() {
+  try {
+    const tab = await resolveTargetExtractTab(state.lastExtractedTabId);
+    if (!tab?.id || !isExtractableUrl(tab.url || '')) {
+      showStatus('找不到目標公文分頁，請先開啟公文頁面再按一次。', 'warn');
+      return;
+    }
+
+    const res = await chrome.scripting.executeScript({
+      target: { tabId: tab.id, allFrames: true },
+      func: inspectAttachmentStructureInFrame
+    });
+
+    const reportLines = [];
+    for (const item of res || []) {
+      const r = item?.result;
+      if (!r || !r.snippets?.length) continue;
+      reportLines.push(`[frameId=${item.frameId} visible=${r.isVisible} path=${r.path}]`);
+      r.snippets.forEach((s) => reportLines.push(`  ${s}`));
+    }
+
+    if (reportLines.length === 0) {
+      showStatus('此頁面目前未找到含「附件」或常見副檔名的 HTML 元素（請確認是否需先點開「附件」頁籤）。', 'warn');
+      return;
+    }
+
+    await navigator.clipboard.writeText(reportLines.join('\n'));
+    showStatus('已複製去敏後的附件區 HTML 結構至剪貼簿！直接貼回對話即可精準對接貴校公文系統。', 'success');
+  } catch (err) {
+    showStatus(`無法讀取結構：${err?.message || '請確認公文分頁仍開啟中。'}`, 'error');
+  }
+}
+
 function renderAttachments() {
   if (!el.attachmentsCard) return;
   const list = state.attachments || [];
   el.attachmentsCount.textContent = String(list.length);
 
   if (list.length === 0) {
-    el.attachmentsCard.classList.add('hidden');
+    el.attachmentsEmpty?.classList.remove('hidden');
+    el.attachmentsList?.classList.add('hidden');
+    el.attachmentsFooter?.classList.add('hidden');
     el.attachmentsList.innerHTML = '';
     return;
   }
 
-  el.attachmentsCard.classList.remove('hidden');
+  el.attachmentsEmpty?.classList.add('hidden');
+  el.attachmentsList?.classList.remove('hidden');
+  el.attachmentsFooter?.classList.remove('hidden');
   el.attachmentsList.innerHTML = list
     .map(
       (att, idx) => `
@@ -1018,6 +1061,7 @@ function initListeners() {
   });
 
   el.btnDownloadAttachments.addEventListener('click', downloadSelectedAttachments);
+  el.btnDebugAttachments?.addEventListener('click', copyAttachmentDebugSnapshot);
   el.btnOpenDownloads.addEventListener('click', () => {
     if (chrome.downloads?.showDefaultFolder) {
       chrome.downloads.showDefaultFolder();

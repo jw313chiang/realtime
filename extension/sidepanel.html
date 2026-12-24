@@ -181,7 +181,7 @@
         </div>
 
         <!-- 偵測到的可下載附件 -->
-        <div id="attachments-card" class="card hidden">
+        <div id="attachments-card" class="card">
           <div class="card-row-between">
             <span class="field-label" style="margin-bottom:0;">
               📎 偵測到的可下載附件（<span id="attachments-count">0</span>）
@@ -190,8 +190,14 @@
               📂 下載資料夾
             </button>
           </div>
-          <ul id="attachments-list" class="attachments-list"></ul>
-          <div class="attachments-footer">
+          <div id="attachments-empty" class="attachments-empty">
+            <span>此頁尚未偵測到可下載附件。若公文有附件但未顯示，請先點開公文系統的「附件」區塊後重擷，或點下方複製結構以協助調整規則：</span>
+            <button id="btn-debug-attachments" class="btn btn-ghost btn-sm" type="button">
+              🔍 複製本頁附件區結構（已去敏）
+            </button>
+          </div>
+          <ul id="attachments-list" class="attachments-list hidden"></ul>
+          <div id="attachments-footer" class="attachments-footer hidden">
             <label class="checkbox-item">
               <input id="opt-auto-attach" type="checkbox" checked />
               <span>一鍵填入時同時嘗試帶入南新「上傳欄」（僅限直接網址附件）</span>
