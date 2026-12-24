@@ -186,15 +186,17 @@
             <span class="field-label" style="margin-bottom:0;">
               📎 偵測到的可下載附件（<span id="attachments-count">0</span>）
             </span>
-            <button id="btn-open-downloads" class="btn btn-ghost btn-sm" type="button" title="開啟瀏覽器下載資料夾">
-              📂 下載資料夾
-            </button>
+            <div style="display:flex;gap:4px;">
+              <button id="btn-debug-attachments" class="btn btn-ghost btn-sm" type="button" title="若無法下載，點此複製去敏 HTML 結構以協助精準調整">
+                🔍 結構
+              </button>
+              <button id="btn-open-downloads" class="btn btn-ghost btn-sm" type="button" title="開啟瀏覽器下載資料夾">
+                📂 資料夾
+              </button>
+            </div>
           </div>
           <div id="attachments-empty" class="attachments-empty">
-            <span>此頁尚未偵測到可下載附件。若公文有附件但未顯示，請先點開公文系統的「附件」區塊後重擷，或點下方複製結構以協助調整規則：</span>
-            <button id="btn-debug-attachments" class="btn btn-ghost btn-sm" type="button">
-              🔍 複製本頁附件區結構（已去敏）
-            </button>
+            <span>此頁尚未偵測到可下載附件。若公文有附件但未顯示，請先點開公文系統的「附件」區塊後重擷，或按右上角「🔍 結構」複製貼上以便調整。</span>
           </div>
           <ul id="attachments-list" class="attachments-list hidden"></ul>
           <div id="attachments-footer" class="attachments-footer hidden">

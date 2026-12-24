@@ -663,14 +663,38 @@ function delay(ms) {
 }
 
 async function triggerNativeClickDownload(att) {
-  if (!att?.tabId || !att?.attId) return false;
+  if (!att?.tabId || !att?.attId) return { ok: false, message: '缺少原公文分頁資訊' };
   try {
     const res = await chrome.scripting.executeScript({
       target: { tabId: att.tabId, frameIds: [att.frameId ?? 0] },
+      world: 'MAIN',
       func: clickAttachmentInFrame,
       args: [att.attId]
     });
-    return Boolean(res?.[0]?.result?.ok);
+    return res?.[0]?.result || { ok: false, message: '無法執行按鈕點擊' };
+  } catch (err) {
+    return { ok: false, message: err?.message || '原公文分頁可能已關閉' };
+  }
+}
+
+async function tryChromeDownload(url, filename) {
+  try {
+    const downloadId = await chrome.downloads.download({
+      url,
+      ...(filename ? { filename } : {}),
+      conflictAction: 'uniquify',
+      saveAs: false
+    });
+    if (!downloadId) return false;
+
+    // 等待 650ms 檢查是否被公文伺服器中斷（例如缺 Referer 回 403/500）
+    await delay(650);
+    const items = await chrome.downloads.search({ id: downloadId }).catch(() => []);
+    const item = items?.[0];
+    if (item && item.state === 'interrupted') {
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }
@@ -680,26 +704,25 @@ async function downloadSingleAttachment(att) {
   if (!att) return false;
   const folderName = el.bulletinTitle.value.trim() || state.bulletin.title || '公文附件';
 
-  // 若為直接網址附件，優先使用 chrome.downloads 歸類至專屬子資料夾（自動帶入已登入 Cookie）
+  // 1. 直接網址型附件：優先以專屬資料夾下載，若檔名問題則不指定子路徑重試，若遭伺服器中斷則自動改點原按鈕
   if (att.kind === 'url' && att.href) {
-    try {
-      await chrome.downloads.download({
-        url: att.href,
-        filename: buildDownloadPath(folderName, att.name),
-        conflictAction: 'uniquify',
-        saveAs: false
-      });
-      return true;
-    } catch {
-      // 若瀏覽器 downloads API 失敗（例如需 Referer 或特殊 JS），自動退回點擊原按鈕
-    }
+    const okWithFolder = await tryChromeDownload(att.href, buildDownloadPath(folderName, att.name));
+    if (okWithFolder) return true;
+
+    const okDefault = await tryChromeDownload(att.href, '');
+    if (okDefault) return true;
   }
 
-  const clicked = await triggerNativeClickDownload(att);
-  if (!clicked) {
-    showStatus(`無法下載「${att.name}」，請確認原公文分頁尚未關閉後重試。`, 'warn');
+  // 2. 按鈕型附件（或網址下載被公文伺服器擋住）：在頁面 MAIN 主環境觸發原生點擊
+  const clickRes = await triggerNativeClickDownload(att);
+  if (!clickRes?.ok) {
+    showStatus(
+      `無法下載「${att.name}」：${clickRes?.message || '請確認原公文視窗尚未關閉，或點右上角「🔍 結構」複製回報'}`,
+      'warn'
+    );
+    return false;
   }
-  return clicked;
+  return true;
 }
 
 async function downloadSelectedAttachments() {

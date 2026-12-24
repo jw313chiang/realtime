@@ -267,7 +267,7 @@ export function extractFrameContent() {
     });
   });
 
-  // 2. 掃描現代 SPA（Vue/React/Angular/jQuery）任何包含明確檔名的可點擊文字節點
+  // 2. 掃描現代 SPA（Vue/React/Angular/jQuery）任何包含明確檔名的元素
   const spaEls = queryAllDeep('span, div, td, li, p, label');
   spaEls.forEach((el) => {
     if (el.children.length > 2) return;
@@ -279,18 +279,58 @@ export function extractFrameContent() {
 
     const style = window.getComputedStyle(el);
     const inAttSec = isInsideAttachmentContainer(el);
-    const ancestorClickable = el.closest('a, button, [role="button"], [onclick]');
+    const ancestorClickable = el.closest('a, button, [role="button"], [onclick], [ondblclick]');
     const looksClickable =
       style.cursor === 'pointer' || Boolean(ancestorClickable) || el.hasAttribute('tabindex');
-    if (!looksClickable && !inAttSec) return;
 
-    const clickTarget = ancestorClickable || el;
+    let clickTarget = ancestorClickable || (looksClickable ? el : null);
+
+    // 若檔名本身是純文字儲存格（如 <td>實施計畫.pdf</td>），改找同一列的可點擊下載按鈕或連結
+    if (!clickTarget && inAttSec) {
+      const row = el.closest('tr, li, .row, [class*="item"], [class*="file"], [class*="attach"]');
+      if (row) {
+        const rowClickable = Array.from(
+          row.querySelectorAll(
+            'a, button, input[type="button"], input[type="submit"], input[type="image"], [onclick], [ondblclick], [role="button"], img'
+          )
+        ).find((cand) => {
+          if (!isElementVisible(cand)) return false;
+          if (cand.tagName === 'IMG') {
+            return (
+              Boolean(cand.getAttribute('onclick')) ||
+              window.getComputedStyle(cand).cursor === 'pointer' ||
+              /download|down|file|pdf|doc/i.test(`${cand.src || ''} ${cand.alt || ''} ${cand.title || ''}`)
+            );
+          }
+          const ct = (cand.innerText || cand.value || '').trim();
+          return !nonAttachmentBtnRe.test(ct);
+        });
+        if (rowClickable) {
+          clickTarget = rowClickable;
+        }
+      }
+    }
+
+    if (!clickTarget) return;
+
+    const rawHref = (clickTarget.getAttribute?.('href') || '').trim();
+    const resolvedHref =
+      clickTarget.tagName === 'A' && rawHref && !/^javascript:/i.test(rawHref) && rawHref !== '#'
+        ? clickTarget.href || ''
+        : '';
+    const hasHttpHref = /^https?:\/\//i.test(resolvedHref);
+    const hasJsAction =
+      Boolean(clickTarget.getAttribute?.('onclick')) ||
+      Boolean(clickTarget.getAttribute?.('ondblclick')) ||
+      /^javascript:/i.test(rawHref) ||
+      rawHref === '#';
+
     registerAttachment(clickTarget, {
-      kind: 'click',
-      href: '',
+      kind: hasHttpHref && !hasJsAction ? 'url' : 'click',
+      href: hasHttpHref ? resolvedHref : '',
       rawLabel: text,
-      downloadAttr: '',
-      hasJsAction: true,
+      downloadAttr: (clickTarget.getAttribute?.('download') || '').trim(),
+      hasJsAction: !hasHttpHref || hasJsAction,
       inAttSec
     });
   });
@@ -326,13 +366,12 @@ export function inspectAttachmentStructureInFrame() {
   const serializeShallow = (el) => {
     const tag = el.tagName.toLowerCase();
     const attrs = [];
-    for (const name of ['id', 'class', 'type', 'role', 'download', 'title', 'aria-label']) {
+    for (const name of ['data-nsps-att-id', 'id', 'class', 'type', 'role', 'download', 'title', 'aria-label']) {
       const v = el.getAttribute(name);
       if (v) attrs.push(`${name}="${v.slice(0, 60)}"`);
     }
     const href = el.getAttribute('href');
     if (href) {
-      // 隱藏網址參數值以保護機敏資訊
       const maskedHref = href.replace(/=[^&]+/g, '=***').slice(0, 80);
       attrs.push(`href="${maskedHref}"`);
     }
@@ -341,17 +380,23 @@ export function inspectAttachmentStructureInFrame() {
       const maskedOnclick = onclick.replace(/'[^']*'/g, "'***'").replace(/"[^"]*"/g, '"***"').slice(0, 80);
       attrs.push(`onclick="${maskedOnclick}"`);
     }
+    const ondblclick = el.getAttribute('ondblclick');
+    if (ondblclick) {
+      const maskedDbl = ondblclick.replace(/'[^']*'/g, "'***'").replace(/"[^"]*"/g, '"***"').slice(0, 80);
+      attrs.push(`ondblclick="${maskedDbl}"`);
+    }
     const text = (el.innerText || el.value || '').replace(/\s+/g, ' ').trim().slice(0, 45);
     return `<${tag}${attrs.length ? ' ' + attrs.join(' ') : ''}>${text}</${tag}>`;
   };
 
   const all = document.querySelectorAll('*');
   for (const el of all) {
-    if (snippets.length >= 20) break;
+    if (snippets.length >= 25) break;
     if (el.children.length > 6) continue;
     const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
     const idCls = `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''}`;
     if (
+      el.hasAttribute('data-nsps-att-id') ||
       /附\s*件|\.(?:pdf|docx?|xlsx?|odt|zip)/i.test(text) ||
       /attach|attlist|upfile|download/i.test(idCls)
     ) {
@@ -372,7 +417,8 @@ export function inspectAttachmentStructureInFrame() {
 }
 
 /**
- * 在原公文／網頁框架中模擬點擊附件元素，觸發原生已認證下載（適用 onclick / SPA / POST 下載按鈕）
+ * 在原公文／網頁主環境（MAIN world）觸發附件下載點擊
+ * 同時相容原生 click()、javascript: href、ASP.NET __doPostBack、Vue/React/jQuery 與 ondblclick。
  * @param {string} attId
  */
 export function clickAttachmentInFrame(attId) {
@@ -392,8 +438,33 @@ export function clickAttachmentInFrame(attId) {
   if (!target) {
     return { ok: false, message: '找不到該附件按鈕（公文頁面可能已切換或重新整理）。' };
   }
-  target.click();
-  return { ok: true };
+
+  try {
+    target.scrollIntoView?.({ block: 'nearest' });
+    const mouseOpts = { bubbles: true, cancelable: true, view: window, button: 0 };
+    target.dispatchEvent(new MouseEvent('mouseover', mouseOpts));
+    target.dispatchEvent(new MouseEvent('mousedown', mouseOpts));
+    target.dispatchEvent(new MouseEvent('mouseup', mouseOpts));
+
+    if (typeof target.click === 'function') {
+      target.click();
+    } else {
+      target.dispatchEvent(new MouseEvent('click', mouseOpts));
+    }
+
+    if (target.getAttribute?.('ondblclick')) {
+      target.dispatchEvent(new MouseEvent('dblclick', mouseOpts));
+    }
+
+    return {
+      ok: true,
+      tag: target.tagName.toLowerCase(),
+      hasHref: Boolean(target.getAttribute?.('href')),
+      hasOnclick: Boolean(target.getAttribute?.('onclick'))
+    };
+  } catch (err) {
+    return { ok: false, message: err?.message || '點擊觸發失敗' };
+  }
 }
 
 /**
