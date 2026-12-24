@@ -722,12 +722,34 @@ test('nsps-dev-conventions 合規檢查：全專案版本一致、零外部 CDN�
     'extension/sidepanel.css',
     'extension/sidepanel.js',
     'extension/background.js',
-    'extension/lib/pin-on-top.js'
+    'extension/lib/pin-on-top.js',
+    'extension/lib/exporter.js'
   ];
   for (const rel of deliverableFiles) {
     const body = fs.readFileSync(path.join(root, rel), 'utf8');
     assert.doesNotMatch(body, forbiddenCdn, `${rel} 不得引用任何外部 CDN`);
   }
+
+  assert.ok(
+    sidepanelHtml.includes('id="btn-download-txt"') && sidepanelHtml.includes('id="btn-download-doc"'),
+    '應提供一鍵下載 .txt 與 Word 檔按鈕'
+  );
+  assert.ok(sidepanelHtml.includes('<h1>校務快轉</h1>'), '標題應更新為簡短名稱「校務快轉」');
+
+  const { buildSafeExportFilename, buildPlainTextExport, buildWordDocExport } = await import(
+    '../extension/lib/exporter.js'
+  );
+  const fixedDate = new Date(2026, 11, 25);
+  assert.equal(
+    buildSafeExportFilename('研習/公告:測試*檔名', 'txt', fixedDate),
+    '20261225_研習_公告_測試_檔名.txt'
+  );
+  const txtOut = buildPlainTextExport({ title: '數位閱讀研習', plainText: '時間：115年12月30日' });
+  assert.ok(txtOut.startsWith('\uFEFF'), '純文字檔應含 UTF-8 BOM 防止 Windows 記事本亂碼');
+  assert.match(txtOut, /數位閱讀研習/);
+  const docOut = buildWordDocExport({ title: '數位閱讀研習', html: '<p>時間：115年12月30日</p>' });
+  assert.match(docOut, /urn:schemas-microsoft-com:office:word/);
+  assert.match(docOut, /標楷體/);
 
   const sidepanelCss = fs.readFileSync(path.join(root, 'extension/sidepanel.css'), 'utf8');
   const pipBodyBlock = sidepanelCss.match(/\.pip-window-body\s*\{[\s\S]*?\}/);

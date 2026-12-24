@@ -22,7 +22,7 @@
     <line x1="0" y1="98" x2="376" y2="98" stroke="#dce5f0"/>
     <rect x="14" y="12" width="24" height="24" rx="6" fill="#0f8a5f"/>
     <text x="26" y="29" text-anchor="middle" font-size="13" fill="#ffffff">📢</text>
-    <text x="46" y="23" font-family="Noto Sans TC, sans-serif" font-size="13.5" font-weight="700" fill="#162436">公佈欄與行事曆小幫手</text>
+    <text x="46" y="23" font-family="Noto Sans TC, sans-serif" font-size="13.5" font-weight="700" fill="#162436">校務快轉</text>
     <text x="46" y="37" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="600" fill="#0f8a5f">100% 本機解析・公文不外傳</text>
     <rect x="278" y="13" width="84" height="24" rx="6" fill="#edf3ff"/>
     <text x="320" y="29" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#1d5fd1">南新發文頁 ↗</text>

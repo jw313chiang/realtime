@@ -16,6 +16,11 @@ import {
 } from './content/extractor.js';
 import { fillTadnewsForm } from './content/tadnews-autofill.js';
 import { AlwaysOnTopManager, selectAutoTargetTab } from './lib/pin-on-top.js';
+import {
+  buildSafeExportFilename,
+  buildPlainTextExport,
+  buildWordDocExport
+} from './lib/exporter.js';
 
 const STORAGE_KEY_HISTORY = 'nspsExtractHistory';
 const STORAGE_KEY_PREFS = 'nspsFormatPrefs';
@@ -139,6 +144,8 @@ const el = {
   btnAutofillNsps: document.getElementById('btn-autofill-nsps'),
   btnCopyRich: document.getElementById('btn-copy-rich'),
   btnCopyPlain: document.getElementById('btn-copy-plain'),
+  btnDownloadTxt: document.getElementById('btn-download-txt'),
+  btnDownloadDoc: document.getElementById('btn-download-doc'),
 
   calSelectionSummary: document.getElementById('cal-selection-summary'),
   btnToggleAllCal: document.getElementById('btn-toggle-all-cal'),
@@ -197,7 +204,7 @@ const pinManager = new AlwaysOnTopManager({
   modalEl: el.helpModal,
   hostNoticeEl: el.pipHostNotice,
   cssHref: chrome.runtime?.getURL ? chrome.runtime.getURL('sidepanel.css') : 'sidepanel.css',
-  title: '📌 公佈欄與行事曆小幫手（置頂）',
+  title: '📌 校務快轉（置頂）',
   onStateChange: updatePinUi
 });
 
@@ -1050,7 +1057,43 @@ async function copyPlainToClipboard() {
   await pinManager.writeClipboardText(fullPlain);
   state.stepDone.bulletin = true;
   updateStepper();
-  showStatus('✓ 已複製純文字公告（含標題）！', 'success');
+  showStatus('✓ 已複製純文字（含標題），可直接貼到 LINE 或其他位置！', 'success');
+}
+
+function downloadBulletinAsText() {
+  const payload = getCurrentBulletinPayload();
+  if (!payload.title && !payload.plainText) {
+    showStatus('目前沒有可下載的內容，請先擷取或貼上文字。', 'warn');
+    return;
+  }
+  const content = buildPlainTextExport(payload);
+  const filename = buildSafeExportFilename(payload.title || state.bulletin.title, 'txt');
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  pinManager.triggerDownload(blob, filename);
+  state.stepDone.bulletin = true;
+  updateStepper();
+  showStatus(`✓ 已下載純文字檔：${filename}`, 'success', {
+    label: '📂 開啟資料夾',
+    onClick: () => chrome.downloads?.showDefaultFolder?.()
+  });
+}
+
+function downloadBulletinAsWord() {
+  const payload = getCurrentBulletinPayload();
+  if (!payload.title && !payload.plainText) {
+    showStatus('目前沒有可下載的內容，請先擷取或貼上文字。', 'warn');
+    return;
+  }
+  const content = buildWordDocExport(payload);
+  const filename = buildSafeExportFilename(payload.title || state.bulletin.title, 'doc');
+  const blob = new Blob([content], { type: 'application/msword;charset=utf-8' });
+  pinManager.triggerDownload(blob, filename);
+  state.stepDone.bulletin = true;
+  updateStepper();
+  showStatus(`✓ 已下載標楷體 Word 檔：${filename}`, 'success', {
+    label: '📂 開啟資料夾',
+    onClick: () => chrome.downloads?.showDefaultFolder?.()
+  });
 }
 
 async function resolveTargetAutofillTab() {
@@ -1387,6 +1430,8 @@ function initListeners() {
   el.btnAutofillNsps.addEventListener('click', autofillCurrentTab);
   el.btnCopyRich.addEventListener('click', copyRichToClipboard);
   el.btnCopyPlain.addEventListener('click', copyPlainToClipboard);
+  el.btnDownloadTxt?.addEventListener('click', downloadBulletinAsText);
+  el.btnDownloadDoc?.addEventListener('click', downloadBulletinAsWord);
 
   el.btnToggleAllCal?.addEventListener('click', () => {
     const allChecked = state.events.every((e) => e.selected);

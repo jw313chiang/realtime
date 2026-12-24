@@ -16,12 +16,12 @@ function registerContextMenus() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: MENU_ID_EXTRACT_SELECTION,
-      title: '擷取選取文字 → 公佈欄與行事曆小幫手',
+      title: '擷取選取文字 → 校務快轉',
       contexts: ['selection']
     });
     chrome.contextMenus.create({
       id: MENU_ID_EXTRACT_PAGE,
-      title: '擷取整頁內容 → 公佈欄與行事曆小幫手',
+      title: '擷取整頁內容 → 校務快轉',
       contexts: ['page', 'frame']
     });
     chrome.contextMenus.create({

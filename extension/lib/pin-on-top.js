@@ -99,7 +99,7 @@ export class AlwaysOnTopManager {
     this.modalEl = options.modalEl || null;
     this.hostNoticeEl = options.hostNoticeEl || null;
     this.cssHref = options.cssHref || '';
-    this.title = options.title || '公佈欄與行事曆小幫手（置頂）';
+    this.title = options.title || '校務快轉（置頂）';
     this.onStateChange = typeof options.onStateChange === 'function' ? options.onStateChange : () => {};
 
     /** @type {Window | null} */
