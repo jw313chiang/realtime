@@ -159,7 +159,10 @@ export function extractFrameContent() {
   const taggedElements = new Set();
   let attCounter = 1;
 
-  const registerAttachment = (el, { kind, href, rawLabel, downloadAttr, hasJsAction, inAttSec }) => {
+  const registerAttachment = (
+    el,
+    { kind, href, rawLabel, downloadAttr, hasJsAction, inAttSec, selected = true }
+  ) => {
     for (const existing of taggedElements) {
       if (existing.contains(el) || el.contains(existing)) return;
     }
@@ -182,9 +185,44 @@ export function extractFrameContent() {
       rawLabel,
       downloadAttr,
       hasOnclick: hasJsAction,
-      inAttachmentSection: inAttSec
+      inAttachmentSection: inAttSec,
+      selected
     });
   };
+
+  // 0. 專屬偵測：Future 文書處理系統右側「文稿總管」Telerik RadTreeView 附件節點（如 附件1、參考附件、本文pdf）
+  const docManageTrees = queryAllDeep(
+    '[id*="RadTreeView_Manage"], [id*="ucDoc_Manage"] .RadTreeView, .RadTreeView'
+  );
+  docManageTrees.forEach((tree) => {
+    tree.querySelectorAll('.rtIn').forEach((rtIn) => {
+      const textEl = rtIn.querySelector('.rtText') || rtIn;
+      const imgEl = rtIn.querySelector('img.rtImg');
+      const label = (textEl.innerText || textEl.textContent || '').replace(/\s+/g, ' ').trim();
+      const imgSrc = imgEl?.getAttribute('src') || '';
+      if (!label) return;
+
+      // 略過樹狀父層分類節點（公文文號、來文、簽核紀錄等）
+      if (/^(?:公文文號|來文[：:]|簽核紀錄|文稿總管|主辦公文|單位批核)/.test(label)) return;
+
+      const isAttByIcon = /AttFile|RefAtt|Attach/i.test(imgSrc);
+      const isAttByText = /^(?:參考)?附\s*件\s*\d*/.test(label) || filenameInTextRe.test(label);
+      const isDocPdf = /^本文\s*pdf$/i.test(label) || /Doc_Pdf|MainDoc/i.test(imgSrc);
+
+      if (!isAttByIcon && !isAttByText && !isDocPdf) return;
+
+      registerAttachment(textEl, {
+        kind: 'click',
+        href: '',
+        rawLabel: label,
+        downloadAttr: '',
+        hasJsAction: true,
+        inAttSec: true,
+        // 附件與參考附件預設勾選；「本文pdf」一併列出但預設不勾選，需要時可手動勾或單點下載
+        selected: !isDocPdf
+      });
+    });
+  });
 
   // 1. 掃描所有互動按鈕與連結（含無 href / 無 inline onclick 的 Vue/React/Angular/jQuery 按鈕）
   const clickableEls = queryAllDeep(
@@ -600,7 +638,7 @@ function collectRelevantAttachments(visibleFrames, bestFrame, tabId) {
           hasOnclick: Boolean(att.hasOnclick),
           inAttachmentSection: Boolean(att.inAttachmentSection),
           name,
-          selected: true
+          selected: att.selected !== false
         };
       })
       .filter((att) => att.inAttachmentSection || !isSystemChromeOrHelpAttachment(att.name, att.href));

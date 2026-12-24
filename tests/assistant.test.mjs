@@ -416,3 +416,63 @@ test('排除隱藏 SPA 舊公文 iframe、左側選單框架與公文系統操�
   assert.equal(result.attachments[0].frameId, 3);
 });
 
+test('Future 文書處理系統：合併本文檢視框架與主框架文稿總管 RadTreeView 附件節點', () => {
+  const result = selectBestFrameResult(
+    [
+      {
+        frameId: 0,
+        isTopFrame: true,
+        isFrameVisible: true,
+        title: 'Future 文書處理',
+        url: 'https://edoc.cyc.edu.tw/DocEditorHome',
+        text: '文稿總管 公文文號1150006247 附件1',
+        hasOfficialMarkers: false,
+        attachments: [
+          {
+            attId: 'nsps-att-1',
+            kind: 'click',
+            href: '',
+            rawLabel: '本文pdf',
+            inAttachmentSection: true,
+            selected: false
+          },
+          {
+            attId: 'nsps-att-2',
+            kind: 'click',
+            href: '',
+            rawLabel: '附件1',
+            inAttachmentSection: true,
+            selected: true
+          },
+          {
+            attId: 'nsps-att-3',
+            kind: 'url',
+            href: 'https://edoc.cyc.edu.tw/document/操作手冊.pdf',
+            rawLabel: '操作手冊',
+            inAttachmentSection: false
+          }
+        ]
+      },
+      {
+        frameId: 2904,
+        isTopFrame: false,
+        isFrameVisible: true,
+        title: '文書本文檔檢視',
+        url: 'https://edoc.cyc.edu.tw/FKEditor/Editor_LIB_Viewer_di.aspx',
+        text: '嘉義縣政府 函\n主旨：函轉研習計畫\n說明：一、詳如附件。',
+        hasOfficialMarkers: true,
+        attachments: []
+      }
+    ],
+    55
+  );
+
+  assert.match(result.text, /函轉研習計畫/);
+  assert.equal(result.attachments.length, 2);
+  assert.equal(result.attachments[0].name, '本文pdf');
+  assert.equal(result.attachments[0].selected, false);
+  assert.equal(result.attachments[1].name, '附件1');
+  assert.equal(result.attachments[1].selected, true);
+  assert.equal(result.attachments[1].frameId, 0);
+});
+
