@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400">
+  <defs>
+    <linearGradient id="bg4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0f9ff"/>
+      <stop offset="100%" stop-color="#f0fdf4"/>
+    </linearGradient>
+    <filter id="shadow4" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+  <rect width="960" height="400" rx="16" fill="url(#bg4)"/>
+  <text x="32" y="42" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="20" font-weight="700" fill="#162436">圖 4｜公文附件自動偵測、歸類下載與自動帶入上傳欄流程</text>
+  <text x="32" y="65" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="13" fill="#52657d">沿用瀏覽器已登入公文系統的驗證狀態，免重登即可批次下載或嘗試直接帶入南新發文頁。</text>
+
+  <!-- Stage 1: Detected Attachments Card -->
+  <g transform="translate(28, 92)" filter="url(#shadow4)">
+    <rect width="290" height="276" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+    <text x="16" y="28" font-family="Noto Sans TC, sans-serif" font-size="14" font-weight="700" fill="#162436">① 側邊欄自動列出所有附件</text>
+
+    <rect x="16" y="44" width="258" height="40" rx="7" fill="#f8fafc" stroke="#dce5f0"/>
+    <text x="26" y="69" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700" fill="#162436">☑ 實施計畫.pdf</text>
+    <rect x="162" y="54" width="38" height="20" rx="10" fill="#edf3ff"/>
+    <text x="181" y="68" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#1d5fd1">網址</text>
+    <rect x="206" y="52" width="58" height="24" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="235" y="68" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#1d5fd1">⬇ 下載</text>
+
+    <rect x="16" y="92" width="258" height="40" rx="7" fill="#f8fafc" stroke="#dce5f0"/>
+    <text x="26" y="117" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700" fill="#162436">☑ 報名表.docx</text>
+    <rect x="148" y="102" width="54" height="20" rx="10" fill="#fff4e0"/>
+    <text x="175" y="116" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#9a5b00">按鈕下載</text>
+    <rect x="206" y="100" width="58" height="24" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="235" y="116" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#1d5fd1">⬇ 下載</text>
+
+    <text x="16" y="156" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#0f8a5f" font-weight="600">☑ 填入時同時嘗試帶入上傳欄</text>
+
+    <rect x="16" y="170" width="258" height="34" rx="7" fill="#1d5fd1"/>
+    <text x="145" y="192" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">📥 批次下載已勾選附件</text>
+
+    <rect x="16" y="214" width="258" height="44" rx="8" fill="#f1f5f9"/>
+    <text x="26" y="233" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#475569">支援：檔案網址、動態 getFile 連結</text>
+    <text x="26" y="250" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#475569">以及公文系統 onclick 下載按鈕</text>
+  </g>
+
+  <!-- Branch arrows -->
+  <path d="M322 176 L362 146" stroke="#1d5fd1" stroke-width="2.5" fill="none"/>
+  <polygon points="357,142 368,142 363,152" fill="#1d5fd1"/>
+  <path d="M322 252 L362 282" stroke="#0f8a5f" stroke-width="2.5" fill="none"/>
+  <polygon points="363,276 368,286 357,286" fill="#0f8a5f"/>
+
+  <!-- Stage 2A: Folder Download -->
+  <g transform="translate(372, 92)" filter="url(#shadow4)">
+    <rect width="268" height="128" rx="12" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"/>
+    <text x="16" y="28" font-family="Noto Sans TC, sans-serif" font-size="13.5" font-weight="700" fill="#1d4ed8">②A 批次歸類下載（100% 穩定）</text>
+    <rect x="16" y="42" width="236" height="72" rx="8" fill="#eff6ff"/>
+    <text x="26" y="62" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#1e3a8a">📁 下載 / 南新公佈欄附件 /</text>
+    <text x="40" y="81" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#1e40af">📁 數位閱讀與AI教學應用/</text>
+    <text x="54" y="100" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#334155">📄 實施計畫.pdf　📄 報名表.docx</text>
+  </g>
+
+  <!-- Stage 2B: Auto Attach -->
+  <g transform="translate(372, 236)" filter="url(#shadow4)">
+    <rect width="268" height="132" rx="12" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.5"/>
+    <text x="16" y="28" font-family="Noto Sans TC, sans-serif" font-size="13.5" font-weight="700" fill="#065f46">②B 嘗試自動帶入上傳欄（進階）</text>
+    <rect x="16" y="42" width="236" height="76" rx="8" fill="#ecfdf5"/>
+    <text x="26" y="62" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#047857">對「網址型附件（≤15MB）」</text>
+    <text x="26" y="81" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#047857">於記憶體讀取並透過 DataTransfer</text>
+    <text x="26" y="100" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#065f46">直接塞進南新 tadnews 上傳欄！</text>
+  </g>
+
+  <!-- Merge arrows -->
+  <path d="M644 156 L680 198" stroke="#1d5fd1" stroke-width="2.5" fill="none"/>
+  <polygon points="682,191 684,203 673,199" fill="#1d5fd1"/>
+  <path d="M644 300 L680 258" stroke="#0f8a5f" stroke-width="2.5" fill="none"/>
+  <polygon points="673,257 684,253 682,265" fill="#0f8a5f"/>
+
+  <!-- Stage 3: NSPS Post Page -->
+  <g transform="translate(686, 92)" filter="url(#shadow4)">
+    <rect width="246" height="276" rx="12" fill="#ffffff" stroke="#0f8a5f" stroke-width="2"/>
+    <rect width="246" height="36" rx="12" fill="#0f8a5f"/>
+    <rect y="20" width="246" height="16" fill="#0f8a5f"/>
+    <text x="14" y="24" font-family="Noto Sans TC, sans-serif" font-size="13.5" font-weight="700" fill="#ffffff">③ 南新國小公佈欄發文頁</text>
+
+    <text x="16" y="58" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#475569">文章標題（自動填入）</text>
+    <rect x="16" y="64" width="214" height="24" rx="5" fill="#f0fdf4" stroke="#86efac"/>
+    <text x="24" y="80" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#166534">數位閱讀與AI教學應用研習</text>
+
+    <text x="16" y="108" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#475569">CKEditor 內文（自動填入）</text>
+    <rect x="16" y="114" width="214" height="44" rx="5" fill="#f0fdf4" stroke="#86efac"/>
+    <text x="24" y="132" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#166534">已自動排版含時間摘要與連結</text>
+    <text x="24" y="149" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#166534">（預設隱去承辦個資）</text>
+
+    <text x="16" y="178" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#475569">上傳附檔（帶入或拖曳上傳）</text>
+    <rect x="16" y="184" width="214" height="28" rx="5" fill="#eff6ff" stroke="#93c5fd"/>
+    <text x="24" y="202" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#1d4ed8">📎 實施計畫.pdf（已選取）</text>
+
+    <rect x="16" y="226" width="214" height="34" rx="7" fill="#fef3c7" stroke="#f59e0b"/>
+    <text x="123" y="247" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700" fill="#92400e">承辦人最後確認 → 手動儲存發布</text>
+  </g>
+</svg>

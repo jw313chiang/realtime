@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520">
+  <defs>
+    <linearGradient id="bg3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f4f7fb"/>
+      <stop offset="100%" stop-color="#edf6f2"/>
+    </linearGradient>
+    <filter id="shadow3" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.1"/>
+    </filter>
+  </defs>
+  <rect width="960" height="520" rx="16" fill="url(#bg3)"/>
+  <text x="32" y="40" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="20" font-weight="700" fill="#162436">圖 3｜側邊欄「📢 公佈欄轉貼」介面功能導覽</text>
+  <text x="32" y="62" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="13" fill="#52657d">全程 100% 本機解析、不外傳公文；預設自動隱藏承辦個資與內網網址，保護學校資安。</text>
+
+  <!-- Left: Realistic Side Panel Mockup -->
+  <g transform="translate(32, 82)" filter="url(#shadow3)">
+    <rect width="376" height="414" rx="12" fill="#f4f7fb" stroke="#cbd5e1" stroke-width="1.5"/>
+
+    <!-- Header -->
+    <rect width="376" height="98" rx="12" fill="#ffffff"/>
+    <rect y="80" width="376" height="18" fill="#ffffff"/>
+    <line x1="0" y1="98" x2="376" y2="98" stroke="#dce5f0"/>
+    <rect x="14" y="12" width="24" height="24" rx="6" fill="#0f8a5f"/>
+    <text x="26" y="29" text-anchor="middle" font-size="13" fill="#ffffff">📢</text>
+    <text x="46" y="23" font-family="Noto Sans TC, sans-serif" font-size="13.5" font-weight="700" fill="#162436">南新公佈欄小幫手</text>
+    <text x="46" y="37" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="600" fill="#0f8a5f">100% 本機解析・公文不外傳</text>
+    <rect x="278" y="13" width="84" height="24" rx="6" fill="#edf3ff"/>
+    <text x="320" y="29" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#1d5fd1">南新發文頁 ↗</text>
+
+    <!-- Action row -->
+    <rect x="14" y="48" width="174" height="26" rx="6" fill="#1d5fd1"/>
+    <text x="101" y="65" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#ffffff">⚡ 擷取選定分頁／視窗</text>
+    <rect x="194" y="48" width="104" height="26" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+    <text x="246" y="65" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#162436">📋 貼上文字</text>
+    <rect x="304" y="48" width="58" height="26" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="333" y="65" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#475569">範例</text>
+
+    <!-- Source bar -->
+    <text x="14" y="92" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#5a6c82">來源：</text>
+    <rect x="52" y="78" width="276" height="17" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+    <text x="58" y="91" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#1d4ed8">🪟 [彈出視窗] 嘉義縣雲端公文 ▾</text>
+    <text x="344" y="91" font-size="12" fill="#475569">🔄</text>
+
+    <!-- Tabs -->
+    <rect y="99" width="376" height="32" fill="#ffffff"/>
+    <line x1="0" y1="131" x2="376" y2="131" stroke="#dce5f0"/>
+    <text x="94" y="120" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700" fill="#1d5fd1">📢 公佈欄轉貼</text>
+    <rect x="18" y="128" width="152" height="3" fill="#1d5fd1"/>
+    <text x="270" y="120" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="13" fill="#5a6c82">📅 加入行事曆</text>
+    <rect x="322" y="107" width="22" height="17" rx="8" fill="#e2eaf6"/>
+    <text x="333" y="120" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#1d5fd1">2</text>
+
+    <!-- Chips -->
+    <rect x="14" y="140" width="66" height="20" rx="10" fill="#e8f1ff"/>
+    <text x="47" y="154" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#1649a3">公文格式</text>
+    <rect x="86" y="140" width="94" height="20" rx="10" fill="#e6f6ef"/>
+    <text x="133" y="154" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#0e6b4a">建議標籤：研習</text>
+    <rect x="186" y="140" width="106" height="20" rx="10" fill="#edf1f7"/>
+    <text x="239" y="154" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#3f5066">建議處室：教務處</text>
+
+    <!-- Options card -->
+    <rect x="14" y="168" width="348" height="62" rx="8" fill="#ffffff" stroke="#dce5f0"/>
+    <text x="24" y="187" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#334155">範本：校網標準格式 ▾</text>
+    <text x="24" y="207" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#162436">☑ 精簡主旨套語   ☑ 顯示發文機關</text>
+    <text x="24" y="224" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#64748b">☐ 顯示發文字號   ☐ 顯示承辦個資</text>
+
+    <!-- Title & Preview card -->
+    <rect x="14" y="238" width="348" height="92" rx="8" fill="#ffffff" stroke="#dce5f0"/>
+    <rect x="22" y="246" width="332" height="24" rx="5" fill="#f8fafc" stroke="#93c5fd"/>
+    <text x="30" y="262" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#162436">115學年度「數位閱讀與AI教學應用」教師增能研習</text>
+    <text x="26" y="288" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#162436">重要時間提醒：</text>
+    <text x="26" y="305" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#334155">• 研習活動：2026-12-30 13:30-16:30</text>
+    <text x="26" y="322" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#334155">• 報名截止：2026-12-28</text>
+
+    <!-- Bottom buttons -->
+    <rect x="14" y="338" width="348" height="32" rx="7" fill="#0f8a5f"/>
+    <text x="188" y="359" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700" fill="#ffffff">✨ 一鍵填入南新公佈欄</text>
+    <rect x="14" y="376" width="170" height="28" rx="7" fill="#1d5fd1"/>
+    <text x="99" y="395" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#ffffff">📑 複製（含排版）</text>
+    <rect x="192" y="376" width="170" height="28" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="277" y="395" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#162436">📝 複製純文字</text>
+
+    <!-- Number badges on mockup -->
+    <circle cx="362" cy="24" r="11" fill="#ef4444"/><text x="362" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">1</text>
+    <circle cx="192" cy="60" r="11" fill="#ef4444"/><text x="192" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">2</text>
+    <circle cx="352" cy="116" r="11" fill="#ef4444"/><text x="352" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">3</text>
+    <circle cx="356" cy="196" r="11" fill="#ef4444"/><text x="356" y="200" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">4</text>
+    <circle cx="356" cy="276" r="11" fill="#ef4444"/><text x="356" y="280" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">5</text>
+    <circle cx="356" cy="354" r="11" fill="#ef4444"/><text x="356" y="358" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">6</text>
+  </g>
+
+  <!-- Right: Callout Explanations -->
+  <g transform="translate(432, 86)">
+    <g transform="translate(0, 0)">
+      <circle cx="16" cy="18" r="13" fill="#ef4444"/>
+      <text x="16" y="23" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">1</text>
+      <text x="38" y="16" font-family="Noto Sans TC, sans-serif" font-size="14" font-weight="700" fill="#162436">快速開啟南新發文頁</text>
+      <text x="38" y="36" font-family="Noto Sans TC, sans-serif" font-size="12.5" fill="#475569">一鍵另開 www.nsps.cyc.edu.tw/modules/tadnews/post.php 登入發文。</text>
+    </g>
+
+    <g transform="translate(0, 66)">
+      <circle cx="16" cy="18" r="13" fill="#ef4444"/>
+      <text x="16" y="23" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">2</text>
+      <text x="38" y="16" font-family="Noto Sans TC, sans-serif" font-size="14" font-weight="700" fill="#162436">三種擷取入口（含 PDF 備援）</text>
+      <text x="38" y="36" font-family="Noto Sans TC, sans-serif" font-size="12.5" fill="#475569">支援「擷取選定分頁／視窗」、「📋 貼上文字（適用 PDF）」與「範例」測試。</text>
+    </g>
+
+    <g transform="translate(0, 132)">
+      <circle cx="16" cy="18" r="13" fill="#ef4444"/>
+      <text x="16" y="23" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">3</text>
+      <text x="38" y="16" font-family="Noto Sans TC, sans-serif" font-size="14" font-weight="700" fill="#162436">雙分頁切換 ＋ 日期計數提醒</text>
+      <text x="38" y="36" font-family="Noto Sans TC, sans-serif" font-size="12.5" fill="#475569">數字徽章即時顯示偵測到的活動／截止日筆數，切換即可勾選匯入行事曆。</text>
+    </g>
+
+    <g transform="translate(0, 198)">
+      <circle cx="16" cy="18" r="13" fill="#ef4444"/>
+      <text x="16" y="23" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">4</text>
+      <text x="38" y="16" font-family="Noto Sans TC, sans-serif" font-size="14" font-weight="700" fill="#162436">智慧標籤處室推薦 ＋ 個資防護開關</text>
+      <text x="38" y="36" font-family="Noto Sans TC, sans-serif" font-size="12.5" fill="#475569">自動去掉「函轉／請查照」套語，預設隱藏承辦人電話與內網公文網址。</text>
+    </g>
+
+    <g transform="translate(0, 264)">
+      <circle cx="16" cy="18" r="13" fill="#ef4444"/>
+      <text x="16" y="23" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">5</text>
+      <text x="38" y="16" font-family="Noto Sans TC, sans-serif" font-size="14" font-weight="700" fill="#162436">即時微調標題與富文本／純文字預覽</text>
+      <text x="38" y="36" font-family="Noto Sans TC, sans-serif" font-size="12.5" fill="#475569">標題與內文皆可直接手動修改，再貼進南新國小 CKEditor 編輯器。</text>
+    </g>
+
+    <g transform="translate(0, 330)">
+      <circle cx="16" cy="18" r="13" fill="#ef4444"/>
+      <text x="16" y="23" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">6</text>
+      <text x="38" y="16" font-family="Noto Sans TC, sans-serif" font-size="14" font-weight="700" fill="#162436">安全自動填表（絕不自動送出）</text>
+      <text x="38" y="36" font-family="Noto Sans TC, sans-serif" font-size="12.5" fill="#475569">自動跨分頁找到南新發文頁填入標題、標籤、內文與附件，最後由您確認送出！</text>
+    </g>
+  </g>
+</svg>

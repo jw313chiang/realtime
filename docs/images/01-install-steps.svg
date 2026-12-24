@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440">
+  <defs>
+    <linearGradient id="bg1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0f6ff"/>
+      <stop offset="100%" stop-color="#eefaf5"/>
+    </linearGradient>
+    <filter id="shadow1" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+  <rect width="960" height="440" rx="16" fill="url(#bg1)"/>
+  <text x="32" y="42" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="20" font-weight="700" fill="#162436">圖 1｜四步驟完成 Chrome / Edge 擴充功能安裝（免編譯）</text>
+  <text x="32" y="66" font-family="Noto Sans TC, Microsoft JhengHei, PingFang TC, sans-serif" font-size="13" fill="#52657d">重點提醒：下載 ZIP 後務必先「解壓縮」，載入時要選裡面的「extension」子資料夾！</text>
+
+  <!-- Step 1 -->
+  <g transform="translate(28, 92)" filter="url(#shadow1)">
+    <rect width="212" height="316" rx="12" fill="#ffffff" stroke="#d5e2f2" stroke-width="1.5"/>
+    <circle cx="28" cy="28" r="14" fill="#1d5fd1"/>
+    <text x="28" y="33" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="14" font-weight="700" fill="#ffffff">1</text>
+    <text x="50" y="33" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="15" font-weight="700" fill="#162436">下載並解壓縮</text>
+
+    <!-- GitHub card mock -->
+    <rect x="16" y="56" width="180" height="86" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+    <text x="26" y="76" font-family="monospace" font-size="12" fill="#334155">jw313chiang/realtime</text>
+    <rect x="96" y="86" width="90" height="26" rx="6" fill="#1f883d"/>
+    <text x="141" y="103" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#ffffff">&lt;&gt; Code ▾</text>
+    <rect x="26" y="118" width="160" height="18" rx="4" fill="#dbeafe"/>
+    <text x="106" y="131" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="600" fill="#1d4ed8">Download ZIP</text>
+
+    <!-- Folder tree mock -->
+    <text x="20" y="168" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="12.5" font-weight="700" fill="#334155">解壓縮後的資料夾：</text>
+    <rect x="16" y="178" width="180" height="82" rx="8" fill="#fefce8" stroke="#fde047"/>
+    <text x="26" y="200" font-family="Noto Sans TC, sans-serif" font-size="12.5" fill="#475569">📁 realtime-main</text>
+    <rect x="34" y="208" width="150" height="26" rx="5" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+    <text x="44" y="226" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700" fill="#15803d">📁 extension  ← 選這個</text>
+    <text x="44" y="250" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#64748b">📄 README.md</text>
+
+    <text x="16" y="284" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="12" fill="#475569">請放在固定位置（如文件夾）</text>
+    <text x="16" y="302" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="12" fill="#475569">安裝後請勿隨意刪除該資料夾</text>
+  </g>
+
+  <!-- Arrow 1->2 -->
+  <path d="M244 250 L260 250" stroke="#1d5fd1" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="258,244 268,250 258,256" fill="#1d5fd1"/>
+
+  <!-- Step 2 -->
+  <g transform="translate(268, 92)" filter="url(#shadow1)">
+    <rect width="212" height="316" rx="12" fill="#ffffff" stroke="#d5e2f2" stroke-width="1.5"/>
+    <circle cx="28" cy="28" r="14" fill="#1d5fd1"/>
+    <text x="28" y="33" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="14" font-weight="700" fill="#ffffff">2</text>
+    <text x="50" y="33" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="15" font-weight="700" fill="#162436">開啟開發人員模式</text>
+
+    <!-- Address bar mock -->
+    <rect x="16" y="56" width="180" height="30" rx="15" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="106" y="75" text-anchor="middle" font-family="monospace" font-size="12.5" font-weight="700" fill="#1d5fd1">chrome://extensions/</text>
+
+    <!-- Extensions top bar mock -->
+    <rect x="16" y="100" width="180" height="96" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+    <text x="26" y="122" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700" fill="#334155">擴充功能</text>
+    <rect x="24" y="138" width="164" height="44" rx="8" fill="#eff6ff" stroke="#ef4444" stroke-width="2" stroke-dasharray="5,3"/>
+    <text x="34" y="165" font-family="Noto Sans TC, sans-serif" font-size="13" font-weight="700" fill="#1e293b">開發人員模式</text>
+    <!-- Toggle ON -->
+    <rect x="140" y="150" width="38" height="20" rx="10" fill="#1d5fd1"/>
+    <circle cx="168" cy="160" r="8" fill="#ffffff"/>
+
+    <text x="16" y="224" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="12.5" font-weight="700" fill="#334155">Edge 瀏覽器請輸入：</text>
+    <rect x="16" y="234" width="180" height="28" rx="6" fill="#f1f5f9"/>
+    <text x="106" y="252" text-anchor="middle" font-family="monospace" font-size="12" fill="#0f766e">edge://extensions/</text>
+    <text x="16" y="284" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="12" fill="#475569">開啟後左上方會出現</text>
+    <text x="16" y="302" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="12" fill="#475569">「載入未封裝項目」按鈕</text>
+  </g>
+
+  <!-- Arrow 2->3 -->
+  <path d="M484 250 L500 250" stroke="#1d5fd1" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="498,244 508,250 498,256" fill="#1d5fd1"/>
+
+  <!-- Step 3 -->
+  <g transform="translate(508, 92)" filter="url(#shadow1)">
+    <rect width="212" height="316" rx="12" fill="#ffffff" stroke="#d5e2f2" stroke-width="1.5"/>
+    <circle cx="28" cy="28" r="14" fill="#1d5fd1"/>
+    <text x="28" y="33" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="14" font-weight="700" fill="#ffffff">3</text>
+    <text x="50" y="33" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="15" font-weight="700" fill="#162436">載入 extension</text>
+
+    <!-- Button highlight -->
+    <rect x="16" y="56" width="144" height="34" rx="7" fill="#ffffff" stroke="#ef4444" stroke-width="2"/>
+    <text x="88" y="77" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700" fill="#1d5fd1">載入未封裝項目</text>
+
+    <!-- Loaded card mock -->
+    <rect x="16" y="106" width="180" height="140" rx="9" fill="#f8fafc" stroke="#93c5fd" stroke-width="1.5"/>
+    <rect x="28" y="120" width="28" height="28" rx="6" fill="#0f8a5f"/>
+    <text x="42" y="139" text-anchor="middle" font-size="14" fill="#ffffff">📢</text>
+    <text x="64" y="132" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700" fill="#162436">南新公佈欄與行事曆</text>
+    <text x="64" y="149" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#64748b">小幫手  v1.2.0</text>
+    <text x="28" y="176" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#0f8a5f" font-weight="600">✓ 已成功載入，無錯誤</text>
+    <rect x="28" y="196" width="56" height="24" rx="5" fill="#e2e8f0"/>
+    <text x="56" y="212" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#334155">詳細資料</text>
+    <circle cx="174" cy="208" r="13" fill="#dbeafe" stroke="#1d5fd1"/>
+    <text x="174" y="213" text-anchor="middle" font-size="13" fill="#1d5fd1">🔄</text>
+
+    <text x="16" y="274" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="12" fill="#475569">若出現「遺失 manifest.json」</text>
+    <text x="16" y="294" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="12" font-weight="700" fill="#dc2626">代表少點了一層 extension！</text>
+  </g>
+
+  <!-- Arrow 3->4 -->
+  <path d="M724 250 L740 250" stroke="#1d5fd1" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="738,244 748,250 738,256" fill="#1d5fd1"/>
+
+  <!-- Step 4 -->
+  <g transform="translate(748, 92)" filter="url(#shadow1)">
+    <rect width="184" height="316" rx="12" fill="#ffffff" stroke="#d5e2f2" stroke-width="1.5"/>
+    <circle cx="28" cy="28" r="14" fill="#0f8a5f"/>
+    <text x="28" y="33" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="14" font-weight="700" fill="#ffffff">4</text>
+    <text x="50" y="33" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="15" font-weight="700" fill="#162436">釘選到工具列</text>
+
+    <!-- Toolbar mock -->
+    <rect x="14" y="56" width="156" height="36" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="28" y="79" font-size="14" fill="#64748b">★</text>
+    <rect x="92" y="62" width="24" height="24" rx="5" fill="#0f8a5f"/>
+    <text x="104" y="79" text-anchor="middle" font-size="13" fill="#ffffff">📢</text>
+    <rect x="124" y="60" width="28" height="28" rx="6" fill="#dbeafe" stroke="#ef4444" stroke-width="2"/>
+    <text x="138" y="79" text-anchor="middle" font-size="14" fill="#1d5fd1">🧩</text>
+
+    <!-- Dropdown mock -->
+    <rect x="14" y="102" width="156" height="92" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="24" y="122" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#475569">擴充功能清單</text>
+    <line x1="20" y1="130" x2="164" y2="130" stroke="#e2e8f0"/>
+    <text x="24" y="156" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#162436">南新公佈欄...</text>
+    <rect x="132" y="140" width="28" height="24" rx="5" fill="#dbeafe" stroke="#1d5fd1"/>
+    <text x="146" y="157" text-anchor="middle" font-size="13" fill="#1d5fd1">📌</text>
+    <text x="24" y="182" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#0f8a5f">點圖釘變成藍色！</text>
+
+    <rect x="14" y="212" width="156" height="86" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+    <text x="24" y="236" font-family="Noto Sans TC, sans-serif" font-size="12.5" font-weight="700" fill="#065f46">完成！開始試用</text>
+    <text x="24" y="258" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#047857">點擊工具列圖示開啟</text>
+    <text x="24" y="276" font-family="Noto Sans TC, sans-serif" font-size="12" fill="#047857">右側邊欄，可先按</text>
+    <text x="24" y="293" font-family="Noto Sans TC, sans-serif" font-size="12" font-weight="700" fill="#047857">「範例」體驗操作</text>
+  </g>
+</svg>
