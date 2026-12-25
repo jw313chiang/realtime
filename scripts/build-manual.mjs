@@ -210,6 +210,8 @@ const html = `<!DOCTYPE html>
         <a href="#bulletin">公佈欄轉貼</a>
         <a href="#attachments">附件下載</a>
         <a href="#calendar">個人行事曆</a>
+        <a href="#sign-template">簽辦範本</a>
+        <a href="#batch-archive">批次歸檔</a>
         <a href="#faq">FAQ</a>
         <button class="btn-print" onclick="window.print()">🖨️ 列印／另存 PDF</button>
       </nav>
@@ -252,7 +254,7 @@ const html = `<!DOCTYPE html>
     </section>
 
     <section id="pin" class="section">
-      <h2>2. 📌 全視窗「最上層置頂浮動」操作教學（v${VERSION} 重點功能）</h2>
+      <h2>2. 📌 全視窗「最上層置頂浮動」操作教學</h2>
       <p>為了讓承辦人在 <strong>公文無工具列彈出視窗</strong>、<strong>南新國小發文頁</strong>、<strong>下載資料夾</strong> 與 <strong>Google 日曆</strong> 之間切換時不會被蓋住，新版內建 <strong>Document Picture-in-Picture 作業系統層級最上層置頂模式</strong>：</p>
       <ol>
         <li><strong>一鍵啟動置頂</strong>：點工具列小幫手圖示開啟後，點右上角 <strong>「📌 置頂」</strong>（或上方黃色一鍵置頂提示條）。</li>
@@ -355,8 +357,31 @@ const html = `<!DOCTYPE html>
       </ul>
     </section>
 
+    <section id="sign-template" class="section">
+      <h2>7. ✍ 簽辦範本與公文編輯器自動填入（v3.3.0 新功能・只填不送）</h2>
+      <ol>
+        <li><strong>側邊欄管理範本</strong>：小幫手「<strong>✍ 簽辦範本</strong>」分頁內建 6 種常用學校簽辦範本（陳核一般／陳核經費／會辦／存查／轉知公告／限期回覆），支援 <code>{主旨}</code>、<code>{日期}</code> 自動替換與自訂範本（儲存於本機 <code>chrome.storage.local</code>）。</li>
+        <li><strong>編輯器左下角浮動填入</strong>：進入嘉義縣公文編輯器（<code>edmscloud.cyhg.gov.tw/DocEditorHome*</code>）時，點左下角 <strong>「✍ 簽辦範本」</strong> 選取範本即可填入便簽擬辦、決行層級與（有設定才填的）檔號分類；找不到欄位會提示「未找到：XXX」並提供複製備援。</li>
+      </ol>
+      <div class="callout warn">
+        🛡️ <strong>只填不送原則</strong>：編輯器面板僅協助填寫欄位，絕不自動按儲存、傳送、簽章，亦絕不碰自然人憑證 PIN。
+      </div>
+    </section>
+
+    <section id="batch-archive" class="section">
+      <h2>8. 📦 決行公文批次歸檔核對（v3.3.0 新功能・三道安全機制）</h2>
+      <ol>
+        <li><strong>僅於決行清單頁顯示</strong>：進入嘉義縣公文系統決行分頁（<code>odiscloud.cyhg.gov.tw/USER/USER_LIST_WORK_Commit.aspx</code>）時，右下角顯示 <strong>「📦 批次歸檔核對」</strong>，專讀 <code>FKI_GRID1</code> 主清單表格（主辦／受會／會核分頁不顯示）。</li>
+        <li><strong>預設全不勾選 ＋ 只勾如擬</strong>：開啟核對視窗一律不勾選；「<strong>只勾如擬</strong>」僅勾選結案方式／決行結果整句為「如擬」者（子字串不算，若無該欄位則自動停用）。</li>
+        <li><strong>二次確認 ＋ 逐件送出不重送</strong>：送出前必經二次確認視窗列出件數與完整文號；確認後逐件點擊對應 <code>FKI_GRID1_ibtnNext</code> 並等待成功回報，逾時未回報列「待確認」絕不自動重送，中途可按停止且已送出不回滾。</li>
+      </ol>
+      <div class="callout info">
+        💡 簽辦範本與批次歸檔架構參考開源專案 <code>cagoooo/tw-school-gongwen-autofill</code>（MIT License），並針對嘉義縣公文系統改寫實作。
+      </div>
+    </section>
+
     <section id="faq" class="section">
-      <h2>7. 常見問題排查（FAQ）</h2>
+      <h2>9. 常見問題排查（FAQ）</h2>
       <details>
         <summary>Q1：為什麼開啟小幫手後還要點一下「📌 置頂」才能浮在最上方？</summary>
         <p>瀏覽器基於防彈窗安全規範，規定作業系統層級的置頂視窗（Document Picture-in-Picture API）必須由使用者實際點擊一次按鈕才能啟動；啟動後即可全程保持在所有視窗最上方。</p>
