@@ -13,7 +13,40 @@
     "downloads"
   ],
   "host_permissions": [
-    "<all_urls>"
+    "<all_urls>",
+    "https://edmscloud.cyhg.gov.tw/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://edmscloud.cyhg.gov.tw/DocEditorHome*"
+      ],
+      "js": [
+        "content/edms-sign-main.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://edmscloud.cyhg.gov.tw/DocEditorHome*"
+      ],
+      "js": [
+        "content/edms-sign-panel.js"
+      ],
+      "world": "ISOLATED",
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "lib/sign-templates.js"
+      ],
+      "matches": [
+        "https://edmscloud.cyhg.gov.tw/*"
+      ]
+    }
   ],
   "background": {
     "service_worker": "background.js",
