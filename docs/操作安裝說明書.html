@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>校務快轉 — 完整圖文操作安裝說明書（v3.5.0）</title>
+  <title>校務快轉 — 完整圖文操作安裝說明書（v3.6.0）</title>
   <style>
     :root {
       --bg: #f4f7fb;
@@ -182,7 +182,7 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">📢 校務快轉 v3.5.0</div>
+      <div class="brand">📢 校務快轉 v3.6.0</div>
       <nav class="nav-links">
         <a href="#install">四步驟安裝</a>
         <a href="#pin">最上層置頂</a>
@@ -193,6 +193,7 @@
         <a href="#sign-template">簽辦範本</a>
         <a href="#batch-archive">批次歸檔</a>
         <a href="#wcag-email">無障礙／轉寄</a>
+        <a href="#selector-health">健康檢查</a>
         <a href="#faq">FAQ</a>
         <button class="btn-print" onclick="window.print()">🖨️ 列印／另存 PDF</button>
       </nav>
@@ -204,7 +205,7 @@
       <h1>校務快轉 — 完整圖文操作安裝說明書</h1>
       <p>專為嘉義縣太保市南新國民小學（www.nsps.cyc.edu.tw）各處室承辦人與教職員設計的 Chrome / Edge 擴充功能：支援<strong>全視窗最上層置頂浮動</strong>，100% 本機離線擷取 Future 公文與附件、一鍵預填校網公佈欄並匯入個人行事曆。</p>
       <div class="badges">
-        <span class="badge">版本 v3.5.0</span>
+        <span class="badge">版本 v3.6.0</span>
         <span class="badge">開發設計：嘉義縣南新國小 江文政</span>
         <span class="badge">📌 全視窗最上層置頂浮動</span>
         <span class="badge">100% 本機離線・零外部 CDN</span>
@@ -364,11 +365,11 @@
       <ol>
         <li>Chrome 輸入 <code>chrome://extensions/</code>（Edge 輸入 <code>edge://extensions/</code>），打開 <strong>「開發人員模式」</strong>。</li>
         <li>點擊 <strong>「載入未封裝項目」</strong>，選擇剛剛建立或解壓縮的 <strong><code>extension</code></strong> 資料夾。</li>
-        <li>確認畫面上出現 <strong>「校務快轉 v3.5.0」</strong> 卡片且無錯誤訊息。</li>
+        <li>確認畫面上出現 <strong>「校務快轉 v3.6.0」</strong> 卡片且無錯誤訊息。</li>
         <li>點擊瀏覽器右上角拼圖（🧩）將小幫手 <strong>釘選（📌）</strong> 到工具列。</li>
       </ol>
       <h3>日後一鍵更新版本（偏好設定自動保留）</h3>
-      <p>直接雙擊 <code>一鍵更新擴充功能.bat</code>（或重新下載 <code>nsps-assistant-extension.zip</code> 覆蓋），再到 <code>chrome://extensions/</code> 按卡片右下角的 <strong>重新載入（🔄）</strong> 即可更新至 <code>v3.5.0</code>，既有的排版與隱私偏好設定會自動保留不重置。</p>
+      <p>直接雙擊 <code>一鍵更新擴充功能.bat</code>（或重新下載 <code>nsps-assistant-extension.zip</code> 覆蓋），再到 <code>chrome://extensions/</code> 按卡片右下角的 <strong>重新載入（🔄）</strong> 即可更新至 <code>v3.6.0</code>，既有的排版與隱私偏好設定會自動保留不重置。</p>
     </section>
 
     <section id="pin" class="section">
@@ -917,15 +918,23 @@
     </section>
 
     <section id="wcag-email" class="section">
-      <h2>9. ♿ WCAG 無障礙公告 HTML 與 ✉️ 純本機轉寄 Email（v3.5.0 新功能）</h2>
+      <h2>9. ♿ WCAG 無障礙公告 HTML 與 ✉️ 純本機轉寄 Email</h2>
       <ol>
         <li><strong>♿ 複製無障礙 HTML（只複製不發布）</strong>：底部操作列點 <strong>「♿ 複製無障礙 HTML」</strong>，自動產出語意標籤（<code>&lt;article&gt;</code>、<code>&lt;section&gt;</code>、<code>&lt;ul class="list-unstyled"&gt;</code>），附件連結含檔案類型與大小說明，並自動偵測缺少 <code>alt</code> 的圖片補上提醒。</li>
         <li><strong>✉️ 純本機轉寄 Email</strong>：點 <strong>「✉️ 轉寄 Email」</strong> 產生 <code>mailto:</code> 草稿（主旨含文號、速件自動加 <strong>【速件】</strong>，內文含主旨／說明摘要／限辦日期）；可於本機 <code>chrome.storage.local</code> 自訂收件群組，不連網、不自動寄送，由承辦人於信箱確認後親自送出。</li>
       </ol>
     </section>
 
+    <section id="selector-health" class="section">
+      <h2>10. 🩺 選擇器健康檢查與改版預警（v3.6.0 新功能）</h2>
+      <ol>
+        <li><strong>自動唯讀檢測</strong>：開啟嘉義縣公文編輯器（<code>DocEditorHome</code>）或清單頁（<code>USER_LIST_WORK_*</code>）後，自動唯讀檢查 <code>div#擬辦</code>、<code>div#主旨</code>、<code>FKI_GRID1</code> 表格、<code>ibtnNext</code> 按鈕與簽辦／歸檔面板按鈕，不點擊、不送出、不修改頁面。</li>
+        <li><strong>側邊欄三色燈號</strong>：頁尾即時顯示 <strong>🟢 正常</strong>、<strong>🟡 部分失效</strong>、<strong>🔴 主要功能失效</strong> 與上次檢查時間；失效時提示「公文系統可能改版」並可一鍵複製去敏診斷報告（不含文號、主旨、姓名與 Token）回報維修。</li>
+      </ol>
+    </section>
+
     <section id="faq" class="section">
-      <h2>10. 常見問題排查（FAQ）</h2>
+      <h2>11. 常見問題排查（FAQ）</h2>
       <details>
         <summary>Q1：為什麼開啟小幫手後還要點一下「📌 置頂」才能浮在最上方？</summary>
         <p>瀏覽器基於防彈窗安全規範，規定作業系統層級的置頂視窗（Document Picture-in-Picture API）必須由使用者實際點擊一次按鈕才能啟動；啟動後即可全程保持在所有視窗最上方。</p>
@@ -940,7 +949,7 @@
       </details>
       <details>
         <summary>Q4：按「批次下載已勾選附件」時，公文附件沒反應？</summary>
-        <p>請確認已更新至 <strong>v3.5.0</strong>，且下載時<strong>尚未關閉原公文彈出視窗</strong>；若瀏覽器提示「是否允許下載多個檔案」，請點選「允許」。</p>
+        <p>請確認已更新至 <strong>v3.6.0</strong>，且下載時<strong>尚未關閉原公文彈出視窗</strong>；若瀏覽器提示「是否允許下載多個檔案」，請點選「允許」。</p>
       </details>
       <details>
         <summary>Q5：這套工具會把校內公文上傳到外部雲端嗎？</summary>
@@ -950,7 +959,7 @@
   </main>
 
   <footer>
-    開發設計：嘉義縣南新國小 江文政 ｜ 校務快轉 v3.5.0（100% 本機離線・離線可列印圖文說明書）
+    開發設計：嘉義縣南新國小 江文政 ｜ 校務快轉 v3.6.0（100% 本機離線・離線可列印圖文說明書）
   </footer>
 </body>
 </html>

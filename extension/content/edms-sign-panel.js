@@ -55,6 +55,7 @@
   const pendingRequests = new Map();
 
   let tplModule = null;
+  let healthModule = null;
   let allTemplates = [];
   let signUnits = [];
   let selectedUnits = new Set();
@@ -119,6 +120,12 @@
     const modUrl = chrome.runtime.getURL('lib/sign-templates.js');
     tplModule = await import(modUrl);
     return tplModule;
+  }
+
+  async function loadHealthModule() {
+    if (healthModule) return healthModule;
+    healthModule = await import(chrome.runtime.getURL('lib/selector-health.js'));
+    return healthModule;
   }
 
   /**
@@ -496,6 +503,12 @@
           點選範本自動填入便簽擬辦、決行層級、檔號分類與保存年限；絕不按儲存、傳送、簽章，亦不操作系統會辦選單。
         </div>
         <div class="body">
+          <div id="health-warn-box" class="status-box status-warn hidden">
+            <div id="health-warn-text" style="font-weight:700;">⚠ 公文系統可能改版：部分關鍵選擇器未找到</div>
+            <div class="status-actions">
+              <button type="button" class="btn-sm" id="btn-copy-health-diag">📋 複製去敏診斷</button>
+            </div>
+          </div>
           <div id="status-box" class="status-box"></div>
           <div id="overwrite-confirm-box" class="confirm-box hidden">
             <div id="overwrite-confirm-msg" style="font-weight:700;">編輯區 #擬辦 已有內容，請選擇處理方式：</div>
@@ -577,6 +590,9 @@
       fab: shadow.getElementById('nsps-edms-sign-fab'),
       btnClose: shadow.getElementById('btn-close'),
       statusBox: shadow.getElementById('status-box'),
+      healthWarnBox: shadow.getElementById('health-warn-box'),
+      healthWarnText: shadow.getElementById('health-warn-text'),
+      btnCopyHealthDiag: shadow.getElementById('btn-copy-health-diag'),
       overwriteConfirmBox: shadow.getElementById('overwrite-confirm-box'),
       overwriteConfirmMsg: shadow.getElementById('overwrite-confirm-msg'),
       btnModeOverwrite: shadow.getElementById('btn-mode-overwrite'),
@@ -945,8 +961,115 @@
       }
     });
 
+    let lastHealthSig = '';
+
+    async function runEditorSelectorHealthCheck() {
+      if (!document.body || document.body.children.length === 0) return;
+      try {
+        let hMod = null;
+        try {
+          hMod = await loadHealthModule();
+        } catch (impErr) {
+          console.warn('[校務快轉] edms-health-check fallback mode:', impErr?.message || 'import failed');
+        }
+
+        // 純唯讀 DOM 檢查：絕不點擊、不送出、不改動頁面內容
+        const hasMemoDiv = Boolean(
+          document.getElementById('擬辦') || document.querySelector('div.Content_F16pt_T2[id*="擬辦"]')
+        );
+        const hasSubjectDiv = Boolean(document.getElementById('主旨'));
+        const hasSignFab = Boolean(els.fab);
+        const checks = [
+          { key: 'memoDiv', label: 'div#擬辦', ok: hasMemoDiv, critical: true },
+          { key: 'subjectDiv', label: 'div#主旨', ok: hasSubjectDiv, critical: false },
+          { key: 'signPanelFab', label: '簽辦面板按鈕', ok: hasSignFab, critical: true }
+        ];
+
+        const nowTs = Date.now();
+        const report = hMod
+          ? hMod.evaluateSelectorHealth({
+              pageType: 'edmsEditor',
+              pathname,
+              checks,
+              checkedAt: nowTs
+            })
+          : {
+              pageType: 'edmsEditor',
+              pageLabel: '公文編輯器（DocEditorHome）',
+              pathname: pathname.split(/[?#]/)[0],
+              checkedAt: nowTs,
+              level: checks.some((c) => !c.ok && c.critical)
+                ? 'red'
+                : checks.some((c) => !c.ok)
+                  ? 'yellow'
+                  : 'green',
+              summary: checks.some((c) => !c.ok && c.critical)
+                ? '主要功能失效'
+                : checks.some((c) => !c.ok)
+                  ? '部分失效'
+                  : '正常',
+              needsAttention: checks.some((c) => !c.ok),
+              warningMessage: checks.some((c) => !c.ok)
+                ? '公文系統可能改版，部分選擇器未找到，請複製去敏診斷回報維修。'
+                : '',
+              passed: checks.filter((c) => c.ok).map(({ key, label }) => ({ key, label })),
+              failed: checks.filter((c) => !c.ok).map(({ key, label, critical }) => ({ key, label, critical }))
+            };
+
+        const sig = `${report.pathname}|${report.level}|${report.passed.map((p) => p.key).join(',')}|${report.failed.map((f) => f.key).join(',')}`;
+        if (sig !== lastHealthSig) {
+          const key = hMod?.STORAGE_KEY_SELECTOR_HEALTH || 'nspsSelectorHealth';
+          const stored = await chrome.storage.local.get(key);
+          const prev = stored?.[key] && typeof stored[key] === 'object' ? stored[key] : {};
+          const nextStore = hMod ? hMod.mergeHealthReport(prev, report) : { ...prev, edmsEditor: report };
+          await chrome.storage.local.set({ [key]: nextStore });
+          lastHealthSig = sig;
+          console.info('[校務快轉] edms-health-check saved:', report.pathname, {
+            level: report.level,
+            passed: report.passed.length,
+            failed: report.failed.length
+          });
+        }
+
+        if (report.needsAttention) {
+          const failedNames = report.failed.map((f) => f.label).join('、');
+          els.healthWarnText.textContent = `⚠ 公文系統可能改版（未找到：${failedNames}）`;
+          els.healthWarnBox.classList.remove('hidden');
+          els.healthWarnBox.classList.add('show');
+        } else {
+          els.healthWarnBox.classList.add('hidden');
+          els.healthWarnBox.classList.remove('show');
+        }
+      } catch (err) {
+        console.warn('[校務快轉] edms-health-check error:', err?.message || 'unknown');
+      }
+    }
+
+    els.btnCopyHealthDiag.addEventListener('click', async () => {
+      try {
+        const hMod = await loadHealthModule();
+        const stored = await chrome.storage.local.get(hMod.STORAGE_KEY_SELECTOR_HEALTH).catch(() => ({}));
+        const healthDiag = hMod.buildSanitizedHealthDiagnostic(stored?.[hMod.STORAGE_KEY_SELECTOR_HEALTH]);
+        const domResp = await callMainWorld('DIAGNOSE');
+        const combined = {
+          selectorHealth: healthDiag,
+          editorDiagnostics: domResp?.ok ? domResp.diagnostics : null
+        };
+        const ok = await copyToClipboard(JSON.stringify(combined, null, 2));
+        els.btnCopyHealthDiag.textContent = ok ? '✅ 已複製去敏診斷' : '⚠ 複製失敗';
+        setTimeout(() => {
+          els.btnCopyHealthDiag.textContent = '📋 複製去敏診斷';
+        }, 2000);
+      } catch {
+        els.btnCopyHealthDiag.textContent = '⚠ 複製失敗';
+      }
+    });
+
     els.btnClose.addEventListener('click', () => setPanelOpen(false));
-    els.btnRefresh.addEventListener('click', () => refreshTemplates(true));
+    els.btnRefresh.addEventListener('click', () => {
+      refreshTemplates(true);
+      runEditorSelectorHealthCheck();
+    });
 
     els.btnModeOverwrite.addEventListener('click', async () => {
       if (!pendingFillPayload) return;
@@ -1074,6 +1197,15 @@
     }
 
     refreshTemplates(false);
+    setTimeout(runEditorSelectorHealthCheck, 350);
+    setTimeout(runEditorSelectorHealthCheck, 1500);
+    window.addEventListener('hashchange', () => setTimeout(runEditorSelectorHealthCheck, 250));
+    window.addEventListener('popstate', () => setTimeout(runEditorSelectorHealthCheck, 250));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        setTimeout(runEditorSelectorHealthCheck, 250);
+      }
+    });
   }
 
   if (document.readyState === 'loading') {

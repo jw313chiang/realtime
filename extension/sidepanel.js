@@ -48,6 +48,12 @@ import {
   buildForwardMailto,
   parseEmailList
 } from './lib/email-forward.js';
+import {
+  STORAGE_KEY_SELECTOR_HEALTH,
+  normalizeHealthStore,
+  getOverallHealthStatus,
+  buildSanitizedHealthDiagnostic
+} from './lib/selector-health.js';
 
 const STORAGE_KEY_HISTORY = 'nspsExtractHistory';
 const STORAGE_KEY_PREFS = 'nspsFormatPrefs';
@@ -193,6 +199,11 @@ const el = {
   emailModalStatus: document.getElementById('email-modal-status'),
   linkOpenMailto: document.getElementById('link-open-mailto'),
   btnCopyEmailDraft: document.getElementById('btn-copy-email-draft'),
+  selectorHealthDetails: document.getElementById('selector-health-details'),
+  selectorHealthBadge: document.getElementById('selector-health-badge'),
+  selectorHealthWarning: document.getElementById('selector-health-warning'),
+  selectorHealthList: document.getElementById('selector-health-list'),
+  btnCopySelectorHealth: document.getElementById('btn-copy-selector-health'),
 
   calSelectionSummary: document.getElementById('cal-selection-summary'),
   btnToggleAllCal: document.getElementById('btn-toggle-all-cal'),
@@ -1979,6 +1990,21 @@ function initListeners() {
   el.inputEmailSubject?.addEventListener('input', refreshMailtoHref);
   el.inputEmailBody?.addEventListener('input', refreshMailtoHref);
   el.btnCopyEmailDraft?.addEventListener('click', copyForwardEmailDraft);
+  el.btnCopySelectorHealth?.addEventListener('click', copySelectorHealthDiagnostic);
+  el.selectorHealthDetails?.addEventListener('toggle', () => {
+    if (el.selectorHealthDetails.open) {
+      loadSelectorHealthStatus();
+    }
+  });
+
+  if (chrome?.storage?.onChanged) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'local') return;
+      if (Object.prototype.hasOwnProperty.call(changes, STORAGE_KEY_SELECTOR_HEALTH)) {
+        renderSelectorHealthUi(changes[STORAGE_KEY_SELECTOR_HEALTH]?.newValue);
+      }
+    });
+  }
 
   el.btnToggleAllCal?.addEventListener('click', () => {
     const allChecked = state.events.every((e) => e.selected);
@@ -2054,6 +2080,7 @@ async function bootstrap() {
   await loadPreferences();
   await loadCustomSignTemplates();
   await loadEmailRecipientGroups();
+  await loadSelectorHealthStatus();
   const stored = await chrome.storage.local.get(STORAGE_KEY_HISTORY);
   state.history = Array.isArray(stored?.[STORAGE_KEY_HISTORY]) ? stored[STORAGE_KEY_HISTORY] : [];
   renderHistory();
@@ -2231,6 +2258,73 @@ async function copyForwardEmailDraft() {
     showEmailModalStatus('已複製信件主旨與內文至剪貼簿。');
   } catch (err) {
     showEmailModalStatus(`複製失敗：${err?.message || '剪貼簿權限不足'}`, true);
+  }
+}
+
+/* ==================== v3.6.0：選擇器健康檢查狀態顯示 ==================== */
+
+let selectorHealthStore = {};
+
+async function loadSelectorHealthStatus() {
+  try {
+    const stored = await chrome.storage.local.get(STORAGE_KEY_SELECTOR_HEALTH);
+    renderSelectorHealthUi(stored?.[STORAGE_KEY_SELECTOR_HEALTH]);
+  } catch {
+    renderSelectorHealthUi({});
+  }
+}
+
+function renderSelectorHealthUi(rawStore) {
+  selectorHealthStore = normalizeHealthStore(rawStore);
+  const overall = getOverallHealthStatus(selectorHealthStore);
+
+  const iconMap = { green: '🟢', yellow: '🟡', red: '🔴', unknown: '⚪' };
+  const icon = iconMap[overall.level] || '⚪';
+  if (el.selectorHealthBadge) {
+    if (overall.level === 'unknown') {
+      el.selectorHealthBadge.textContent = '⚪ 選擇器健康：尚未檢查（請開啟公文頁面）';
+    } else {
+      const suffix = overall.needsAttention ? '（公文系統可能改版）' : '';
+      el.selectorHealthBadge.textContent = `${icon} 選擇器健康：${overall.summary}${suffix}`;
+    }
+  }
+  if (el.selectorHealthWarning) {
+    el.selectorHealthWarning.classList.toggle('hidden', !overall.needsAttention);
+    if (overall.warningMessage) {
+      el.selectorHealthWarning.textContent = `⚠ ${overall.warningMessage}`;
+    }
+  }
+  if (el.selectorHealthList) {
+    el.selectorHealthList.textContent = '';
+    if (overall.reports.length === 0) {
+      el.selectorHealthList.textContent =
+        '上次檢查時間：尚未檢查｜請開啟公文頁面（編輯器 DocEditorHome 或清單頁 USER_LIST_WORK）後自動檢測。';
+      return;
+    }
+    const latestTs = Math.max(...overall.reports.map((r) => r.checkedAt || 0));
+    if (latestTs > 0) {
+      const timeRow = document.createElement('div');
+      timeRow.textContent = `上次檢查時間：${new Date(latestTs).toLocaleString('zh-TW', { hour12: false })}`;
+      el.selectorHealthList.appendChild(timeRow);
+    }
+    for (const r of overall.reports) {
+      const row = document.createElement('div');
+      const rIcon = iconMap[r.level] || '⚪';
+      const passedText = r.passed.map((p) => p.label).join('、') || '無';
+      const failedText = r.failed.map((f) => f.label).join('、') || '無';
+      row.textContent = `${rIcon} ${r.pageLabel}｜通過：${passedText}｜失效：${failedText}`;
+      el.selectorHealthList.appendChild(row);
+    }
+  }
+}
+
+async function copySelectorHealthDiagnostic() {
+  const diag = buildSanitizedHealthDiagnostic(selectorHealthStore);
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(diag, null, 2));
+    showStatus('已複製去敏選擇器健康診斷報告（不含文號、主旨、姓名或 Token）。', 'success');
+  } catch (err) {
+    showStatus(`複製診斷失敗：${err?.message || '剪貼簿權限不足'}`, 'error');
   }
 }
 

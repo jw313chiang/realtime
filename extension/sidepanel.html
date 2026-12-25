@@ -15,7 +15,7 @@
           <img src="icons/icon48.png" alt="Logo" class="brand-icon" />
           <div class="brand-title-row">
             <h1>校務快轉</h1>
-            <span id="app-version" class="version-pill">v3.5.0</span>
+            <span id="app-version" class="version-pill">v3.6.0</span>
           </div>
         </div>
         <div class="header-links">
@@ -396,8 +396,24 @@
       </div>
     </div>
 
-    <!-- 頁尾：歷史紀錄、除錯工具與開發署名 -->
+    <!-- 頁尾：歷史紀錄、選擇器健康狀態、除錯工具與開發署名 -->
     <footer class="history-footer">
+      <details id="selector-health-details" style="margin-bottom:6px;">
+        <summary id="selector-health-summary" style="cursor:pointer;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <span id="selector-health-badge">⚪ 選擇器健康：尚未檢查（請開啟公文頁面）</span>
+        </summary>
+        <div id="selector-health-body" style="margin-top:6px;font-size:11.5px;line-height:1.5;display:flex;flex-direction:column;gap:6px;">
+          <div id="selector-health-warning" class="school-lookup-status warn hidden">
+            ⚠ 公文系統可能改版，部分選擇器失效，請複製去敏診斷回報維修。
+          </div>
+          <div id="selector-health-list" style="color:#475569;">上次檢查時間：尚未檢查｜請開啟公文頁面（編輯器 DocEditorHome 或清單頁 USER_LIST_WORK）後自動檢測。</div>
+          <div>
+            <button id="btn-copy-selector-health" class="btn btn-outline btn-xs" type="button">
+              📋 複製去敏診斷
+            </button>
+          </div>
+        </div>
+      </details>
       <details id="history-details">
         <summary>最近本機紀錄（<span id="history-count">0</span>）</summary>
         <ul id="history-list" class="history-list"></ul>
@@ -408,7 +424,7 @@
           <button id="btn-debug-attachments" class="btn-debug-link" type="button" title="複製去敏後的頁面結構以協助診斷">
             🔍 診斷
           </button>
-          <span id="footer-version" class="credit-version">v3.5.0</span>
+          <span id="footer-version" class="credit-version">v3.6.0</span>
         </div>
       </div>
     </footer>

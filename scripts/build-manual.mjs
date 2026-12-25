@@ -213,6 +213,7 @@ const html = `<!DOCTYPE html>
         <a href="#sign-template">簽辦範本</a>
         <a href="#batch-archive">批次歸檔</a>
         <a href="#wcag-email">無障礙／轉寄</a>
+        <a href="#selector-health">健康檢查</a>
         <a href="#faq">FAQ</a>
         <button class="btn-print" onclick="window.print()">🖨️ 列印／另存 PDF</button>
       </nav>
@@ -384,15 +385,23 @@ const html = `<!DOCTYPE html>
     </section>
 
     <section id="wcag-email" class="section">
-      <h2>9. ♿ WCAG 無障礙公告 HTML 與 ✉️ 純本機轉寄 Email（v${VERSION} 新功能）</h2>
+      <h2>9. ♿ WCAG 無障礙公告 HTML 與 ✉️ 純本機轉寄 Email</h2>
       <ol>
         <li><strong>♿ 複製無障礙 HTML（只複製不發布）</strong>：底部操作列點 <strong>「♿ 複製無障礙 HTML」</strong>，自動產出語意標籤（<code>&lt;article&gt;</code>、<code>&lt;section&gt;</code>、<code>&lt;ul class="list-unstyled"&gt;</code>），附件連結含檔案類型與大小說明，並自動偵測缺少 <code>alt</code> 的圖片補上提醒。</li>
         <li><strong>✉️ 純本機轉寄 Email</strong>：點 <strong>「✉️ 轉寄 Email」</strong> 產生 <code>mailto:</code> 草稿（主旨含文號、速件自動加 <strong>【速件】</strong>，內文含主旨／說明摘要／限辦日期）；可於本機 <code>chrome.storage.local</code> 自訂收件群組，不連網、不自動寄送，由承辦人於信箱確認後親自送出。</li>
       </ol>
     </section>
 
+    <section id="selector-health" class="section">
+      <h2>10. 🩺 選擇器健康檢查與改版預警（v${VERSION} 新功能）</h2>
+      <ol>
+        <li><strong>自動唯讀檢測</strong>：開啟嘉義縣公文編輯器（<code>DocEditorHome</code>）或清單頁（<code>USER_LIST_WORK_*</code>）後，自動唯讀檢查 <code>div#擬辦</code>、<code>div#主旨</code>、<code>FKI_GRID1</code> 表格、<code>ibtnNext</code> 按鈕與簽辦／歸檔面板按鈕，不點擊、不送出、不修改頁面。</li>
+        <li><strong>側邊欄三色燈號</strong>：頁尾即時顯示 <strong>🟢 正常</strong>、<strong>🟡 部分失效</strong>、<strong>🔴 主要功能失效</strong> 與上次檢查時間；失效時提示「公文系統可能改版」並可一鍵複製去敏診斷報告（不含文號、主旨、姓名與 Token）回報維修。</li>
+      </ol>
+    </section>
+
     <section id="faq" class="section">
-      <h2>10. 常見問題排查（FAQ）</h2>
+      <h2>11. 常見問題排查（FAQ）</h2>
       <details>
         <summary>Q1：為什麼開啟小幫手後還要點一下「📌 置頂」才能浮在最上方？</summary>
         <p>瀏覽器基於防彈窗安全規範，規定作業系統層級的置頂視窗（Document Picture-in-Picture API）必須由使用者實際點擊一次按鈕才能啟動；啟動後即可全程保持在所有視窗最上方。</p>
