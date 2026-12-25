@@ -1,6 +1,6 @@
 {
   "name": "nsps-bulletin-calendar-extension",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "private": true,
   "type": "module",
   "description": "校務快轉（嘉義縣南新國小專用・Chrome/Edge 擴充功能・全視窗最上層置頂浮動版）",

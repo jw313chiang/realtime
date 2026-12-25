@@ -99,11 +99,15 @@ test('注入腳本靜態合規：保留 MIT 署名、零 CDN、不連網、絕�
     assert.doesNotMatch(src, /\bdocument\.cookie\b/, `${name} 不得讀取 document.cookie`);
   }
 
-  // 面板應具備「✍ 簽辦範本」、「🔍 診斷」與「未找到：」提示
+  // 面板應具備「✍ 簽辦範本」、「🔍 診斷」、「未找到：」、會辦單位勾選與個人檔號對照表
   const panelSrc = scripts[1][1];
   assert.ok(panelSrc.includes('✍ 簽辦範本'), '面板應包含「✍ 簽辦範本」按鈕文字');
   assert.ok(panelSrc.includes('🔍 診斷'), '面板應包含「🔍 診斷」按鈕文字');
   assert.ok(panelSrc.includes('未找到：'), '面板應包含「未找到：」欄位缺失提示');
+  assert.ok(panelSrc.includes('會辦單位快速勾選'), '面板應包含會辦單位快速勾選區塊');
+  assert.ok(panelSrc.includes('個人檔號對照表'), '面板應包含個人檔號對照表設定區塊');
+  assert.ok(panelSrc.includes('覆蓋原內容') && panelSrc.includes('附加於後方'), '面板應包含既有內容覆蓋／附加／取消確認按鈕');
+  assert.ok(panelSrc.includes('tpl-preview-text'), '面板應包含會辦代入後擬辦預覽區塊');
 });
 
 /**
@@ -112,6 +116,7 @@ test('注入腳本靜態合規：保留 MIT 署名、零 CDN、不連網、絕�
 function loadMainScriptInSandbox({
   telerikMap = {},
   domElements = [],
+  childIframes = [],
   hostname = 'edmscloud.cyhg.gov.tw',
   pathname = '/DocEditorHome'
 } = {}) {
@@ -120,6 +125,12 @@ function loadMainScriptInSandbox({
 
   const mockDoc = {
     body: { innerText: '主旨：115學年度數位閱讀研習計畫\n承辦人：王小明' },
+    createElement(tag) {
+      return { tagName: String(tag).toUpperCase(), nodeType: 1, childNodes: [] };
+    },
+    createTextNode(val) {
+      return { nodeType: 3, nodeValue: String(val) };
+    },
     getElementById(id) {
       return domElements.find((e) => e.id === id) || null;
     },
@@ -128,8 +139,12 @@ function loadMainScriptInSandbox({
     },
     querySelectorAll(sel) {
       const parts = sel.split(',').map((s) => s.trim());
-      return domElements.filter((el) =>
-        parts.some((p) => {
+      const out = [];
+      if (parts.includes('iframe') || parts.includes('frame')) {
+        out.push(...childIframes);
+      }
+      for (const el of domElements) {
+        const hit = parts.some((p) => {
           if (p === 'iframe' || p === 'frame') return false;
           if (p === 'textarea') return el.tagName === 'TEXTAREA';
           if (p === 'select') return el.tagName === 'SELECT';
@@ -138,8 +153,10 @@ function loadMainScriptInSandbox({
           if (p === '[contenteditable="true"]') return el.contentEditable === 'true';
           if (p.startsWith('[id][class*=')) return Boolean(el.id && el.className);
           return false;
-        })
-      );
+        });
+        if (hit) out.push(el);
+      }
+      return out;
     }
   };
 
@@ -154,6 +171,7 @@ function loadMainScriptInSandbox({
     location: { origin: `https://${hostname}`, hostname, pathname },
     document: mockDoc,
     Event: FakeEvent,
+    KeyboardEvent: FakeEvent,
     getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }),
     $find: (id) => telerikMap[id] || null,
     Sys: {
@@ -176,10 +194,10 @@ function loadMainScriptInSandbox({
   for (const el of domElements) {
     el.ownerDocument = mockDoc;
     el.isConnected = true;
-    el.getBoundingClientRect = () => ({ width: 200, height: 80 });
-    el.getAttribute = (attr) => el.attrs?.[attr] || null;
-    el.closest = () => null;
-    el.dispatchEvent = () => true;
+    if (!el.getBoundingClientRect) el.getBoundingClientRect = () => ({ width: 200, height: 80 });
+    if (!el.getAttribute) el.getAttribute = (attr) => el.attrs?.[attr] || null;
+    if (!el.closest) el.closest = () => null;
+    if (!el.dispatchEvent) el.dispatchEvent = () => true;
   }
 
   const code = fs.readFileSync(MAIN_SCRIPT_PATH, 'utf8');
@@ -363,4 +381,129 @@ test('edms-sign-main 防呆與去敏診斷：找不到欄位回報 missing 不�
   assert.doesNotMatch(diagText, /1150012345/, '診斷清單不得包含公文文號數字');
   assert.doesNotMatch(diagText, /王小明/, '診斷清單不得包含承辦人姓名');
   assert.doesNotMatch(diagText, /test@cyc\.edu\.tw/, '診斷清單不得包含 Email');
+});
+
+test('edms-sign-main 對齊頂層 #擬辦 與 #主旨：保留格式節點、已有內容先確認覆蓋／附加、觸發三事件且絕不寫入 FKEditor iframe', () => {
+  const firedEvents = [];
+
+  // 模擬頂層 div#擬辦（內含既有格式節點 span 與原有文字節點）
+  const origTextNode = { nodeType: 3, nodeValue: '原有擬辦文字', nextSibling: null };
+  const formatSpan = {
+    tagName: 'SPAN',
+    nodeType: 1,
+    className: 'Content_F16pt_T2_Span',
+    childNodes: [origTextNode],
+    appendChild(node) {
+      node.parentNode = this;
+      this.childNodes.push(node);
+      return node;
+    },
+    insertBefore(node, ref) {
+      node.parentNode = this;
+      const idx = this.childNodes.indexOf(ref);
+      if (idx >= 0) this.childNodes.splice(idx, 0, node);
+      else this.childNodes.push(node);
+      return node;
+    }
+  };
+  origTextNode.parentNode = formatSpan;
+
+  const memoDiv = {
+    tagName: 'DIV',
+    nodeType: 1,
+    id: '擬辦',
+    className: 'Content_F16pt_T2',
+    childNodes: [formatSpan],
+    get textContent() {
+      return formatSpan.childNodes
+        .filter((n) => n.nodeType === 3)
+        .map((n) => n.nodeValue)
+        .join('\n');
+    },
+    dispatchEvent(ev) {
+      firedEvents.push(ev.type);
+      return true;
+    }
+  };
+
+  const subjectDiv = {
+    tagName: 'DIV',
+    nodeType: 1,
+    id: '主旨',
+    className: 'Content_F16pt_T2',
+    textContent: '115學年度校慶活動計畫'
+  };
+
+  // FKEditor iframe 是唯讀檢視器，絕不可被寫入
+  const fkIframeBody = { innerHTML: '唯讀公文本文', isContentEditable: true, dispatchEvent: () => true };
+  const fkDoc = {
+    designMode: 'on',
+    body: fkIframeBody,
+    querySelectorAll: () => [],
+    querySelector: () => null,
+    getElementById: () => null
+  };
+  const fkWin = { location: { pathname: '/FKEditor/Editor_LIB_Viewer_di.aspx' }, document: fkDoc };
+  fkDoc.defaultView = fkWin;
+
+  const retentionSelect = {
+    tagName: 'SELECT',
+    id: 'ctl00_MainContent_ddlRetention',
+    name: 'ddlRetention',
+    value: '',
+    options: [
+      { value: '3', textContent: '3年' },
+      { value: '5', textContent: '5年' }
+    ],
+    attrs: { 'aria-label': '保存年限' }
+  };
+
+  const { send } = loadMainScriptInSandbox({
+    domElements: [memoDiv, subjectDiv, retentionSelect],
+    childIframes: [
+      { id: 'MainContent_EDOC_Area', getAttribute: () => '/FKEditor/Editor_LIB_Viewer_di.aspx', contentWindow: fkWin }
+    ]
+  });
+
+  // 0. 讀取主旨優先取頂層 #主旨
+  const ctxRes = send('GET_CONTEXT');
+  assert.equal(ctxRes.subject, '115學年度校慶活動計畫');
+
+  // 1. #擬辦 已有內容且 writeMode='ask'：必須先回報 needsConfirm，不修改原文字
+  const askRes = send('FILL_TEMPLATE', {
+    content: '一、敬會教務處、會計室卓參。\n二、會畢請賜還本處室彙辦。',
+    retentionYears: '5年',
+    writeMode: 'ask'
+  });
+  assert.equal(askRes.ok, true);
+  assert.equal(askRes.needsConfirm, true);
+  assert.equal(askRes.targetId, '擬辦');
+  assert.equal(origTextNode.nodeValue, '原有擬辦文字', '未確認前不可覆蓋原文字');
+
+  // 2. 使用者選「覆蓋」：保留 formatSpan 格式節點，替換文字並觸發 input/change/keyup
+  firedEvents.length = 0;
+  const overwriteRes = send('FILL_TEMPLATE', {
+    content: '一、敬會教務處、會計室卓參。\n二、會畢請賜還本處室彙辦。',
+    retentionYears: '5年',
+    writeMode: 'overwrite'
+  });
+  assert.equal(overwriteRes.ok, true);
+  assert.equal(overwriteRes.needsConfirm, false);
+  assert.equal(memoDiv.childNodes[0], formatSpan, '應保留原有格式節點 span');
+  assert.match(memoDiv.textContent, /敬會教務處、會計室卓參/);
+  assert.match(memoDiv.textContent, /會畢請賜還本處室彙辦/);
+  assert.deepEqual(firedEvents, ['input', 'change', 'keyup'], '寫入後應觸發 input/change/keyup');
+  assert.equal(retentionSelect.value, '5', '保存年限應正確選取 5年');
+  assert.equal(fkIframeBody.innerHTML, '唯讀公文本文', '絕不可寫入 FKEditor 唯讀 iframe');
+
+  // 3. 使用者選「附加」：保留既有文字並在後方新增文字節點
+  firedEvents.length = 0;
+  const appendRes = send('FILL_TEMPLATE', {
+    content: '三、陳請 鈞長核示。',
+    writeMode: 'append'
+  });
+  assert.equal(appendRes.ok, true);
+  assert.match(memoDiv.textContent, /敬會教務處、會計室卓參/);
+  assert.match(memoDiv.textContent, /陳請 鈞長核示/);
+  assert.deepEqual(firedEvents, ['input', 'change', 'keyup']);
 });

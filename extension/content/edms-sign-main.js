@@ -53,14 +53,27 @@
   const FILING_ID_RE =
     /(?:fileno|file_no|filecode|file_code|filing|classno|class_no|categoryno|archivecode|檔號|分類號)/i;
   const FILING_LABEL_RE = /(?:檔號|分類號|檔案分類)/;
+  const RETENTION_ID_RE = /(?:retention|keepyear|keep_year|saveyear|save_year|preserve|period|保存年限|年限)/i;
+  const RETENTION_LABEL_RE = /(?:保存年限|保存期限)/;
+  const READONLY_VIEWER_RE = /(?:Viewer_di|Editor_LIB_Viewer|Preview|ViewOnly)/i;
+  const FKEDITOR_HINT_RE = /(?:FKEditor|FCKeditor|CKEditor|RadEditor|Memo|Note|Opinion|Sign|Content|Editor)/i;
   const SUBJECT_ID_RE = /(?:subject|title|docsubject|主旨)/i;
   const SUBJECT_LABEL_RE = /(?:主旨)/;
 
   /**
-   * 收集目前視窗與所有同源 iframe（安全跳過跨網域 iframe）
-   * @returns {Array<{ win: Window, doc: Document, frameTag: string }>}
+   * 去除 iframe src 查詢參數與敏感長數字（僅留安全路徑）
    */
-  function collectSameOriginContexts(rootWin = window, depth = 0, prefix = 'top') {
+  function sanitizeFrameSrcPath(rawSrc) {
+    const s = String(rawSrc || '').trim();
+    if (!s) return '';
+    return s.split(/[?#]/)[0].replace(/\d{5,}/g, '[NUM]');
+  }
+
+  /**
+   * 收集目前視窗與所有同源 iframe（安全跳過跨網域 iframe）
+   * @returns {Array<{ win: Window, doc: Document, frameTag: string, frameSrcPath: string, isTop: boolean }>}
+   */
+  function collectSameOriginContexts(rootWin = window, depth = 0, prefix = 'top', frameSrcPath = '') {
     const list = [];
     if (!rootWin || depth > 3) return list;
 
@@ -72,7 +85,13 @@
     }
     if (!doc) return list;
 
-    list.push({ win: rootWin, doc, frameTag: prefix });
+    list.push({
+      win: rootWin,
+      doc,
+      frameTag: prefix,
+      frameSrcPath: frameSrcPath || sanitizeFrameSrcPath(rootWin.location?.pathname || ''),
+      isTop: depth === 0
+    });
 
     let frames = [];
     try {
@@ -87,7 +106,8 @@
         if (!childWin || !childWin.document) return;
         const fid = frameEl.id || frameEl.name || `idx${idx}`;
         const childTag = `${prefix}>iframe#${fid}`;
-        list.push(...collectSameOriginContexts(childWin, depth + 1, childTag));
+        const srcPath = sanitizeFrameSrcPath(frameEl.getAttribute?.('src') || childWin.location?.pathname || '');
+        list.push(...collectSameOriginContexts(childWin, depth + 1, childTag, srcPath));
       } catch {
         // 忽略跨來源 iframe
       }
@@ -221,6 +241,121 @@
   }
 
   /**
+   * 遞迴收集元素內所有文字節點（nodeType === 3），供保留原有格式節點替換文字使用
+   */
+  function collectTextNodes(root) {
+    const out = [];
+    if (!root) return out;
+    const stack = Array.from(root.childNodes || []).reverse();
+    while (stack.length > 0) {
+      const node = stack.pop();
+      if (!node) continue;
+      if (node.nodeType === 3) {
+        out.push(node);
+      } else if (node.childNodes && node.childNodes.length > 0) {
+        const children = Array.from(node.childNodes);
+        for (let i = children.length - 1; i >= 0; i--) {
+          stack.push(children[i]);
+        }
+      }
+    }
+    return out;
+  }
+
+  /**
+   * 在指定格式容器內插入多行文字節點（以 <br> 換行，不破壞外層格式節點）
+   */
+  function insertMultilineTextNodes(doc, parentEl, text, insertBeforeNode = null) {
+    const lines = String(text ?? '').split(/\r?\n/);
+    lines.forEach((line, idx) => {
+      if (idx > 0) {
+        const br = doc.createElement('br');
+        if (insertBeforeNode) parentEl.insertBefore(br, insertBeforeNode);
+        else parentEl.appendChild(br);
+      }
+      const tn = doc.createTextNode(line);
+      if (insertBeforeNode) parentEl.insertBefore(tn, insertBeforeNode);
+      else parentEl.appendChild(tn);
+    });
+  }
+
+  /**
+   * 保留原有格式節點，只替換／插入文字節點，並觸發 input / change / keyup 事件讓系統感知變更
+   * @param {HTMLElement} el
+   * @param {string} text
+   * @param {'overwrite' | 'append'} [mode='overwrite']
+   */
+  function writeTextPreservingFormat(el, text, mode = 'overwrite') {
+    const doc = el.ownerDocument || document;
+    const textNodes = collectTextNodes(el);
+
+    if (mode === 'append') {
+      const nonEmptyNodes = textNodes.filter((n) => String(n.nodeValue || '').trim().length > 0);
+      const lastNode = nonEmptyNodes[nonEmptyNodes.length - 1] || textNodes[textNodes.length - 1];
+      const hostEl = lastNode?.parentNode || el;
+      const br = doc.createElement('br');
+      hostEl.appendChild(br);
+      insertMultilineTextNodes(doc, hostEl, text, null);
+    } else {
+      // overwrite：保留原有格式元素（如 span/p/font），只替換文字節點
+      if (textNodes.length > 0) {
+        const firstNonEmpty = textNodes.find((n) => String(n.nodeValue || '').trim().length > 0) || textNodes[0];
+        const hostEl = firstNonEmpty.parentNode || el;
+        // 清空其他舊文字節點，不動外層格式標籤
+        for (const tn of textNodes) {
+          if (tn !== firstNonEmpty) {
+            tn.nodeValue = '';
+          }
+        }
+        const lines = String(text ?? '').split(/\r?\n/);
+        firstNonEmpty.nodeValue = lines[0] || '';
+        if (lines.length > 1) {
+          let anchor = firstNonEmpty.nextSibling || null;
+          for (let i = 1; i < lines.length; i++) {
+            const br = doc.createElement('br');
+            const extraText = doc.createTextNode(lines[i]);
+            if (anchor) {
+              hostEl.insertBefore(br, anchor);
+              hostEl.insertBefore(extraText, anchor);
+            } else {
+              hostEl.appendChild(br);
+              hostEl.appendChild(extraText);
+            }
+          }
+        }
+      } else {
+        // 容器內尚無文字節點：若有內層格式元素則寫入最內層格式元素，否則直接插入文字節點
+        let targetHost = el;
+        while (
+          targetHost.firstElementChild &&
+          /^(span|p|div|font|b|strong|i|em)$/i.test(targetHost.firstElementChild.tagName || '')
+        ) {
+          targetHost = targetHost.firstElementChild;
+        }
+        insertMultilineTextNodes(doc, targetHost, text, null);
+      }
+    }
+
+    dispatchEditorChangeEvents(el);
+  }
+
+  /**
+   * 派發原生輸入與按鍵事件，確保公文編輯器感知變更（不觸發送出）
+   */
+  function dispatchEditorChangeEvents(el) {
+    if (!el) return;
+    try {
+      const win = el.ownerDocument?.defaultView || window;
+      el.dispatchEvent(new win.Event('input', { bubbles: true }));
+      el.dispatchEvent(new win.Event('change', { bubbles: true }));
+      const KeyEv = win.KeyboardEvent || win.Event;
+      el.dispatchEvent(new KeyEv('keyup', { bubbles: true }));
+    } catch {
+      // ignore
+    }
+  }
+
+  /**
    * 派發原生輸入事件，確保 ASP.NET / Telerik 狀態同步（不觸發送出）
    */
   function dispatchInputEvents(el) {
@@ -341,16 +476,51 @@
   }
 
   /**
-   * 填入：便簽擬辦內容
+   * 尋找嘉義縣 EDMS 頂層擬辦編輯區 div（id="擬辦"，class="Content_F16pt_T2"）
    */
-  function fillMemoContent(contexts, contentText) {
+  function findPrimaryMemoDiv() {
+    const byId = document.getElementById('擬辦');
+    if (byId) return byId;
+    const byClass = document.querySelector('div.Content_F16pt_T2[id*="擬辦"]');
+    if (byClass) return byClass;
+    return null;
+  }
+
+  /**
+   * 填入：便簽擬辦內容
+   * 優先寫入頂層 document.getElementById('擬辦')（保留原有格式節點，只替換／插入文字節點）；
+   * 若已有內容且 writeMode === 'ask'，先回報 needsConfirm 由面板確認（覆蓋／附加／取消）。
+   * 注意：FKEditor iframe 為唯讀公文檢視器，絕不寫入。
+   */
+  function fillMemoContent(contexts, contentText, writeMode = 'ask') {
     const text = String(contentText || '').trim();
     if (!text) {
       return { status: 'skipped', reason: '內容為空' };
     }
 
+    // 策略 0（最優先）：頂層 document.getElementById('擬辦')
+    const memoDiv = findPrimaryMemoDiv();
+    if (memoDiv) {
+      const existing = String(memoDiv.textContent || '').trim();
+      if (existing.length > 0 && writeMode === 'ask') {
+        return {
+          status: 'needsConfirm',
+          targetId: memoDiv.id || '擬辦',
+          existingLength: existing.length
+        };
+      }
+      const effectiveMode = writeMode === 'append' ? 'append' : 'overwrite';
+      writeTextPreservingFormat(memoDiv, text, effectiveMode);
+      return {
+        status: 'filled',
+        via: `div#${memoDiv.id || '擬辦'}(${effectiveMode})`,
+        frame: 'top'
+      };
+    }
+
     // 策略 1：Telerik RadEditor / RadTextBox（ID 含關鍵字或標籤鄰近）
     for (const ctx of contexts) {
+      if (!ctx.isTop && READONLY_VIEWER_RE.test(`${ctx.frameTag} ${ctx.frameSrcPath}`)) continue;
       const comps = getTelerikComponents(ctx.win, ctx.doc);
       // 優先 ID 匹配且非排除欄位
       const sorted = comps
@@ -380,14 +550,13 @@
             };
           }
           if (typeof item.comp.set_value === 'function') {
-            // 確認不是單行小欄位（如檔號或數字欄）
             const domEl = item.element;
             const isTextarea =
               domEl?.tagName === 'TEXTAREA' || Boolean(domEl?.querySelector?.('textarea'));
             if (isTextarea || MEMO_ID_RE.test(item.id)) {
               item.comp.set_value(text);
               const innerTa = domEl?.tagName === 'TEXTAREA' ? domEl : domEl?.querySelector?.('textarea, input');
-              dispatchInputEvents(innerTa);
+              dispatchEditorChangeEvents(innerTa);
               return {
                 status: 'filled',
                 via: `${item.typeName}#${item.id}`,
@@ -403,6 +572,7 @@
 
     // 策略 2：原生 <textarea>（ID / name / placeholder / aria-label 含關鍵字）
     for (const ctx of contexts) {
+      if (!ctx.isTop && READONLY_VIEWER_RE.test(`${ctx.frameTag} ${ctx.frameSrcPath}`)) continue;
       const textareas = Array.from(ctx.doc.querySelectorAll('textarea')).filter(isSafeWritableElement);
       const matched = textareas
         .filter((ta) => {
@@ -414,7 +584,7 @@
       if (matched.length > 0) {
         const target = matched[0];
         target.value = text;
-        dispatchInputEvents(target);
+        dispatchEditorChangeEvents(target);
         return {
           status: 'filled',
           via: `textarea#${target.id || target.name || 'unnamed'}`,
@@ -423,8 +593,9 @@
       }
     }
 
-    // 策略 3：標籤文字鄰近欄位（<textarea> 或 contenteditable）
+    // 策略 3：標籤文字鄰近欄位（<textarea> 或頂層 contenteditable，絕不寫入 FKEditor 唯讀 iframe）
     for (const ctx of contexts) {
+      if (!ctx.isTop) continue;
       const nearFields = findFieldsNearLabel(
         ctx.doc,
         MEMO_LABEL_RE,
@@ -438,15 +609,14 @@
         const target = nearFields[0];
         if (target.tagName === 'TEXTAREA') {
           target.value = text;
-          dispatchInputEvents(target);
+          dispatchEditorChangeEvents(target);
           return {
             status: 'filled',
             via: `label-near textarea#${target.id || target.name || 'unnamed'}`,
             frame: ctx.frameTag
           };
         }
-        target.innerText = text;
-        dispatchInputEvents(target);
+        writeTextPreservingFormat(target, text, writeMode === 'append' ? 'append' : 'overwrite');
         return {
           status: 'filled',
           via: `label-near contenteditable#${target.id || 'unnamed'}`,
@@ -719,9 +889,99 @@
   }
 
   /**
+   * 填入：保存年限（僅當個人檔號對照表有設定非空 retentionYears 時才執行）
+   */
+  function fillRetentionYears(contexts, retentionYears) {
+    const years = String(retentionYears || '').trim();
+    if (!years) {
+      return { status: 'skipped', reason: '未設定保存年限' };
+    }
+
+    const numericPart = years.replace(/[^\d]/g, '');
+    const matchText = (optText) => {
+      const norm = String(optText || '').replace(/\s+/g, '').trim();
+      if (!norm) return false;
+      if (norm === years || norm.includes(years)) return true;
+      if (numericPart && (norm === numericPart || norm === `${numericPart}年`)) return true;
+      return false;
+    };
+
+    // 策略 1：Telerik 元件（RadComboBox / RadDropDownList / RadTextBox）
+    for (const ctx of contexts) {
+      const comps = getTelerikComponents(ctx.win, ctx.doc);
+      const matched = comps.filter((c) => {
+        const hay = `${c.id} ${getNearbyLabelText(c.element)}`;
+        return RETENTION_ID_RE.test(hay) || RETENTION_LABEL_RE.test(hay);
+      });
+
+      for (const item of matched) {
+        try {
+          if (typeof item.comp.get_items === 'function') {
+            const itemsCol = item.comp.get_items();
+            const count = typeof itemsCol?.get_count === 'function' ? itemsCol.get_count() : 0;
+            for (let i = 0; i < count; i++) {
+              const opt = itemsCol.getItem(i);
+              const txt = typeof opt?.get_text === 'function' ? opt.get_text() : '';
+              if (matchText(txt) && typeof opt.select === 'function') {
+                opt.select();
+                if (typeof item.comp.commitChanges === 'function') item.comp.commitChanges();
+                return { status: 'filled', via: `${item.typeName}#${item.id}`, frame: ctx.frameTag };
+              }
+            }
+          }
+          if (typeof item.comp.set_value === 'function') {
+            item.comp.set_value(years);
+            const inner = item.element?.querySelector?.('input') || item.element;
+            dispatchInputEvents(inner);
+            return { status: 'filled', via: `${item.typeName}#${item.id}`, frame: ctx.frameTag };
+          }
+        } catch {
+          // continue
+        }
+      }
+    }
+
+    // 策略 2：原生 <select> 或 <input>（ID/name/鄰近標籤含保存年限）
+    for (const ctx of contexts) {
+      const controls = Array.from(ctx.doc.querySelectorAll('select, input')).filter(isSafeWritableElement);
+      const nearSet = new Set(findFieldsNearLabel(ctx.doc, RETENTION_LABEL_RE, 'select, input'));
+      const matched = controls.filter((el) => {
+        const hay = `${el.id || ''} ${el.name || ''} ${getNearbyLabelText(el)}`;
+        return RETENTION_ID_RE.test(hay) || RETENTION_LABEL_RE.test(hay) || nearSet.has(el);
+      });
+
+      for (const el of matched) {
+        if (el.tagName === 'SELECT') {
+          const opt = Array.from(el.options || []).find((o) => matchText(o.textContent) || o.value === years);
+          if (opt) {
+            el.value = opt.value;
+            dispatchInputEvents(el);
+            return { status: 'filled', via: `select#${el.id || el.name || 'unnamed'}`, frame: ctx.frameTag };
+          }
+        } else {
+          el.value = years;
+          dispatchInputEvents(el);
+          return { status: 'filled', via: `input#${el.id || el.name || 'unnamed'}`, frame: ctx.frameTag };
+        }
+      }
+    }
+
+    return { status: 'missing', label: '保存年限' };
+  }
+
+  /**
    * 嘗試從編輯器頁面安全讀取目前公文主旨（僅供本機渲染 {主旨}，不外傳）
    */
   function extractCurrentSubject(contexts) {
+    // 0. 最優先：嘉義縣 /DocEditorHome 頂層 div#主旨
+    const subjectDiv = document.getElementById('主旨');
+    if (subjectDiv) {
+      const val = String(subjectDiv.textContent || '').replace(/\s+/g, ' ').trim();
+      if (val && val.length >= 2 && val.length <= 300) {
+        return val;
+      }
+    }
+
     for (const ctx of contexts) {
       // 1. 依 ID/name 尋找主旨輸入框
       const inputs = Array.from(ctx.doc.querySelectorAll('input, textarea')).filter((el) => {
@@ -787,10 +1047,21 @@
     const frameSummary = [];
 
     for (const ctx of contexts) {
+      const isEditableFrame =
+        !ctx.isTop &&
+        Boolean(ctx.doc?.body) &&
+        !READONLY_VIEWER_RE.test(`${ctx.frameTag} ${ctx.frameSrcPath}`) &&
+        (String(ctx.doc.designMode || '').toLowerCase() === 'on' ||
+          Boolean(ctx.doc.body.isContentEditable) ||
+          String(ctx.doc.body.getAttribute?.('contenteditable') || '').toLowerCase() === 'true');
+
       frameSummary.push({
         frame: ctx.frameTag,
+        srcPath: ctx.frameSrcPath,
         hasDollarFind: typeof ctx.win.$find === 'function',
-        hasSysApp: Boolean(ctx.win?.Sys?.Application?.getComponents)
+        hasSysApp: Boolean(ctx.win?.Sys?.Application?.getComponents),
+        hasFCKeditorAPI: Boolean(ctx.win?.FCKeditorAPI),
+        isEditableFrame
       });
 
       const comps = getTelerikComponents(ctx.win, ctx.doc);
@@ -889,9 +1160,23 @@
 
       if (msg.action === 'FILL_TEMPLATE') {
         const data = msg.payload || {};
-        const memoRes = fillMemoContent(contexts, data.content);
+        const writeMode = data.writeMode || 'ask';
+        const memoRes = fillMemoContent(contexts, data.content, writeMode);
+
+        // 若 #擬辦 已有內容且尚未經使用者確認覆蓋／附加，先回報 needsConfirm，不寫入任何欄位
+        if (memoRes.status === 'needsConfirm') {
+          reply({
+            ok: true,
+            needsConfirm: true,
+            targetId: memoRes.targetId,
+            existingLength: memoRes.existingLength
+          });
+          return;
+        }
+
         const decisionRes = fillDecisionLevel(contexts, data.decisionLevel);
         const filingRes = fillFilingCode(contexts, data.filingCode);
+        const retentionRes = fillRetentionYears(contexts, data.retentionYears);
 
         const filled = [];
         const missing = [];
@@ -910,9 +1195,11 @@
         record('便簽擬辦內容', memoRes);
         record('決行層級', decisionRes);
         record('檔號分類', filingRes);
+        record('保存年限', retentionRes);
 
         reply({
           ok: true,
+          needsConfirm: false,
           filled,
           missing,
           skipped

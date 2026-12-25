@@ -6,33 +6,43 @@ import { fileURLToPath } from 'node:url';
 
 import {
   STORAGE_KEY_CUSTOM_SIGN_TEMPLATES,
+  STORAGE_KEY_SIGN_UNITS,
+  STORAGE_KEY_FILING_PRESETS,
+  DEFAULT_SIGN_UNITS,
   BUILTIN_SIGN_TEMPLATES,
   getTemplates,
   renderTemplate,
   renderTemplateText,
   formatRocDate,
   upsertCustomTemplate,
-  deleteCustomTemplate
+  deleteCustomTemplate,
+  normalizeSignUnits,
+  formatSelectedUnits,
+  normalizeFilingPresets,
+  upsertFilingPreset,
+  resolveTemplateFiling
 } from '../extension/lib/sign-templates.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
-test('簽辦範本模組包含至少 6 種內建範本且不編造檔號分類', () => {
+test('簽辦範本模組包含至少 6 種白話內建範本且不編造檔號分類', () => {
   const templates = getTemplates();
   assert.ok(templates.length >= 6, '內建簽辦範本應至少 6 種');
 
-  const requiredNames = [
-    '陳核（一般）',
-    '陳核（經費）',
-    '會辦',
-    '存查',
-    '轉知公告',
-    '限期回覆'
-  ];
-  const names = templates.map((t) => t.name);
-  for (const reqName of requiredNames) {
-    assert.ok(names.includes(reqName), `應包含內建範本：${reqName}`);
+  const expectedBuiltinContents = {
+    'chenhe-general': '本案擬依來文辦理，陳請核示。',
+    'chenhe-budget': '本案所需經費擬由相關預算支應，陳請核示。',
+    huiban: '本案擬敬會{單位}表示意見後，再陳請核示。',
+    cuncha: '本案擬存查備參。',
+    zhuanzhi: '本案擬公告周知，並請相關人員配合辦理。',
+    'reply-deadline': '本案擬依限回覆，陳請核示。'
+  };
+
+  for (const [id, expectedText] of Object.entries(expectedBuiltinContents)) {
+    const found = templates.find((t) => t.id === id);
+    assert.ok(found, `應包含內建範本 id：${id}`);
+    assert.equal(found.content, expectedText, `${found.name} 擬辦文字應符合白話規格`);
   }
 
   for (const tpl of templates) {
@@ -41,8 +51,7 @@ test('簽辦範本模組包含至少 6 種內建範本且不編造檔號分類',
     assert.equal(typeof tpl.name, 'string');
     assert.ok(tpl.name.length > 0, '範本名稱不可為空');
     assert.equal(typeof tpl.content, 'string');
-    assert.ok(tpl.content.includes('{主旨}'), `${tpl.name} 擬辦文字應含 {主旨} 變數`);
-    assert.ok(tpl.content.includes('{日期}'), `${tpl.name} 擬辦文字應含 {日期} 變數`);
+    assert.ok(tpl.content.length > 0, `${tpl.name} 擬辦文字不可為空`);
     assert.equal(typeof tpl.decisionLevel, 'string');
     assert.ok(tpl.decisionLevel.length > 0, `${tpl.name} 應有建議決行層級`);
     assert.equal(tpl.filingCode, '', `${tpl.name} 建議檔號分類應留空，不可編造嘉義縣檔號`);
@@ -72,16 +81,20 @@ test('getTemplates 回傳淺拷貝且合併使用者自訂範本不汙染內建�
   assert.equal(custom.filingCode, '030201');
 });
 
-test('renderTemplate 正確替換 {主旨}、{日期} 變數並保留未提供變數的佔位符', () => {
-  const rendered = renderTemplate('chenhe-general', {
-    主旨: '115學年度數位閱讀教師增能研習實施計畫',
-    日期: '115年12月25日'
-  });
-  assert.match(rendered, /115學年度數位閱讀教師增能研習實施計畫/);
-  assert.match(rendered, /115年12月25日/);
-  assert.doesNotMatch(rendered, /\{主旨\}|\{日期\}/);
+test('renderTemplate 正確替換 {主旨}、{日期}、{單位} 變數並保留未提供變數的佔位符', () => {
+  assert.equal(renderTemplate('chenhe-general'), '本案擬依來文辦理，陳請核示。');
 
-  const partial = renderTemplate('zhuanzhi', {
+  const renderedWithVars = renderTemplateText('本案「{主旨}」（{日期}）擬敬會{單位}辦理。', {
+    主旨: '115學年度數位閱讀教師增能研習實施計畫',
+    日期: '115年12月25日',
+    單位: '教務處'
+  });
+  assert.match(renderedWithVars, /115學年度數位閱讀教師增能研習實施計畫/);
+  assert.match(renderedWithVars, /115年12月25日/);
+  assert.match(renderedWithVars, /敬會教務處/);
+  assert.doesNotMatch(renderedWithVars, /\{主旨\}|\{日期\}|\{單位\}/);
+
+  const partial = renderTemplateText('本案「{主旨}」（{日期}）擬存查。', {
     日期: '115年12月25日'
   });
   assert.match(partial, /\{主旨\}/, '未提供主旨時應保留 {主旨} 佔位符提醒填寫');
@@ -169,4 +182,54 @@ test('簽辦範本檔頭保留 MIT 授權與原作者署名，且 sidepanel 具�
   ]) {
     assert.ok(sidepanelHtml.includes(`id="${id}"`), `sidepanel.html 應包含 #${id}`);
   }
+});
+
+test('會辦「敬會{單位}」變數、可自訂處室清單與個人檔號對照表邏輯', () => {
+  const huiban = getTemplates().find((t) => t.id === 'huiban');
+  assert.ok(huiban && huiban.content.includes('敬會{單位}'), '會辦範本應包含「敬會{單位}」變數');
+
+  // 勾選多處室時正確代入
+  const unitsText = formatSelectedUnits(['教務處', '會計室', '教務處', '  ']);
+  assert.equal(unitsText, '教務處、會計室');
+  const rendered = renderTemplate('huiban', {
+    主旨: '校慶採購案',
+    日期: '115年12月25日',
+    單位: unitsText
+  });
+  assert.match(rendered, /敬會教務處、會計室/);
+
+  // 未勾選單位時保留 {單位} 佔位符提醒
+  const renderedNoUnit = renderTemplate('huiban', {
+    主旨: '校慶採購案',
+    日期: '115年12月25日',
+    單位: formatSelectedUnits([])
+  });
+  assert.match(renderedNoUnit, /敬會\{單位\}/);
+
+  // 處室清單正規化與預設回退
+  assert.equal(STORAGE_KEY_SIGN_UNITS, 'nspsSignUnits');
+  assert.deepEqual(normalizeSignUnits([' 教務處 ', '總務處', '教務處']), ['教務處', '總務處']);
+  assert.deepEqual(normalizeSignUnits([]), [...DEFAULT_SIGN_UNITS]);
+
+  // 個人檔號對照表（範本 -> 檔號分類／保存年限）
+  assert.equal(STORAGE_KEY_FILING_PRESETS, 'nspsSignFilingPresets');
+  const p1 = upsertFilingPreset({}, 'chenhe-general', {
+    filingCode: '030201',
+    retentionYears: '5年'
+  });
+  assert.deepEqual(p1['chenhe-general'], { filingCode: '030201', retentionYears: '5年' });
+
+  const resolved = resolveTemplateFiling(
+    { id: 'chenhe-general', filingCode: '000000' },
+    p1
+  );
+  assert.deepEqual(resolved, { filingCode: '030201', retentionYears: '5年' });
+
+  // 清空時刪除該筆對照，並回退範本本身 filingCode
+  const p2 = upsertFilingPreset(p1, 'chenhe-general', { filingCode: '', retentionYears: '' });
+  assert.deepEqual(normalizeFilingPresets(p2), {});
+  assert.deepEqual(resolveTemplateFiling({ id: 'chenhe-general', filingCode: '0102' }, p2), {
+    filingCode: '0102',
+    retentionYears: ''
+  });
 });

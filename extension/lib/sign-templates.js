@@ -24,6 +24,19 @@
  */
 
 export const STORAGE_KEY_CUSTOM_SIGN_TEMPLATES = 'nspsCustomSignTemplates';
+export const STORAGE_KEY_SIGN_UNITS = 'nspsSignUnits';
+export const STORAGE_KEY_FILING_PRESETS = 'nspsSignFilingPresets';
+
+export const DEFAULT_SIGN_UNITS = Object.freeze([
+  '教務處',
+  '學務處',
+  '總務處',
+  '輔導室',
+  '人事室',
+  '會計室',
+  '幼兒園',
+  '校長室'
+]);
 
 export const DECISION_LEVEL_OPTIONS = [
   '一層決行（校長）',
@@ -47,7 +60,7 @@ export const BUILTIN_SIGN_TEMPLATES = Object.freeze([
   Object.freeze({
     id: 'chenhe-general',
     name: '陳核（一般）',
-    content: '一、本案「{主旨}」，業於{日期}收文並檢視相關內容。\n二、擬依來文規定配合辦理相關事宜。\n三、陳請 鈞長核示。',
+    content: '本案擬依來文辦理，陳請核示。',
     decisionLevel: '一層決行（校長）',
     filingCode: '',
     builtin: true
@@ -55,7 +68,7 @@ export const BUILTIN_SIGN_TEMPLATES = Object.freeze([
   Object.freeze({
     id: 'chenhe-budget',
     name: '陳核（經費）',
-    content: '一、本案「{主旨}」（{日期}），涉及經費支用／補助申請事宜。\n二、擬先會請會計室及相關處室審核經費項目與核銷規定後，依規定辦理請購／核銷作業。\n三、陳請 鈞長核示。',
+    content: '本案所需經費擬由相關預算支應，陳請核示。',
     decisionLevel: '一層決行（校長）',
     filingCode: '',
     builtin: true
@@ -63,7 +76,7 @@ export const BUILTIN_SIGN_TEMPLATES = Object.freeze([
   Object.freeze({
     id: 'huiban',
     name: '會辦',
-    content: '一、有關「{主旨}」乙案（{日期}），因涉貴處室業務權責，檢附原件會請卓參並惠賜卓見。\n二、會畢請賜還本處室彙辦。',
+    content: '本案擬敬會{單位}表示意見後，再陳請核示。',
     decisionLevel: '二層決行（主任）',
     filingCode: '',
     builtin: true
@@ -71,7 +84,7 @@ export const BUILTIN_SIGN_TEMPLATES = Object.freeze([
   Object.freeze({
     id: 'cuncha',
     name: '存查',
-    content: '一、本案「{主旨}」（{日期}），業已悉知相關內容，無須另行回復或辦理後續事項。\n二、擬請准予存查。',
+    content: '本案擬存查備參。',
     decisionLevel: '二層決行（主任）',
     filingCode: '',
     builtin: true
@@ -79,7 +92,7 @@ export const BUILTIN_SIGN_TEMPLATES = Object.freeze([
   Object.freeze({
     id: 'zhuanzhi',
     name: '轉知公告',
-    content: '一、有關「{主旨}」乙案（{日期}），擬公告於本校校網公佈欄並轉知全校教職員工生／相關人員週知。\n二、奉核後即辦理公告事宜，原件存查。',
+    content: '本案擬公告周知，並請相關人員配合辦理。',
     decisionLevel: '二層決行（主任）',
     filingCode: '',
     builtin: true
@@ -87,7 +100,7 @@ export const BUILTIN_SIGN_TEMPLATES = Object.freeze([
   Object.freeze({
     id: 'reply-deadline',
     name: '限期回覆',
-    content: '一、本案「{主旨}」（{日期}），來文請於期限內填報／函復。\n二、擬請相關業務承辦人彙整資料後，於期限前完成填報（或擬具函稿陳核後函復）。\n三、陳請 鈞長核示。',
+    content: '本案擬依限回覆，陳請核示。',
     decisionLevel: '一層決行（校長）',
     filingCode: '',
     builtin: true
@@ -260,4 +273,97 @@ export function deleteCustomTemplate(customTemplates = [], id = '') {
   }
 
   return { ok: true, templates: next };
+}
+
+/**
+ * 標準化可自訂之會辦處室／單位清單（去空白、去重；若無有效項目則回退預設處室清單）
+ * @param {Array<string>} [units]
+ * @returns {string[]}
+ */
+export function normalizeSignUnits(units) {
+  if (!Array.isArray(units)) return [...DEFAULT_SIGN_UNITS];
+  const seen = new Set();
+  const list = [];
+  for (const raw of units) {
+    const u = String(raw ?? '').trim();
+    if (!u || seen.has(u)) continue;
+    seen.add(u);
+    list.push(u);
+  }
+  return list.length > 0 ? list : [...DEFAULT_SIGN_UNITS];
+}
+
+/**
+ * 將勾選的會辦單位陣列格式化為「敬會{單位}」可代入字串（例：教務處、會計室）
+ * @param {Array<string>} [selectedUnits]
+ * @returns {string}
+ */
+export function formatSelectedUnits(selectedUnits = []) {
+  if (!Array.isArray(selectedUnits)) return '';
+  const seen = new Set();
+  const clean = [];
+  for (const raw of selectedUnits) {
+    const u = String(raw ?? '').trim();
+    if (!u || seen.has(u)) continue;
+    seen.add(u);
+    clean.push(u);
+  }
+  return clean.join('、');
+}
+
+/**
+ * 標準化個人檔號對照表（範本 ID -> { filingCode, retentionYears }）
+ * @param {Record<string, any>} [raw]
+ * @returns {Record<string, { filingCode: string, retentionYears: string }>}
+ */
+export function normalizeFilingPresets(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [tplId, entry] of Object.entries(raw)) {
+    const id = String(tplId || '').trim();
+    if (!id || !entry || typeof entry !== 'object') continue;
+    const filingCode = String(entry.filingCode ?? '').trim();
+    const retentionYears = String(entry.retentionYears ?? '').trim();
+    if (!filingCode && !retentionYears) continue;
+    out[id] = { filingCode, retentionYears };
+  }
+  return out;
+}
+
+/**
+ * 新增或更新單一範本的個人檔號對照（兩欄皆空時刪除該筆對照）
+ * @param {Record<string, any>} presets
+ * @param {string} templateId
+ * @param {{ filingCode?: string, retentionYears?: string }} entry
+ * @returns {Record<string, { filingCode: string, retentionYears: string }>}
+ */
+export function upsertFilingPreset(presets = {}, templateId = '', entry = {}) {
+  const next = normalizeFilingPresets(presets);
+  const id = String(templateId || '').trim();
+  if (!id) return next;
+  const filingCode = String(entry?.filingCode ?? '').trim();
+  const retentionYears = String(entry?.retentionYears ?? '').trim();
+  if (!filingCode && !retentionYears) {
+    delete next[id];
+  } else {
+    next[id] = { filingCode, retentionYears };
+  }
+  return next;
+}
+
+/**
+ * 依範本與個人檔號對照表解析實際應填入的檔號分類與保存年限
+ * （個人對照表優先，未設定時回退範本本身 filingCode）
+ * @param {{ id?: string, filingCode?: string }} template
+ * @param {Record<string, any>} [presets]
+ * @returns {{ filingCode: string, retentionYears: string }}
+ */
+export function resolveTemplateFiling(template = {}, presets = {}) {
+  const map = normalizeFilingPresets(presets);
+  const id = String(template?.id || '').trim();
+  const preset = id ? map[id] : null;
+  return {
+    filingCode: preset?.filingCode || String(template?.filingCode || '').trim(),
+    retentionYears: preset?.retentionYears || ''
+  };
 }
