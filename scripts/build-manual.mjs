@@ -212,6 +212,7 @@ const html = `<!DOCTYPE html>
         <a href="#calendar">個人行事曆</a>
         <a href="#sign-template">簽辦範本</a>
         <a href="#batch-archive">批次歸檔</a>
+        <a href="#wcag-email">無障礙／轉寄</a>
         <a href="#faq">FAQ</a>
         <button class="btn-print" onclick="window.print()">🖨️ 列印／另存 PDF</button>
       </nav>
@@ -358,7 +359,7 @@ const html = `<!DOCTYPE html>
     </section>
 
     <section id="sign-template" class="section">
-      <h2>7. ✍ 簽辦範本、會辦敬會、個人檔號預填與編輯器自動填入（v${VERSION}・只填不送）</h2>
+      <h2>7. ✍ 簽辦範本、會辦敬會、個人檔號預填與編輯器自動填入（只填不送）</h2>
       <ol>
         <li><strong>側邊欄管理範本</strong>：小幫手「<strong>✍ 簽辦範本</strong>」分頁內建 6 種白話常用簽辦範本（例：陳核一般「本案擬依來文辦理，陳請核示。」、會辦「本案擬敬會{單位}表示意見後，再陳請核示。」、存查「本案擬存查備參。」等），支援 <code>{主旨}</code>、<code>{日期}</code>、<code>{單位}</code> 自動替換與自訂範本（儲存於本機 <code>chrome.storage.local</code>）。</li>
         <li><strong>會辦敬會快速勾選</strong>：在嘉義縣公文編輯器左下角面板勾選處室（可點「⚙ 自訂處室」自訂存本機），即時預覽並代入「敬會教務處、會計室」等文字；<strong>不操作系統會辦選單</strong>。</li>
@@ -382,8 +383,16 @@ const html = `<!DOCTYPE html>
       </div>
     </section>
 
+    <section id="wcag-email" class="section">
+      <h2>9. ♿ WCAG 無障礙公告 HTML 與 ✉️ 純本機轉寄 Email（v${VERSION} 新功能）</h2>
+      <ol>
+        <li><strong>♿ 複製無障礙 HTML（只複製不發布）</strong>：底部操作列點 <strong>「♿ 複製無障礙 HTML」</strong>，自動產出語意標籤（<code>&lt;article&gt;</code>、<code>&lt;section&gt;</code>、<code>&lt;ul class="list-unstyled"&gt;</code>），附件連結含檔案類型與大小說明，並自動偵測缺少 <code>alt</code> 的圖片補上提醒。</li>
+        <li><strong>✉️ 純本機轉寄 Email</strong>：點 <strong>「✉️ 轉寄 Email」</strong> 產生 <code>mailto:</code> 草稿（主旨含文號、速件自動加 <strong>【速件】</strong>，內文含主旨／說明摘要／限辦日期）；可於本機 <code>chrome.storage.local</code> 自訂收件群組，不連網、不自動寄送，由承辦人於信箱確認後親自送出。</li>
+      </ol>
+    </section>
+
     <section id="faq" class="section">
-      <h2>9. 常見問題排查（FAQ）</h2>
+      <h2>10. 常見問題排查（FAQ）</h2>
       <details>
         <summary>Q1：為什麼開啟小幫手後還要點一下「📌 置頂」才能浮在最上方？</summary>
         <p>瀏覽器基於防彈窗安全規範，規定作業系統層級的置頂視窗（Document Picture-in-Picture API）必須由使用者實際點擊一次按鈕才能啟動；啟動後即可全程保持在所有視窗最上方。</p>

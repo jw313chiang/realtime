@@ -15,7 +15,7 @@
           <img src="icons/icon48.png" alt="Logo" class="brand-icon" />
           <div class="brand-title-row">
             <h1>校務快轉</h1>
-            <span id="app-version" class="version-pill">v3.4.0</span>
+            <span id="app-version" class="version-pill">v3.5.0</span>
           </div>
         </div>
         <div class="header-links">
@@ -376,6 +376,12 @@
         <button id="btn-download-doc" class="btn btn-outline btn-sm" type="button" title="將目前內容一鍵下載為標楷體 Word (.doc) 檔">
           📄 下載 Word 檔
         </button>
+        <button id="btn-copy-wcag" class="btn btn-outline btn-sm" type="button" title="複製 WCAG 2.1 AA 語意無障礙 HTML（含附件類型大小與圖片 alt 提示，只複製不發布）">
+          ♿ 複製無障礙 HTML
+        </button>
+        <button id="btn-open-forward-email" class="btn btn-outline btn-sm" type="button" title="純本機產生 mailto: 轉寄草稿（速件自動標【速件】，不連網不自動寄出）">
+          ✉️ 轉寄 Email
+        </button>
       </div>
     </div>
 
@@ -402,7 +408,7 @@
           <button id="btn-debug-attachments" class="btn-debug-link" type="button" title="複製去敏後的頁面結構以協助診斷">
             🔍 診斷
           </button>
-          <span id="footer-version" class="credit-version">v3.4.0</span>
+          <span id="footer-version" class="credit-version">v3.5.0</span>
         </div>
       </div>
     </footer>
@@ -538,6 +544,55 @@
         </button>
         <button id="btn-cancel-sign-template" class="btn btn-ghost btn-sm" type="button">
           取消
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 純本機轉寄 Email 視窗（mailto: 草稿＋自訂收件群組存本機，不連網不自動寄出） -->
+  <dialog id="email-forward-modal" class="help-modal">
+    <div class="help-modal-head">
+      <strong>✉️ 純本機轉寄 Email（mailto 草稿）</strong>
+      <button id="btn-close-email-modal" class="btn btn-ghost btn-xs" type="button">✕ 關閉</button>
+    </div>
+    <div class="help-modal-body">
+      <p class="help-safe-note">🔒 純本機產生 <code>mailto:</code> 連結，不連網、不自動寄送，請於您的信箱檢視後親自按送出。</p>
+
+      <label for="select-email-group" class="field-label mt-10">常用收件群組（自訂存本機）</label>
+      <div class="action-row" style="gap:6px;margin-top:4px;">
+        <select id="select-email-group" class="text-input" style="flex:1;"></select>
+        <button id="btn-delete-email-group" class="btn btn-ghost btn-xs" type="button" title="刪除選取群組">🗑 刪除</button>
+      </div>
+
+      <details style="margin-top:8px;">
+        <summary style="cursor:pointer;font-size:12px;font-weight:600;">＋ 新增／儲存自訂收件群組</summary>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+          <input id="input-email-group-name" type="text" class="text-input" placeholder="群組名稱（例：行政主管、學年主任）" />
+          <input id="input-email-group-addrs" type="text" class="text-input" placeholder="收件人 Email（逗號分隔）" />
+          <button id="btn-save-email-group" class="btn btn-outline btn-xs" type="button">💾 儲存收件群組</button>
+        </div>
+      </details>
+
+      <label for="input-email-to" class="field-label mt-10">收件人（可手動增修，逗號分隔）</label>
+      <input id="input-email-to" type="text" class="text-input" placeholder="a@example.edu.tw, b@example.edu.tw" />
+
+      <label for="input-email-subject" class="field-label mt-10">信件主旨（含文號，速件自動加【速件】）</label>
+      <input id="input-email-subject" type="text" class="text-input" />
+
+      <label for="input-email-body" class="field-label mt-10">信件內文（主旨／說明摘要／限辦日期）</label>
+      <textarea id="input-email-body" class="text-input" rows="7"></textarea>
+
+      <div id="email-modal-status" class="school-lookup-status warn hidden"></div>
+
+      <div class="school-modal-actions">
+        <a id="link-open-mailto" class="btn btn-accent btn-sm" href="mailto:" style="text-decoration:none;">
+          ✉️ 開啟信箱草稿
+        </a>
+        <button id="btn-copy-email-draft" class="btn btn-outline btn-sm" type="button">
+          📋 複製主旨與內文
+        </button>
+        <button id="btn-cancel-email-modal" class="btn btn-ghost btn-sm" type="button">
+          關閉
         </button>
       </div>
     </div>

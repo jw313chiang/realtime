@@ -39,6 +39,15 @@ import {
   upsertCustomTemplate,
   deleteCustomTemplate
 } from './lib/sign-templates.js';
+import { buildWcagBulletinHtml } from './lib/wcag-bulletin.js';
+import {
+  STORAGE_KEY_EMAIL_GROUPS,
+  normalizeEmailGroups,
+  upsertEmailGroup,
+  deleteEmailGroup,
+  buildForwardMailto,
+  parseEmailList
+} from './lib/email-forward.js';
 
 const STORAGE_KEY_HISTORY = 'nspsExtractHistory';
 const STORAGE_KEY_PREFS = 'nspsFormatPrefs';
@@ -168,6 +177,22 @@ const el = {
   btnCopyPlain: document.getElementById('btn-copy-plain'),
   btnDownloadTxt: document.getElementById('btn-download-txt'),
   btnDownloadDoc: document.getElementById('btn-download-doc'),
+  btnCopyWcag: document.getElementById('btn-copy-wcag'),
+  btnOpenForwardEmail: document.getElementById('btn-open-forward-email'),
+  emailForwardModal: document.getElementById('email-forward-modal'),
+  btnCloseEmailModal: document.getElementById('btn-close-email-modal'),
+  btnCancelEmailModal: document.getElementById('btn-cancel-email-modal'),
+  selectEmailGroup: document.getElementById('select-email-group'),
+  btnDeleteEmailGroup: document.getElementById('btn-delete-email-group'),
+  inputEmailGroupName: document.getElementById('input-email-group-name'),
+  inputEmailGroupAddrs: document.getElementById('input-email-group-addrs'),
+  btnSaveEmailGroup: document.getElementById('btn-save-email-group'),
+  inputEmailTo: document.getElementById('input-email-to'),
+  inputEmailSubject: document.getElementById('input-email-subject'),
+  inputEmailBody: document.getElementById('input-email-body'),
+  emailModalStatus: document.getElementById('email-modal-status'),
+  linkOpenMailto: document.getElementById('link-open-mailto'),
+  btnCopyEmailDraft: document.getElementById('btn-copy-email-draft'),
 
   calSelectionSummary: document.getElementById('cal-selection-summary'),
   btnToggleAllCal: document.getElementById('btn-toggle-all-cal'),
@@ -1940,6 +1965,20 @@ function initListeners() {
   el.btnCopyPlain.addEventListener('click', copyPlainToClipboard);
   el.btnDownloadTxt?.addEventListener('click', downloadBulletinAsText);
   el.btnDownloadDoc?.addEventListener('click', downloadBulletinAsWord);
+  el.btnCopyWcag?.addEventListener('click', copyWcagHtmlToClipboard);
+  el.btnOpenForwardEmail?.addEventListener('click', openForwardEmailModal);
+  el.btnCloseEmailModal?.addEventListener('click', () => el.emailForwardModal?.close?.());
+  el.btnCancelEmailModal?.addEventListener('click', () => el.emailForwardModal?.close?.());
+  el.emailForwardModal?.addEventListener('click', (e) => {
+    if (e.target === el.emailForwardModal) el.emailForwardModal.close();
+  });
+  el.selectEmailGroup?.addEventListener('change', applySelectedEmailGroup);
+  el.btnSaveEmailGroup?.addEventListener('click', saveNewEmailGroup);
+  el.btnDeleteEmailGroup?.addEventListener('click', removeSelectedEmailGroup);
+  el.inputEmailTo?.addEventListener('input', refreshMailtoHref);
+  el.inputEmailSubject?.addEventListener('input', refreshMailtoHref);
+  el.inputEmailBody?.addEventListener('input', refreshMailtoHref);
+  el.btnCopyEmailDraft?.addEventListener('click', copyForwardEmailDraft);
 
   el.btnToggleAllCal?.addEventListener('click', () => {
     const allChecked = state.events.every((e) => e.selected);
@@ -2014,6 +2053,7 @@ async function bootstrap() {
   const isSchoolConfigured = await loadSchoolConfig();
   await loadPreferences();
   await loadCustomSignTemplates();
+  await loadEmailRecipientGroups();
   const stored = await chrome.storage.local.get(STORAGE_KEY_HISTORY);
   state.history = Array.isArray(stored?.[STORAGE_KEY_HISTORY]) ? stored[STORAGE_KEY_HISTORY] : [];
   renderHistory();
@@ -2024,6 +2064,173 @@ async function bootstrap() {
   // 首次使用時自動開啟學校與公佈欄位置設定視窗
   if (!isSchoolConfigured) {
     openSchoolSetupModal();
+  }
+}
+
+/* ==================== v3.5.0：WCAG 無障礙 HTML 與純本機轉寄 Email ==================== */
+
+let emailRecipientGroups = [];
+
+async function copyWcagHtmlToClipboard() {
+  if (!state.parsed) {
+    showStatus('請先擷取公文或網頁內容後再複製無障礙 HTML。', 'warn');
+    return;
+  }
+  const title = (el.bulletinTitle?.value || '').trim();
+  const bodyHtml = el.bulletinEditor?.innerHTML || state.bulletin?.html || '';
+  const bodyPlainText = el.bulletinPlain?.value || state.bulletin?.plainText || '';
+  const selectedAttachments = Array.isArray(state.attachments)
+    ? state.attachments.filter((a) => a.selected !== false)
+    : [];
+
+  const wcag = buildWcagBulletinHtml({
+    title,
+    bodyHtml,
+    bodyPlainText,
+    parsed: state.parsed,
+    events: state.events || [],
+    attachments: selectedAttachments
+  });
+
+  try {
+    await navigator.clipboard.writeText(wcag.html);
+    const altNote = wcag.hasImageHint
+      ? `（偵測到 ${wcag.missingAltCount} 張圖片缺少 alt，已自動補上預設提醒，請發布前修改為具體描述）`
+      : '';
+    showStatus(`已複製 WCAG 無障礙 HTML（僅複製，未自動發布）${altNote}。`, 'success');
+  } catch (err) {
+    showStatus(`複製無障礙 HTML 失敗：${err?.message || '剪貼簿權限不足'}`, 'error');
+  }
+}
+
+async function loadEmailRecipientGroups() {
+  try {
+    const stored = await chrome.storage.local.get(STORAGE_KEY_EMAIL_GROUPS);
+    emailRecipientGroups = normalizeEmailGroups(stored?.[STORAGE_KEY_EMAIL_GROUPS]);
+  } catch {
+    emailRecipientGroups = [];
+  }
+  renderEmailGroupOptions();
+}
+
+function renderEmailGroupOptions() {
+  if (!el.selectEmailGroup) return;
+  el.selectEmailGroup.textContent = '';
+  const emptyOpt = document.createElement('option');
+  emptyOpt.value = '';
+  emptyOpt.textContent =
+    emailRecipientGroups.length > 0 ? '— 選擇常用收件群組帶入 —' : '（尚未建立收件群組，可點下方新增）';
+  el.selectEmailGroup.appendChild(emptyOpt);
+
+  for (const grp of emailRecipientGroups) {
+    const opt = document.createElement('option');
+    opt.value = grp.id;
+    opt.textContent = `${grp.name}（${grp.emails.length} 人）`;
+    el.selectEmailGroup.appendChild(opt);
+  }
+}
+
+function showEmailModalStatus(msg, isError = false) {
+  if (!el.emailModalStatus) return;
+  if (!msg) {
+    el.emailModalStatus.classList.add('hidden');
+    el.emailModalStatus.textContent = '';
+    return;
+  }
+  el.emailModalStatus.textContent = msg;
+  el.emailModalStatus.classList.remove('hidden');
+  el.emailModalStatus.classList.toggle('warn', isError);
+}
+
+function refreshMailtoHref() {
+  if (!el.linkOpenMailto) return;
+  const toList = parseEmailList(el.inputEmailTo?.value || '');
+  const subject = el.inputEmailSubject?.value || '';
+  const body = el.inputEmailBody?.value || '';
+  el.linkOpenMailto.href = `mailto:${toList.join(',')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+function applySelectedEmailGroup() {
+  const id = el.selectEmailGroup?.value || '';
+  if (!id) return;
+  const found = emailRecipientGroups.find((g) => g.id === id);
+  if (!found || !el.inputEmailTo) return;
+  el.inputEmailTo.value = found.emails.join(', ');
+  refreshMailtoHref();
+  showEmailModalStatus(`已帶入群組「${found.name}」（${found.emails.length} 筆收件人）。`);
+}
+
+async function saveNewEmailGroup() {
+  const res = upsertEmailGroup(emailRecipientGroups, {
+    name: el.inputEmailGroupName?.value || '',
+    emails: el.inputEmailGroupAddrs?.value || ''
+  });
+  if (!res.ok) {
+    showEmailModalStatus(res.error || '儲存失敗', true);
+    return;
+  }
+  emailRecipientGroups = res.groups;
+  await chrome.storage.local.set({ [STORAGE_KEY_EMAIL_GROUPS]: emailRecipientGroups });
+  renderEmailGroupOptions();
+  if (el.selectEmailGroup && res.saved?.id) {
+    el.selectEmailGroup.value = res.saved.id;
+    applySelectedEmailGroup();
+  }
+  if (el.inputEmailGroupName) el.inputEmailGroupName.value = '';
+  if (el.inputEmailGroupAddrs) el.inputEmailGroupAddrs.value = '';
+}
+
+async function removeSelectedEmailGroup() {
+  const id = el.selectEmailGroup?.value || '';
+  if (!id) {
+    showEmailModalStatus('請先選擇要刪除的收件群組。', true);
+    return;
+  }
+  const res = deleteEmailGroup(emailRecipientGroups, id);
+  if (!res.ok) {
+    showEmailModalStatus(res.error || '刪除失敗', true);
+    return;
+  }
+  emailRecipientGroups = res.groups;
+  await chrome.storage.local.set({ [STORAGE_KEY_EMAIL_GROUPS]: emailRecipientGroups });
+  renderEmailGroupOptions();
+  showEmailModalStatus('已刪除選取的收件群組。');
+}
+
+function openForwardEmailModal() {
+  if (!state.parsed) {
+    showStatus('請先擷取公文或網頁內容後再使用轉寄 Email。', 'warn');
+    return;
+  }
+  const firstEvent = Array.isArray(state.events)
+    ? state.events.find((e) => e.selected !== false) || state.events[0]
+    : null;
+  const deadlineText = firstEvent?.startDate || '';
+
+  const draft = buildForwardMailto({
+    parsed: state.parsed,
+    title: (el.bulletinTitle?.value || '').trim(),
+    summaryText: (el.bulletinPlain?.value || state.bulletin?.plainText || '').trim(),
+    deadlineText,
+    toEmails: el.inputEmailTo?.value || ''
+  });
+
+  if (el.inputEmailSubject) el.inputEmailSubject.value = draft.subject;
+  if (el.inputEmailBody) el.inputEmailBody.value = draft.body;
+  refreshMailtoHref();
+  showEmailModalStatus(
+    draft.isUrgent ? '⚡ 偵測為速件，已自動於主旨前加上【速件】。' : ''
+  );
+  el.emailForwardModal?.showModal?.();
+}
+
+async function copyForwardEmailDraft() {
+  const text = `主旨：${el.inputEmailSubject?.value || ''}\n\n${el.inputEmailBody?.value || ''}`;
+  try {
+    await navigator.clipboard.writeText(text);
+    showEmailModalStatus('已複製信件主旨與內文至剪貼簿。');
+  } catch (err) {
+    showEmailModalStatus(`複製失敗：${err?.message || '剪貼簿權限不足'}`, true);
   }
 }
 
