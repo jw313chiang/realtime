@@ -108,7 +108,7 @@
       <div id="status-banner" class="status-banner hidden" role="status" aria-live="polite"></div>
     </header>
 
-    <!-- 雙功能分頁列 -->
+    <!-- 功能分頁列 -->
     <nav class="tabs" role="tablist">
       <button
         id="tab-btn-bulletin"
@@ -131,6 +131,16 @@
       >
         📅 加入行事曆
         <span id="calendar-count-badge" class="badge">0</span>
+      </button>
+      <button
+        id="tab-btn-sign"
+        class="tab-btn"
+        role="tab"
+        aria-selected="false"
+        data-tab="sign"
+        type="button"
+      >
+        ✍️ 簽辦範本
       </button>
     </nav>
 
@@ -283,6 +293,69 @@
 
         <div id="calendar-events-list" class="events-list"></div>
       </section>
+
+      <!-- 分頁 3：簽辦範本（純本機範本管理與複製，不自動送出、不操作公文頁面） -->
+      <section id="panel-sign" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-row-between">
+            <label for="select-sign-template" class="field-label" style="margin-bottom:0;">
+              選擇簽辦範本
+            </label>
+            <button id="btn-add-sign-template" class="btn btn-secondary btn-xs" type="button">
+              ＋ 新增自訂
+            </button>
+          </div>
+
+          <div class="sign-select-row mt-6">
+            <select id="select-sign-template" class="compact-select sign-select" title="選擇內建或自訂簽辦範本"></select>
+          </div>
+
+          <div class="sign-meta-bar mt-8">
+            <span id="sign-meta-decision" class="chip chip-blue">決行層級：一層決行（校長）</span>
+            <span id="sign-meta-filing" class="chip chip-slate">檔號分類：未設定</span>
+          </div>
+
+          <div class="sign-manage-bar mt-8">
+            <span id="sign-template-source-hint" class="sign-source-hint">內建範本</span>
+            <div class="inline-btn-group">
+              <button id="btn-clone-sign-template" class="btn-inline-link" type="button" title="以目前範本為基底另存為自訂範本">
+                📑 另存自訂
+              </button>
+              <button id="btn-edit-sign-template" class="btn-inline-link hidden" type="button">
+                ✏️ 修改
+              </button>
+              <button id="btn-delete-sign-template" class="btn-inline-link btn-inline-danger hidden" type="button">
+                🗑️ 刪除
+              </button>
+            </div>
+          </div>
+
+          <div class="card-row-between mt-10">
+            <label for="sign-template-preview" class="field-label" style="margin-bottom:0;">
+              擬辦文字預覽（可直接編輯）
+            </label>
+            <button id="btn-reset-sign-preview" class="btn-inline-link" type="button" title="重新套用範本並帶入目前公文主旨與今日民國日期">
+              ↺ 重新套用
+            </button>
+          </div>
+          <textarea
+            id="sign-template-preview"
+            class="plain-editor"
+            rows="7"
+            placeholder="選擇範本後會自動帶入擬辦文字，可直接修改後複製貼上..."
+          ></textarea>
+          <p class="sign-var-hint">
+            💡 支援變數：<code>{主旨}</code>（自動帶入已擷取公文主旨）、<code>{日期}</code>（自動帶入今日民國年）。純本機複製貼上，絕不自動送出公文。
+          </p>
+
+          <div class="sign-actions mt-10">
+            <button id="btn-copy-sign-template" class="btn btn-accent btn-full" type="button">
+              📋 複製擬辦
+            </button>
+            <div id="sign-copy-feedback" class="sign-copy-feedback hidden" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- 固定於底部的快速輸出操作列（填表、複製轉貼、下載成檔皆 1 鍵完成） -->
@@ -404,6 +477,67 @@
         </button>
         <button id="btn-skip-school" class="btn btn-ghost btn-sm" type="button">
           先用預設值
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 新增／修改自訂簽辦範本視窗 -->
+  <dialog id="sign-template-modal" class="help-modal sign-modal">
+    <div class="help-modal-head">
+      <strong id="sign-modal-title">✍️ 新增自訂簽辦範本</strong>
+      <button id="btn-close-sign-modal" class="btn btn-ghost btn-xs" type="button">✕</button>
+    </div>
+    <div class="help-modal-body">
+      <input id="input-sign-id" type="hidden" value="" />
+
+      <label for="input-sign-name" class="field-label">範本名稱（必填）</label>
+      <input
+        id="input-sign-name"
+        type="text"
+        class="text-input"
+        placeholder="例如：陳核（校外教學）、會辦（總務處）"
+      />
+
+      <label for="input-sign-content" class="field-label mt-10">擬辦文字（必填，可使用 {主旨}、{日期}）</label>
+      <textarea
+        id="input-sign-content"
+        class="plain-editor"
+        rows="5"
+        placeholder="一、本案「{主旨}」（{日期}）...&#10;二、陳請 鈞長核示。"
+      ></textarea>
+
+      <label for="input-sign-decision" class="field-label mt-10">建議決行層級</label>
+      <input
+        id="input-sign-decision"
+        type="text"
+        class="text-input"
+        list="sign-decision-list"
+        placeholder="例如：一層決行（校長）"
+      />
+      <datalist id="sign-decision-list">
+        <option value="一層決行（校長）"></option>
+        <option value="二層決行（主任）"></option>
+        <option value="三層決行（組長）"></option>
+        <option value="依分層負責表核定"></option>
+      </datalist>
+
+      <label for="input-sign-filing" class="field-label mt-10">建議檔號分類（選填，預設留空）</label>
+      <input
+        id="input-sign-filing"
+        type="text"
+        class="text-input"
+        placeholder="留空，或依本機關檔號分類表自行填入"
+      />
+
+      <div id="sign-modal-error" class="school-lookup-status warn hidden"></div>
+
+      <div class="school-modal-actions">
+        <button id="btn-save-sign-template" class="btn btn-accent btn-sm" type="button">
+          💾 儲存範本
+        </button>
+        <button id="btn-cancel-sign-template" class="btn btn-ghost btn-sm" type="button">
+          取消
         </button>
       </div>
     </div>

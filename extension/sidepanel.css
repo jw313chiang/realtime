@@ -1339,6 +1339,92 @@ body {
   flex: 1;
 }
 
+/* Sign templates panel */
+.mt-6 {
+  margin-top: 6px;
+}
+
+.mt-8 {
+  margin-top: 8px;
+}
+
+.sign-select-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.sign-select {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.sign-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sign-manage-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--surface-muted);
+  border: 1px solid #e6edf5;
+}
+
+.sign-source-hint {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.btn-inline-danger {
+  color: var(--danger);
+}
+
+.sign-var-hint {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.sign-var-hint code {
+  background: #edf2f7;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  color: var(--primary);
+}
+
+.sign-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sign-copy-feedback {
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: #0d6847;
+  border: 1px solid #b5e3cf;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.sign-modal {
+  width: min(94vw, 400px);
+}
+
+
 
 
 
