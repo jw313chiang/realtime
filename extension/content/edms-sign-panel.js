@@ -31,8 +31,17 @@
 (function initNspsEdmsSignPanel() {
   'use strict';
 
+  // 雙重網域與路徑檢查（搭配 manifest matches，嚴格限定嘉義縣公文編輯器 /DocEditorHome*）
+  const hostname = String(window.location?.hostname || '').toLowerCase();
+  const pathname = String(window.location?.pathname || '');
+  if (hostname !== 'edmscloud.cyhg.gov.tw' || !pathname.startsWith('/DocEditorHome')) {
+    return;
+  }
+
   if (window !== window.top) return;
-  if (document.getElementById('nsps-edms-sign-root')) return;
+  if (window.__NSPS_EDMS_SIGN_PANEL_LOADED__ && document.getElementById('nsps-edms-sign-root')) return;
+  window.__NSPS_EDMS_SIGN_PANEL_LOADED__ = true;
+  console.info('[校務快轉] edms-sign-panel injected:', pathname);
 
   const CHANNEL = 'NSPS_EDMS_SIGN_BRIDGE';
   const BRIDGE_TIMEOUT_MS = 2500;
@@ -389,7 +398,7 @@
           <button type="button" class="btn-sm" id="btn-refresh">↻ 重新載入</button>
         </div>
       </div>
-      <button type="button" class="fab" id="btn-fab" aria-expanded="false">✍ 簽辦範本</button>
+      <button type="button" class="fab" id="nsps-edms-sign-fab" aria-expanded="false">✍ 簽辦範本</button>
     `;
 
     shadow.appendChild(style);
@@ -397,7 +406,7 @@
 
     const els = {
       panel: shadow.getElementById('panel'),
-      fab: shadow.getElementById('btn-fab'),
+      fab: shadow.getElementById('nsps-edms-sign-fab'),
       btnClose: shadow.getElementById('btn-close'),
       statusBox: shadow.getElementById('status-box'),
       builtinLabel: shadow.getElementById('builtin-label'),

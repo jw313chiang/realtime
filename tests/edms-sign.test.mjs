@@ -27,41 +27,49 @@ test('manifest 靜態合規：content_scripts 網域嚴格限定、雙世界配�
     manifest.host_permissions.includes('https://edmscloud.cyhg.gov.tw/*'),
     'host_permissions 應加入 https://edmscloud.cyhg.gov.tw/*'
   );
-  // 除了既有的 <all_urls>（既有擷取與公佈欄功能需要）外，不可擴大加入其他新網域
-  const extraHosts = manifest.host_permissions.filter(
-    (h) => h !== '<all_urls>' && h !== 'https://edmscloud.cyhg.gov.tw/*'
-  );
+  // 除了既有的 <all_urls> 與嘉義縣 EDMS/ODIS 網域外，不可擴大加入其他網域
+  const allowedHosts = new Set([
+    '<all_urls>',
+    'https://edmscloud.cyhg.gov.tw/*',
+    'https://odiscloud.cyhg.gov.tw/*'
+  ]);
+  const extraHosts = manifest.host_permissions.filter((h) => !allowedHosts.has(h));
   assert.deepEqual(extraHosts, [], 'host_permissions 不可擴大加入其他網域');
 
   assert.ok(Array.isArray(manifest.content_scripts), 'manifest 應宣告 content_scripts');
-  assert.equal(manifest.content_scripts.length, 2, '應有 MAIN 與 ISOLATED 兩組 content_scripts');
+  const edmsEntries = manifest.content_scripts.filter((cs) =>
+    cs.js?.some((f) => f.includes('edms-sign-'))
+  );
+  assert.equal(edmsEntries.length, 2, '應有 MAIN 與 ISOLATED 兩組 EDMS 簽辦 content_scripts');
 
-  for (const cs of manifest.content_scripts) {
+  for (const cs of edmsEntries) {
     assert.deepEqual(
       cs.matches,
       ['https://edmscloud.cyhg.gov.tw/DocEditorHome*'],
-      'content_scripts matches 應嚴格限定為嘉義縣公文編輯器 /DocEditorHome*'
+      'EDMS content_scripts matches 應嚴格限定為嘉義縣公文編輯器 /DocEditorHome*'
     );
     assert.ok(Array.isArray(cs.js) && cs.js.length === 1);
     const absScript = path.join(rootDir, 'extension', cs.js[0]);
     assert.equal(fs.existsSync(absScript), true, `注入腳本檔案應存在：${cs.js[0]}`);
   }
 
-  const mainEntry = manifest.content_scripts.find((c) => c.world === 'MAIN');
-  const panelEntry = manifest.content_scripts.find((c) => c.world === 'ISOLATED' || !c.world);
+  const mainEntry = edmsEntries.find((c) => c.world === 'MAIN');
+  const panelEntry = edmsEntries.find((c) => c.world === 'ISOLATED' || !c.world);
   assert.ok(mainEntry, '應有 MAIN world 腳本');
   assert.ok(panelEntry, '應有 ISOLATED world 面板腳本');
   assert.equal(mainEntry.js[0], 'content/edms-sign-main.js');
   assert.equal(panelEntry.js[0], 'content/edms-sign-panel.js');
 
   if (Array.isArray(manifest.web_accessible_resources)) {
-    for (const war of manifest.web_accessible_resources) {
-      assert.deepEqual(
-        war.matches,
-        ['https://edmscloud.cyhg.gov.tw/*'],
-        'web_accessible_resources matches 應嚴格限定為 edmscloud.cyhg.gov.tw'
-      );
-    }
+    const signWar = manifest.web_accessible_resources.find((w) =>
+      w.resources?.includes('lib/sign-templates.js')
+    );
+    assert.ok(signWar, '應開放 lib/sign-templates.js 給編輯器頁面');
+    assert.deepEqual(
+      signWar.matches,
+      ['https://edmscloud.cyhg.gov.tw/*'],
+      'sign-templates web_accessible_resources matches 應嚴格限定為 edmscloud.cyhg.gov.tw'
+    );
   }
 });
 
@@ -101,7 +109,12 @@ test('注入腳本靜態合規：保留 MIT 署名、零 CDN、不連網、絕�
 /**
  * 在 Node VM 沙箱載入 edms-sign-main.js 並回傳模擬發送 postMessage 的呼叫器
  */
-function loadMainScriptInSandbox({ telerikMap = {}, domElements = [], pathname = '/DocEditorHome' } = {}) {
+function loadMainScriptInSandbox({
+  telerikMap = {},
+  domElements = [],
+  hostname = 'edmscloud.cyhg.gov.tw',
+  pathname = '/DocEditorHome'
+} = {}) {
   const listeners = [];
   const replies = [];
 
@@ -138,7 +151,7 @@ function loadMainScriptInSandbox({ telerikMap = {}, domElements = [], pathname =
   }
 
   const sandboxWindow = {
-    location: { origin: 'https://edmscloud.cyhg.gov.tw', pathname },
+    location: { origin: `https://${hostname}`, hostname, pathname },
     document: mockDoc,
     Event: FakeEvent,
     getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }),
@@ -196,8 +209,23 @@ function loadMainScriptInSandbox({ telerikMap = {}, domElements = [], pathname =
     return replies[0];
   }
 
-  return { send };
+  return { send, listeners, window: sandboxWindow };
 }
+
+test('edms-sign-main 雙重網域／路徑守門：非 edmscloud /DocEditorHome 直接 return 不註冊監聽', () => {
+  const wrongHost = loadMainScriptInSandbox({
+    hostname: 'odiscloud.cyhg.gov.tw',
+    pathname: '/DocEditorHome'
+  });
+  assert.equal(wrongHost.listeners.length, 0, '在 odiscloud 網域絕不可掛載 edms-sign-main');
+  assert.equal(wrongHost.window.__NSPS_EDMS_SIGN_MAIN_LOADED__, undefined);
+
+  const wrongPath = loadMainScriptInSandbox({
+    hostname: 'edmscloud.cyhg.gov.tw',
+    pathname: '/HOME/Home_Splitter.aspx'
+  });
+  assert.equal(wrongPath.listeners.length, 0, '非 /DocEditorHome 路徑絕不可掛載 edms-sign-main');
+});
 
 test('edms-sign-main 模擬填入：Telerik 元件填入便簽與決行層級，檔號留空略過、有值才填', () => {
   let memoVal = '';

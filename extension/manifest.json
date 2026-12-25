@@ -14,7 +14,8 @@
   ],
   "host_permissions": [
     "<all_urls>",
-    "https://edmscloud.cyhg.gov.tw/*"
+    "https://edmscloud.cyhg.gov.tw/*",
+    "https://odiscloud.cyhg.gov.tw/*"
   ],
   "content_scripts": [
     {
@@ -36,6 +37,16 @@
       ],
       "world": "ISOLATED",
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://odiscloud.cyhg.gov.tw/USER/*"
+      ],
+      "js": [
+        "content/odis-archive-panel.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
@@ -45,6 +56,14 @@
       ],
       "matches": [
         "https://edmscloud.cyhg.gov.tw/*"
+      ]
+    },
+    {
+      "resources": [
+        "lib/odis-batch-archive.js"
+      ],
+      "matches": [
+        "https://odiscloud.cyhg.gov.tw/*"
       ]
     }
   ],

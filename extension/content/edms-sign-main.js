@@ -31,8 +31,16 @@
 (function initNspsEdmsSignMain() {
   'use strict';
 
+  // 雙重網域與路徑檢查（搭配 manifest matches，嚴格限定嘉義縣公文編輯器 /DocEditorHome*）
+  const hostname = String(window.location?.hostname || '').toLowerCase();
+  const pathname = String(window.location?.pathname || '');
+  if (hostname !== 'edmscloud.cyhg.gov.tw' || !pathname.startsWith('/DocEditorHome')) {
+    return;
+  }
+
   if (window.__NSPS_EDMS_SIGN_MAIN_LOADED__) return;
   window.__NSPS_EDMS_SIGN_MAIN_LOADED__ = true;
+  console.info('[校務快轉] edms-sign-main injected:', pathname);
 
   const CHANNEL = 'NSPS_EDMS_SIGN_BRIDGE';
   const EXCLUDE_FIELD_RE =
