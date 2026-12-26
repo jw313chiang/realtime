@@ -1,44 +1,67 @@
-:root,
-:root[data-theme="fresh"] {
-  --bg: #f1f5f9;
+:root {
+  /* 預設主力：東亞智慧行政（日本數位廳 × 新加坡 SGDS） */
+  --bg: #f1f6fc;
   --surface: #ffffff;
-  --surface-muted: #f8fafc;
-  --surface-hover: #eef2f7;
-  --border: #d8e2ee;
-  --border-strong: #bac8da;
-  --text: #0f172a;
-  --text-muted: #52647a;
-  --primary: #1d5fd1;
-  --primary-hover: #174da9;
-  --primary-soft: #e9f1fe;
-  --accent: #0d8258;
-  --accent-hover: #096846;
-  --accent-soft: #e6f7f0;
-  --danger: #c63636;
-  --radius: 10px;
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 -2px 10px rgba(15, 23, 42, 0.06);
+  --surface-muted: #f0f6fd;
+  --surface-hover: #e1eefc;
+  --border: #bfd4ec;
+  --border-strong: #92b4db;
+  --text: #161e29;
+  --text-muted: #4b5c73;
+  --primary: #0062b8;
+  --primary-hover: #004e94;
+  --primary-soft: #e3f0fd;
+  --accent: #0e8a5b;
+  --accent-hover: #0a6e48;
+  --accent-soft: #e2f7ee;
+  --danger: #c42b2b;
+  --radius: 12px;
+  --shadow-sm: 0 1px 3px rgba(0, 70, 140, 0.08);
+  --shadow-md: 0 -2px 12px rgba(0, 62, 128, 0.09);
 }
 
-:root[data-theme="warm"] {
-  --bg: #f3f2ee;
-  --surface: #fcfcfa;
-  --surface-muted: #f5f4ef;
-  --surface-hover: #eceae2;
-  --border: #dcd9d0;
-  --border-strong: #c4bfb2;
-  --text: #1e242b;
-  --text-muted: #5c636e;
-  --primary: #1e4b8f;
-  --primary-hover: #173b73;
-  --primary-soft: #e8eef7;
-  --accent: #157353;
-  --accent-hover: #105b41;
-  --accent-soft: #e7f4ee;
-  --danger: #b83232;
+:root[data-sf-theme="vibrant"] {
+  /* 切換鍵 B：晴空亮彩膠囊 */
+  --bg: #f4f8fc;
+  --surface: #ffffff;
+  --surface-muted: #f4f8fd;
+  --surface-hover: #eaf2fb;
+  --border: #dce7f5;
+  --border-strong: #bfd2ea;
+  --text: #161e29;
+  --text-muted: #4b5c73;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-soft: #e8f1ff;
+  --accent: #0ea472;
+  --accent-hover: #0b8c61;
+  --accent-soft: #e2f7ee;
+  --danger: #c42b2b;
+  --radius: 14px;
+  --shadow-sm: 0 2px 6px rgba(37, 99, 235, 0.09);
+  --shadow-md: 0 -2px 12px rgba(37, 99, 235, 0.1);
+}
+
+:root[data-sf-theme="civic"] {
+  /* 切換鍵 C：MODA × GOV.UK 觸感高對比 */
+  --bg: #f3f6fa;
+  --surface: #ffffff;
+  --surface-muted: #f1f5f9;
+  --surface-hover: #e6edf6;
+  --border: #cbd5e1;
+  --border-strong: #94a3b8;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --primary: #0f5bd6;
+  --primary-hover: #0b49ad;
+  --primary-soft: #e8f0fe;
+  --accent: #0d8a5c;
+  --accent-hover: #0a704a;
+  --accent-soft: #e6f6ef;
+  --danger: #c62828;
   --radius: 8px;
-  --shadow-sm: 0 1px 2px rgba(24, 30, 38, 0.06);
-  --shadow-md: 0 -2px 10px rgba(24, 30, 38, 0.06);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 -2px 10px rgba(15, 23, 42, 0.08);
 }
 
 * {

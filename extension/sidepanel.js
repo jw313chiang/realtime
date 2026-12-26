@@ -34,7 +34,9 @@ import {
   STORAGE_KEY_CUSTOM_SIGN_TEMPLATES,
   STORAGE_KEY_SIGN_ROLE,
   STORAGE_KEY_BUILTIN_OVERRIDES,
+  STORAGE_KEY_FILING_PRESETS,
   ROLE_PROFILES,
+  SCHOOL_FILING_REFERENCES,
   BUILTIN_SIGN_TEMPLATES,
   getTemplates,
   getTemplatesForRole,
@@ -43,7 +45,9 @@ import {
   upsertCustomTemplate,
   deleteCustomTemplate,
   upsertBuiltinOverride,
-  normalizeBuiltinOverrides
+  normalizeBuiltinOverrides,
+  normalizeFilingPresets,
+  upsertFilingPreset
 } from './lib/sign-templates.js';
 import { buildWcagBulletinHtml, auditWcagBulletin } from './lib/wcag-bulletin.js';
 import {
@@ -293,6 +297,8 @@ const el = {
   inputSignContent: document.getElementById('input-sign-content'),
   inputSignDecision: document.getElementById('input-sign-decision'),
   inputSignFiling: document.getElementById('input-sign-filing'),
+  inputSignRetention: document.getElementById('input-sign-retention'),
+  selectSignFilingRef: document.getElementById('select-sign-filing-ref'),
   signModalError: document.getElementById('sign-modal-error'),
   btnSaveSignTemplate: document.getElementById('btn-save-sign-template'),
   btnCancelSignTemplate: document.getElementById('btn-cancel-sign-template')
@@ -830,9 +836,45 @@ function showSignModalError(msg = '') {
   el.signModalError.classList.remove('hidden');
 }
 
-function openSignTemplateModal({ mode = 'add', template = null } = {}) {
+function populateSidepanelFilingRefSelect() {
+  if (!el.selectSignFilingRef) return;
+  el.selectSignFilingRef.textContent = '';
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = '— 選取學校常見單位與檔號參考（僅供參考，可自由調整）—';
+  el.selectSignFilingRef.appendChild(placeholder);
+  for (const group of SCHOOL_FILING_REFERENCES) {
+    const og = document.createElement('optgroup');
+    og.label = group.unit;
+    for (const item of group.items) {
+      const opt = document.createElement('option');
+      opt.value = `${item.code}|${item.retentionYears}`;
+      opt.textContent = `${item.code}｜${item.category}（${item.retentionYears}）`;
+      og.appendChild(opt);
+    }
+    el.selectSignFilingRef.appendChild(og);
+  }
+}
+
+async function openSignTemplateModal({ mode = 'add', template = null } = {}) {
   if (!el.signTemplateModal) return;
   showSignModalError('');
+  populateSidepanelFilingRefSelect();
+
+  let presetRetention = '';
+  if (template?.id) {
+    try {
+      const stored = await chrome.storage.local.get(STORAGE_KEY_FILING_PRESETS);
+      const presets = normalizeFilingPresets(stored?.[STORAGE_KEY_FILING_PRESETS]);
+      presetRetention = presets?.[template.id]?.retentionYears || '';
+      if (!template.filingCode && presets?.[template.id]?.filingCode && el.inputSignFiling) {
+        template = { ...template, filingCode: presets[template.id].filingCode };
+      }
+    } catch {
+      // 忽略
+    }
+  }
+  if (el.inputSignRetention) el.inputSignRetention.value = presetRetention;
 
   if (mode === 'edit' && template) {
     if (el.signModalTitle) {
@@ -893,13 +935,26 @@ async function handleSaveSignTemplate() {
       decisionLevel: el.inputSignDecision?.value?.trim() || '',
       filingCode: el.inputSignFiling?.value?.trim() || ''
     });
-    await chrome.storage.local
-      .set({ [STORAGE_KEY_BUILTIN_OVERRIDES]: state.builtinOverrides })
-      .catch(() => {});
+    const retentionVal = el.inputSignRetention?.value?.trim() || '';
+    const filingVal = el.inputSignFiling?.value?.trim() || '';
+    try {
+      const stored = await chrome.storage.local.get(STORAGE_KEY_FILING_PRESETS);
+      const nextPresets = upsertFilingPreset(
+        normalizeFilingPresets(stored?.[STORAGE_KEY_FILING_PRESETS]),
+        editingId,
+        { filingCode: filingVal, retentionYears: retentionVal }
+      );
+      await chrome.storage.local.set({
+        [STORAGE_KEY_BUILTIN_OVERRIDES]: state.builtinOverrides,
+        [STORAGE_KEY_FILING_PRESETS]: nextPresets
+      });
+    } catch {
+      // 忽略本機寫入例外
+    }
     state.selectedSignTemplateId = editingId;
     renderSignTemplateSelect();
     el.signTemplateModal?.close?.();
-    showStatus('✓ 已儲存內建範本個人微調設定（不影響升級，可隨時恢復預設）。', 'success');
+    showStatus('✓ 已儲存內建範本個人決行與檔號設定（與編輯器同步，可隨時恢復預設）。', 'success');
     return;
   }
 
@@ -918,6 +973,20 @@ async function handleSaveSignTemplate() {
 
   state.customSignTemplates = res.templates;
   state.selectedSignTemplateId = res.saved.id;
+  try {
+    const stored = await chrome.storage.local.get(STORAGE_KEY_FILING_PRESETS);
+    const nextPresets = upsertFilingPreset(
+      normalizeFilingPresets(stored?.[STORAGE_KEY_FILING_PRESETS]),
+      res.saved.id,
+      {
+        filingCode: el.inputSignFiling?.value?.trim() || '',
+        retentionYears: el.inputSignRetention?.value?.trim() || ''
+      }
+    );
+    await chrome.storage.local.set({ [STORAGE_KEY_FILING_PRESETS]: nextPresets });
+  } catch {
+    // 忽略本機寫入例外
+  }
   await saveCustomSignTemplates();
   renderSignTemplateSelect();
   renderSignRuleTemplateOptions();
@@ -1310,47 +1379,252 @@ async function resolveTargetExtractTab(explicitTabId = null) {
   return autoTab || currentActive || null;
 }
 
-async function extractFromActiveTab(targetTabId = null) {
+function isCyhgOfficialDocUrl(url) {
   try {
-    const tab = await resolveTargetExtractTab(targetTabId);
+    const u = new URL(String(url || ''));
+    const h = u.hostname.toLowerCase();
+    return (u.protocol === 'https:' || u.protocol === 'http:') && (h === 'edmscloud.cyhg.gov.tw' || h === 'odiscloud.cyhg.gov.tw');
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeDiagUrl(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl || ''));
+    if (u.protocol === 'http:' || u.protocol === 'https:') {
+      return `${u.origin}${u.pathname}`;
+    }
+    return `${u.protocol}//[system]`;
+  } catch {
+    return 'unknown';
+  }
+}
+
+function sanitizeDiagLine(line) {
+  return String(line || '')
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[EMAIL]')
+    .replace(/\b\d{6,14}\b/g, '[NUM]')
+    .replace(/=[^&\s"']+/g, '=***');
+}
+
+async function collectSanitizedAbortDiagnostic({ reason = '', tab = null, hasExpectedDocNo = false } = {}) {
+  const ver = chrome.runtime.getManifest?.().version || '';
+  const lines = [
+    `[校務快轉 v${ver} 去識別化自動診斷報告]`,
+    '說明：已去識別化，不含文號、主旨、姓名、公文內文、Cookie、Token 或網址查詢參數。',
+    `時間：${new Date().toISOString()}`,
+    `中止原因：${sanitizeDiagLine(reason)}`,
+    `目標頁面路徑：${tab?.url ? sanitizeDiagUrl(tab.url) : 'none'}`,
+    `具預期文號核對：${hasExpectedDocNo ? '是（文號已隱藏）' : '否'}`
+  ];
+
+  if (tab?.id && /^https?:\/\//i.test(tab.url || '')) {
+    try {
+      const res = await chrome.scripting.executeScript({
+        target: { tabId: tab.id, allFrames: true },
+        func: inspectAttachmentStructureInFrame
+      });
+      lines.push('');
+      lines.push('--- 去識別化框架與介面結構快照 ---');
+      let frameLogged = 0;
+      for (const item of res || []) {
+        const r = item?.result;
+        if (!r) continue;
+        frameLogged += 1;
+        lines.push(`[frameId=${item.frameId} visible=${r.isVisible} host=${r.host || ''} path=${r.path || ''}]`);
+        (r.snippets || []).slice(0, 25).forEach((s) => lines.push(`  ${sanitizeDiagLine(s)}`));
+      }
+      if (frameLogged === 0) {
+        lines.push('（無可讀取框架結構）');
+      }
+    } catch {
+      lines.push('');
+      lines.push('--- 去識別化框架與介面結構快照 ---');
+      lines.push('（目標頁面不允許腳本注入讀取結構）');
+    }
+  } else {
+    lines.push('結構快照：目標為系統頁面或無有效分頁，無法注入讀取。');
+  }
+
+  return lines.join('\r\n');
+}
+
+async function abortExtractAndCloseUi(message, diagContext = {}) {
+  const msg = String(message || '不能擷取：找不到正確的擷取頁面或特徵。');
+  showStatus(`${msg} 正在產生去識別化診斷…`, 'warn');
+  chrome.storage.local.remove('pendingContextExtract').catch(() => {});
+
+  let diagDownloadId = null;
+  let diagFilename = '';
+  try {
+    const reportText = await collectSanitizedAbortDiagnostic({
+      reason: diagContext.reason || msg,
+      tab: diagContext.tab || null,
+      hasExpectedDocNo: Boolean(diagContext.expectedDocDigits)
+    });
+    // 1. 同步複製剪貼簿備援
+    await pinManager.writeClipboardText(reportText).catch(() => {});
+    // 2. 下載 UTF-8 BOM 純文字診斷檔（背景自動嘗試開啟或定位於檔案總管）
+    const resp = await new Promise((resolve) =>
+      chrome.runtime.sendMessage({ type: 'OPEN_SANITIZED_DIAG_TXT', content: reportText }, (r) => resolve(r || {}))
+    );
+    if (typeof resp?.downloadId === 'number') {
+      diagDownloadId = resp.downloadId;
+      diagFilename = resp.filename || '';
+    }
+  } catch {
+    // 診斷產生失敗仍正常關閉插件
+  }
+
+  // 顯示 5 秒提示訊息；若系統政策阻擋自動開檔，點此按鈕（具真實使用者手勢）可直接用記事本／文字編輯開啟
+  const openAction =
+    typeof diagDownloadId === 'number'
+      ? {
+          label: '📝 以預設文字軟體開啟診斷檔',
+          onClick: () => {
+            try {
+              chrome.downloads.open(diagDownloadId);
+            } catch {
+              try {
+                chrome.downloads.show(diagDownloadId);
+              } catch {
+                // ignore
+              }
+            }
+          }
+        }
+      : null;
+
+  const fileHint = diagFilename ? `已存診斷檔 ${diagFilename} 並複製剪貼簿，` : '已複製去識別化診斷至剪貼簿，';
+  showStatus(`${msg} ${fileHint}5 秒後自動關閉。`, 'warn', openAction);
+
+  setTimeout(() => {
+    try {
+      if (pinManager.isPipActive()) {
+        pinManager.closePip();
+      }
+    } catch {
+      // ignore
+    }
+    try {
+      window.close();
+    } catch {
+      // ignore
+    }
+  }, 5000);
+}
+
+async function extractFromActiveTab(targetTabId = null, options = {}) {
+  const strictTabOnly = Boolean(options?.strictTabOnly);
+  const expectedDocDigits = String(options?.expectedDocNo || '').match(/\d{6,14}/)?.[0] || '';
+  let tab = null;
+  try {
+    if (strictTabOnly) {
+      if (!targetTabId) {
+        await abortExtractAndCloseUi('不能擷取：找不到目標公文頁面，即將關閉插件。', {
+          reason: 'strictTabOnly 缺少目標分頁 ID',
+          tab: null,
+          expectedDocDigits
+        });
+        return;
+      }
+      tab = await chrome.tabs.get(targetTabId).catch(() => null);
+      if (!tab?.id || !isCyhgOfficialDocUrl(tab.url || '')) {
+        await abortExtractAndCloseUi('不能擷取：目標分頁非嘉義縣公文頁面，即將關閉插件。', {
+          reason: '目標分頁非嘉義縣公文網域',
+          tab,
+          expectedDocDigits
+        });
+        return;
+      }
+    } else {
+      tab = await resolveTargetExtractTab(targetTabId);
+    }
 
     if (!tab?.id) {
-      showStatus('找不到可擷取的網頁或公文視窗，請確認頁面已開啟並按 🔄 重整。', 'error');
+      await abortExtractAndCloseUi('不能擷取：找不到可擷取的公文或網頁視窗，即將關閉插件。', {
+        reason: '找不到可擷取分頁',
+        tab: null,
+        expectedDocDigits
+      });
       return;
     }
 
     if (/^(?:chrome|edge|about|chrome-extension):/i.test(tab.url || '')) {
-      showStatus('目前選到瀏覽器系統頁，請在「來源」選單挑選公文視窗或外部網頁再試。', 'warn');
+      await abortExtractAndCloseUi('不能擷取：目前頁面為瀏覽器系統頁，即將關閉插件。', {
+        reason: '目前頁面為瀏覽器系統頁',
+        tab,
+        expectedDocDigits
+      });
       return;
     }
 
     await refreshSourceTabs();
     showStatus(`正在掃描「${(tab.title || '目標頁面').slice(0, 22)}」...`, 'info');
 
-    const injectionResults = await chrome.scripting.executeScript({
-      target: { tabId: tab.id, allFrames: true },
-      func: extractFrameContent
-    });
+    const maxAttempts = strictTabOnly && expectedDocDigits ? 3 : 1;
+    let best = null;
+    let matchedExpectedDoc = !expectedDocDigits;
 
-    const frames = injectionResults
-      .map((r) => (r.result ? { ...r.result, frameId: r.frameId } : null))
-      .filter(Boolean);
-    const best = selectBestFrameResult(frames, tab.id);
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const injectionResults = await chrome.scripting.executeScript({
+        target: { tabId: tab.id, allFrames: true },
+        func: extractFrameContent
+      });
+
+      const frames = injectionResults
+        .map((r) => (r.result ? { ...r.result, frameId: r.frameId } : null))
+        .filter(Boolean);
+      best = selectBestFrameResult(frames, tab.id);
+
+      if (expectedDocDigits) {
+        const allText = [
+          tab.title || '',
+          best?.text || '',
+          ...frames.map((f) => `${f.navDocNo || ''} ${f.title || ''} ${f.text || ''}`)
+        ].join('\n');
+        matchedExpectedDoc = allText.includes(expectedDocDigits);
+        if (matchedExpectedDoc && best?.text) break;
+        if (attempt < maxAttempts - 1) {
+          await new Promise((r) => setTimeout(r, 900));
+        }
+      } else {
+        break;
+      }
+    }
+
+    if (strictTabOnly && expectedDocDigits && !matchedExpectedDoc) {
+      await abortExtractAndCloseUi(
+        `不能擷取：找不到目標公文（文號 ${expectedDocDigits}）頁面或特徵，即將關閉插件。`,
+        {
+          reason: '目標公文文號未出現於分頁結構中',
+          tab,
+          expectedDocDigits
+        }
+      );
+      return;
+    }
 
     if (!best || !best.text) {
-      if (best?.isPdfPage) {
-        el.pasteDrawer.classList.remove('hidden');
-        showStatus(
-          '偵測到 PDF 檢視頁：請在 PDF 內按 Ctrl+A、Ctrl+C 後貼到上方文字框解析。',
-          'warn'
-        );
-      } else {
-        showStatus('無法從此頁面擷取文字，請反白選取文字後按右鍵擷取，或使用「📋 貼上」。', 'warn');
-      }
+      await abortExtractAndCloseUi(
+        best?.isPdfPage
+          ? '不能擷取：此頁為 PDF 檢視頁，無法自動擷取內容，即將關閉插件。'
+          : '不能擷取：找不到可擷取的公文或網頁內容特徵，即將關閉插件。',
+        {
+          reason: best?.isPdfPage ? '目標頁面為 PDF 檢視頁' : '目標頁面無可擷取內容特徵',
+          tab,
+          expectedDocDigits
+        }
+      );
       return;
     }
 
     state.lastExtractedTabId = tab.id;
+    state.lastExtractedNavDocNo =
+      expectedDocDigits ||
+      frames.map((f) => f.navDocNo || '').find(Boolean) ||
+      '';
     state.attachments = (best.attachments || []).map((a) => ({ ...a, downloaded: false }));
     renderAttachments();
 
@@ -1372,7 +1646,14 @@ async function extractFromActiveTab(targetTabId = null) {
       'success'
     );
   } catch (err) {
-    showStatus(`擷取失敗：${err?.message || '此頁面限制腳本存取，請改用「📋 貼上」。'}`, 'error');
+    await abortExtractAndCloseUi(
+      `不能擷取：${err?.message || '此頁面限制存取或找不到正確特徵'}，即將關閉插件。`,
+      {
+        reason: err?.message || '頁面腳本注入例外',
+        tab,
+        expectedDocDigits
+      }
+    );
   }
 }
 
@@ -1532,12 +1813,27 @@ async function tryChromeDownload(url, filename) {
   }
 }
 
+function resolveCaseFolderName() {
+  if (state.lastExtractedNavDocNo) return state.lastExtractedNavDocNo;
+  const parsedDocNo = String(state.parsed?.docNumber || '').trim();
+  if (parsedDocNo) {
+    const digits = parsedDocNo.match(/\d{6,14}/)?.[0];
+    return digits || parsedDocNo;
+  }
+  return el.bulletinTitle.value.trim() || state.bulletin.title || '公文附件';
+}
+
 async function downloadSingleAttachment(att) {
   if (!att) return false;
-  const folderName = el.bulletinTitle.value.trim() || state.bulletin.title || '公文附件';
+  const caseFolder = resolveCaseFolderName();
+
+  // 先通知 background.js 設定案號資料夾（讓公文系統原生點擊下載也能自動存入「下載/<案號>/」）
+  await new Promise((resolve) =>
+    chrome.runtime.sendMessage({ type: 'SET_DOWNLOAD_CASE_FOLDER', folder: caseFolder, ttlMs: 30000 }, () => resolve())
+  );
 
   if (att.kind === 'url' && att.href) {
-    const okWithFolder = await tryChromeDownload(att.href, buildDownloadPath(folderName, att.name));
+    const okWithFolder = await tryChromeDownload(att.href, buildDownloadPath(caseFolder, att.name));
     if (okWithFolder) return true;
 
     const okDefault = await tryChromeDownload(att.href, '');
@@ -1562,7 +1858,8 @@ async function downloadSelectedAttachments() {
     return;
   }
 
-  showStatus(`正在依序下載 ${selected.length} 個附件...`, 'info');
+  const caseFolder = resolveCaseFolderName();
+  showStatus(`正在依序下載 ${selected.length} 個附件至「下載/${caseFolder}/」...`, 'info');
   let okCount = 0;
 
   for (let i = 0; i < selected.length; i++) {
@@ -1583,10 +1880,18 @@ async function downloadSelectedAttachments() {
   }
 
   if (okCount > 0) {
-    showStatus(`已觸發下載 ${okCount} / ${selected.length} 個附件！`, 'success', {
-      label: '📂 開啟資料夾',
-      onClick: () => chrome.downloads?.showDefaultFolder?.()
-    });
+    showStatus(
+      `已完成 ${okCount}/${selected.length} 個附件下載，已存放於系統「下載/${caseFolder}/」資料夾。`,
+      'success',
+      {
+        label: '📂 開啟案號資料夾',
+        onClick: () => {
+          chrome.runtime.sendMessage({ type: 'SHOW_LAST_CASE_DOWNLOAD' }, (resp) => {
+            if (!resp?.ok) chrome.downloads?.showDefaultFolder?.();
+          });
+        }
+      }
+    );
   } else {
     showStatus('附件下載失敗，請確認原公文視窗仍開啟中。', 'error');
   }
@@ -1870,7 +2175,10 @@ async function consumePendingContextExtract() {
     });
     showStatus('已透過右鍵擷取選取文字！', 'success');
   } else if (pending.type === 'page') {
-    await extractFromActiveTab(pending.tabId || null);
+    await extractFromActiveTab(pending.tabId || null, {
+      strictTabOnly: Boolean(pending.strictDocOnly),
+      expectedDocNo: pending.expectedDocNo || ''
+    });
   }
 }
 
@@ -1979,6 +2287,15 @@ function initListeners() {
   el.btnDeleteSignTemplate?.addEventListener('click', () => {
     handleDeleteSignTemplate().catch(() => {});
   });
+  el.selectSignFilingRef?.addEventListener('change', () => {
+    const val = String(el.selectSignFilingRef.value || '').trim();
+    if (!val) return;
+    const [code, retention] = val.split('|');
+    if (code && el.inputSignFiling) el.inputSignFiling.value = code;
+    if (retention && el.inputSignRetention) el.inputSignRetention.value = retention;
+    el.selectSignFilingRef.value = '';
+  });
+
   el.btnSaveSignTemplate?.addEventListener('click', () => {
     handleSaveSignTemplate().catch(() => {});
   });
@@ -2636,14 +2953,20 @@ async function resetDefaultSignKeywordRules() {
 }
 
 const STORAGE_KEY_UI_THEME = 'nspsUiTheme';
-let currentUiTheme = 'fresh';
+const SP_THEME_ORDER = ['asiagov', 'vibrant', 'civic'];
+const SP_THEME_LABELS = { asiagov: '東亞智慧', vibrant: '晴空亮彩', civic: 'MODA 觸感' };
+let currentUiTheme = 'asiagov';
 
 function applySidepanelTheme(theme) {
-  currentUiTheme = theme === 'warm' ? 'warm' : 'fresh';
-  document.documentElement.setAttribute('data-theme', currentUiTheme);
+  currentUiTheme = SP_THEME_ORDER.includes(theme) ? theme : 'asiagov';
+  if (currentUiTheme === 'asiagov') {
+    document.documentElement.removeAttribute('data-sf-theme');
+  } else {
+    document.documentElement.setAttribute('data-sf-theme', currentUiTheme);
+  }
   const btn = document.getElementById('btn-ui-theme');
   if (btn) {
-    btn.textContent = currentUiTheme === 'warm' ? '🎨 溫潤' : '🎨 清新';
+    btn.textContent = `🎨 ${SP_THEME_LABELS[currentUiTheme]}`;
   }
 }
 
@@ -2652,19 +2975,20 @@ async function initSidepanelThemeSwitcher() {
     const stored = await chrome.storage.local.get(STORAGE_KEY_UI_THEME);
     applySidepanelTheme(stored?.[STORAGE_KEY_UI_THEME]);
   } catch {
-    applySidepanelTheme('fresh');
+    applySidepanelTheme('asiagov');
   }
   const btn = document.getElementById('btn-ui-theme');
   if (btn) {
     btn.addEventListener('click', async () => {
-      const next = currentUiTheme === 'warm' ? 'fresh' : 'warm';
+      const idx = SP_THEME_ORDER.indexOf(currentUiTheme);
+      const next = SP_THEME_ORDER[(idx + 1) % SP_THEME_ORDER.length];
       applySidepanelTheme(next);
       try {
         await chrome.storage.local.set({ [STORAGE_KEY_UI_THEME]: next });
       } catch {
         // 忽略本機寫入例外
       }
-      showStatus(next === 'warm' ? '已切換介面風格：溫潤公務極簡風（同步所有公文頁）' : '已切換介面風格：現代教育清新風（同步所有公文頁）', 'success');
+      showStatus(`已切換介面風格：${SP_THEME_LABELS[next]}（同步所有公文頁）`, 'success');
     });
   }
   if (chrome?.storage?.onChanged) {

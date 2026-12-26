@@ -123,15 +123,30 @@ export function inferFilenameFromUrlOrLabel(label = '', href = '', downloadAttr 
 }
 
 /**
- * 組合 Chrome downloads API 使用的相對子資料夾路徑（下載/南新公佈欄附件/<公告名>/<檔名>）
- * @param {string} bulletinTitle
+ * 正規化案號資料夾名稱（優先取案號／公文文號，無案號時退回安全標題）
+ * @param {string} caseNoOrTitle
+ * @param {string} [fallback='公文附件']
+ * @returns {string}
+ */
+export function normalizeCaseFolderName(caseNoOrTitle = '', fallback = '公文附件') {
+  const raw = String(caseNoOrTitle || '').trim();
+  if (!raw) return sanitizeFilename(fallback, '公文附件');
+  // 若為校內案號／總收文號（如 1150006198 或含「文號：1150006198」），優先取乾淨數字案號
+  const pureCase = raw.match(/^(?:(?:公文)?(?:案號|文號)\s*[：:]?\s*)?(\d{6,14})$/);
+  if (pureCase) return pureCase[1];
+  return sanitizeFilename(raw, fallback).slice(0, 32).trim();
+}
+
+/**
+ * 組合 Chrome downloads API 使用的相對子資料夾路徑（系統「下載/<案號>/<檔名>」）
+ * @param {string} caseNoOrTitle 案號（優先）或公文標題
  * @param {string} filename
  * @returns {string}
  */
-export function buildDownloadPath(bulletinTitle = '', filename = 'attachment') {
-  const safeFolder = sanitizeFilename(bulletinTitle || '公文附件', '公文附件').slice(0, 32).trim();
+export function buildDownloadPath(caseNoOrTitle = '', filename = 'attachment') {
+  const safeFolder = normalizeCaseFolderName(caseNoOrTitle, '公文附件');
   const safeFile = sanitizeFilename(filename, 'attachment');
-  return `南新公佈欄附件/${safeFolder}/${safeFile}`;
+  return `${safeFolder}/${safeFile}`;
 }
 
 /**

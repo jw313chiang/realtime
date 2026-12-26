@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "校務快轉",
-  "version": "3.9.0",
+  "version": "4.0.0",
   "description": "從公文系統（含彈出視窗）或外部網頁一鍵擷取資料與附件，支援全視窗最上層置頂浮動操作，純本機整理南新公佈欄公告並匯入行事曆。",
   "permissions": [
     "activeTab",
@@ -10,7 +10,8 @@
     "storage",
     "contextMenus",
     "tabs",
-    "downloads"
+    "downloads",
+    "downloads.open"
   ],
   "host_permissions": [
     "<all_urls>",
@@ -74,7 +75,8 @@
       "resources": [
         "lib/sign-templates.js",
         "lib/sign-recommender.js",
-        "lib/selector-health.js"
+        "lib/selector-health.js",
+        "lib/decision-opinion-cache.js"
       ],
       "matches": [
         "https://edmscloud.cyhg.gov.tw/*"
@@ -85,7 +87,8 @@
         "lib/odis-batch-archive.js",
         "lib/odis-inline-actions.js",
         "lib/email-forward.js",
-        "lib/selector-health.js"
+        "lib/selector-health.js",
+        "lib/decision-opinion-cache.js"
       ],
       "matches": [
         "https://odiscloud.cyhg.gov.tw/*"

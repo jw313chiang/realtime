@@ -199,6 +199,8 @@
 
     const headerMap = mod.mapHeaderColumns(headers);
     const ruNiAvailable = mod.canUseSelectOnlyRuNi(headerMap);
+    const decisionUnitIdx = headers.findIndex((h) => /決行單位/.test(h));
+    const decisionBossIdx = headers.findIndex((h) => /決行長官/.test(h));
 
     const bodyRows = Array.from(table.querySelectorAll('tbody tr, tr')).filter((tr) => {
       if (tr === headerRow) return false;
@@ -212,9 +214,17 @@
     });
 
     const items = [];
+    const readCleanCellText = (cell) => {
+      if (!cell) return '';
+      const clone = cell.cloneNode(true);
+      for (const injected of clone.querySelectorAll('.nsps-inline-action-bar, .nsps-opinion-pill, .nsps-unit-opinions')) {
+        injected.remove();
+      }
+      return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+    };
     bodyRows.forEach((tr, idx) => {
       const cells = Array.from(tr.querySelectorAll(':scope > td'));
-      const texts = cells.map((c) => (c.textContent || '').replace(/\s+/g, ' ').trim());
+      const texts = cells.map(readCleanCellText);
 
       if (texts.every((t) => !t)) return;
 
@@ -223,6 +233,15 @@
       const nextBtnId = nextBtnEl?.id || '';
       const rowId = nextBtnId || `fki-row-${idx}-${mapped.docNo !== '未辨識' ? mapped.docNo : idx}`;
 
+      const decisionUnit = decisionUnitIdx >= 0 ? texts[decisionUnitIdx] || '' : '';
+      const decisionBoss = decisionBossIdx >= 0 ? texts[decisionBossIdx] || '' : '';
+      // 將「校長室」等決行單位轉成自然簽辦身分（例：校長）
+      const defaultSignerRole = /校長/.test(decisionUnit)
+        ? '校長'
+        : decisionUnit
+          ? decisionUnit.replace(/室$|處$/, '主任')
+          : decisionBoss || '決行長官';
+
       items.push({
         id: rowId,
         rowIndex: idx,
@@ -230,6 +249,7 @@
         subject: mapped.subject,
         decisionDate: mapped.decisionDate,
         decision: mapped.decision,
+        defaultSignerRole,
         rowEl: tr,
         nextBtnEl,
         nextBtnId
@@ -396,8 +416,94 @@
     const fkiGridHeaders = (fkiGrid.headers || []).map((h) => sanitize(h)).filter(Boolean);
     const ibtnNextCount = fkiGrid.table ? fkiGrid.table.querySelectorAll(IBTN_NEXT_SELECTOR).length : 0;
 
+    // 僅檢視 FKI_GRID1 第一筆資料列的欄位結構與按鈕開啟方式（嚴格去敏，不含文號、主旨、姓名或參數值）
+    let firstRowInspect = null;
+    if (fkiGrid.table) {
+      const firstDataRow = Array.from(fkiGrid.table.querySelectorAll('tbody tr, tr')).find((tr) => {
+        if (tr === fkiGrid.headerRow) return false;
+        if (tr.closest('thead') || tr.closest('tfoot')) return false;
+        if (tr.closest('table') !== fkiGrid.table) return false;
+        if (tr.querySelectorAll('th').length > 0 && tr.querySelectorAll('td').length === 0) return false;
+        return tr.querySelectorAll(':scope > td').length >= 3 && isVisible(tr);
+      });
+      if (firstDataRow) {
+        const sanitizeHandler = (raw) => {
+          const s = String(raw || '').replace(/\s+/g, ' ').trim();
+          if (!s) return '';
+          // 只保留函式名與 .aspx 路徑，移除所有括號內實參與查詢字串
+          const fnMatches = Array.from(s.matchAll(/([A-Za-z_$][A-Za-z0-9_$.]{1,40})\s*\(/g)).map((m) => m[1]);
+          const pathMatches = Array.from(s.matchAll(/([A-Za-z0-9_./-]+\.aspx)/gi)).map((m) => m[1]);
+          return Array.from(new Set([...fnMatches, ...pathMatches])).slice(0, 5).join(' | ');
+        };
+        const cells = Array.from(firstDataRow.querySelectorAll(':scope > td'));
+        firstRowInspect = {
+          cellCount: cells.length,
+          cells: cells.map((td, idx) => {
+            const hiddenInputs = Array.from(td.querySelectorAll('input[type="hidden"]')).map((i) => i.id || i.name || 'hidden');
+            const controls = Array.from(td.querySelectorAll('a, button, input[type="image"], input[type="button"], img[onclick]'))
+              .filter((el) => !el.closest('.nsps-inline-action-bar'))
+              .slice(0, 6)
+              .map((el) => ({
+                tag: el.tagName.toLowerCase(),
+                id: el.id || '',
+                titleOrAlt: sanitize(el.getAttribute('title') || el.getAttribute('alt') || ''),
+                handlerSummary: sanitizeHandler(el.getAttribute('onclick') || el.getAttribute('href') || '')
+              }));
+            return {
+              colIndex: idx,
+              header: fkiGridHeaders[idx] || '',
+              hasTitleAttr: Boolean(td.getAttribute('title')),
+              hiddenInputs: hiddenInputs.slice(0, 5),
+              controls
+            };
+          })
+        };
+      }
+    }
+
+    // 檢視 GdocDetailWinOpen 的呼叫參數結構與腳本來源（嚴格去敏：不含文號、主旨、姓名或參數實值）
+    const detailLink = document.getElementById('FKI_GRID1_FKI_GDOC_SHOW4_0');
+    const detailOnclickRaw = String(detailLink?.getAttribute('onclick') || detailLink?.getAttribute('href') || '');
+    const argBlockMatch = detailOnclickRaw.match(/GdocDetailWinOpen\s*\(([^)]*)\)/i);
+    const argShapes = argBlockMatch
+      ? argBlockMatch[1]
+          .split(',')
+          .map((arg, i) => {
+            const trimmed = arg.trim();
+            const isQuoted = /^['"].*['"]$/.test(trimmed);
+            const inner = isQuoted ? trimmed.slice(1, -1) : trimmed;
+            const kind = /^\d+$/.test(inner)
+              ? `num(len=${inner.length})`
+              : /^[A-Za-z0-9_-]+$/.test(inner)
+                ? `code(len=${inner.length})`
+                : `str(len=${inner.length})`;
+            return { index: i, quoted: isQuoted, kind };
+          })
+      : [];
+
+    const scriptSrcs = Array.from(document.querySelectorAll('script[src]'))
+      .map((s) => String(s.getAttribute('src') || '').split(/[?#]/)[0])
+      .filter((src) => /gdoc|gdms|list|comm|lib|user/i.test(src))
+      .slice(0, 15);
+
+    const inlineDetailSnippet = Array.from(document.querySelectorAll('script:not([src])'))
+      .map((s) => s.textContent || '')
+      .find((txt) => /GdocDetailWinOpen/i.test(txt));
+    const detailFnMatch = inlineDetailSnippet
+      ? inlineDetailSnippet.match(/GdocDetailWinOpen[\s\S]{0,400}/i)?.[0] || ''
+      : '';
+
+    const detailOpenInspect = {
+      foundDetailControl: Boolean(detailLink),
+      argCount: argShapes.length,
+      argShapes,
+      relatedScriptSrcs: scriptSrcs,
+      inlineSnippetFound: Boolean(detailFnMatch),
+      inlineSnippetPaths: Array.from(new Set(Array.from(detailFnMatch.matchAll(/([A-Za-z0-9_./-]+\.aspx)/gi)).map((m) => m[1])))
+    };
+
     return {
-      schemaVersion: 4,
+      schemaVersion: 6,
       sanitized: true,
       note: '已去敏：不含文號、主旨、姓名、欄位值、Cookie、Token 或網址查詢參數',
       pathname: String(window.location?.pathname || ''),
@@ -405,6 +511,8 @@
       fkiGridId: fkiGrid.table?.id || '',
       fkiGridHeaders,
       ibtnNextCount,
+      detailOpenInspect,
+      firstRowInspect,
       tableCount: tables.length,
       tables: tables.slice(0, 20),
       archiveButtonCandidates: buttons
@@ -455,58 +563,73 @@
       :host {
         all: initial;
         font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-        --bg: #f1f5f9;
+        /* 預設主力：東亞智慧行政 */
+        --bg: #f1f6fc;
         --surface: #ffffff;
-        --surface-muted: #f8fafc;
-        --surface-hover: #eef2f7;
-        --border: #d8e2ee;
-        --border-strong: #bac8da;
-        --text: #0f172a;
-        --text-muted: #52647a;
-        --primary: #1d5fd1;
-        --primary-hover: #174da9;
-        --primary-soft: #e9f1fe;
-        --danger: #c63636;
-        --danger-hover: #a52828;
-        --safe-bg: #e6f7f0;
-        --safe-border: #a6e3c9;
-        --safe-text: #0a6c49;
-        --warn-bg: #fff8e6;
-        --warn-border: #f5d27b;
-        --warn-text: #92400e;
-        --radius-xs: 5px;
-        --radius-sm: 8px;
-        --radius-md: 10px;
+        --surface-muted: #f0f6fd;
+        --surface-hover: #e1eefc;
+        --border: #bfd4ec;
+        --border-strong: #92b4db;
+        --text: #161e29;
+        --text-muted: #4b5c73;
+        --primary: #0062b8;
+        --primary-hover: #004e94;
+        --primary-soft: #e3f0fd;
+        --primary-lip: 0 2px 6px rgba(0, 98, 184, 0.25);
+        --save-lip: none;
+        --danger: #c42b2b;
+        --danger-hover: #a02121;
+        --safe-bg: #e2f7ee;
+        --safe-border: #7adbb5;
+        --safe-text: #076944;
+        --warn-bg: #fef7e0;
+        --warn-border: #ecc154;
+        --warn-text: #7d4a05;
+        --radius-xs: 6px;
+        --radius-sm: 7px;
+        --radius-md: 12px;
         --radius-lg: 14px;
-        --shadow-modal: 0 20px 44px rgba(15, 23, 42, 0.24);
+        --shadow-modal: 0 18px 42px rgba(0, 62, 128, 0.22);
         --transition: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        --press: scale(0.96);
       }
-      :host([data-theme="warm"]) {
-        --bg: #f3f2ee;
-        --surface: #fcfcfa;
-        --surface-muted: #f5f4ef;
-        --surface-hover: #eceae2;
-        --border: #dcd9d0;
-        --border-strong: #c4bfb2;
-        --text: #1e242b;
-        --text-muted: #5c636e;
-        --primary: #1e4b8f;
-        --primary-hover: #173b73;
-        --primary-soft: #e8eef7;
-        --danger: #b83232;
-        --danger-hover: #962626;
-        --safe-bg: #e7f4ee;
-        --safe-border: #b3decb;
-        --safe-text: #0f6246;
-        --warn-bg: #fef6e6;
-        --warn-border: #f0d192;
-        --warn-text: #854d0e;
-        --radius-xs: 4px;
+      :host([data-sf-theme="vibrant"]) {
+        /* 切換鍵 B：晴空亮彩膠囊 */
+        --bg: #f4f8fc;
+        --surface-muted: #f4f8fd;
+        --surface-hover: #eaf2fb;
+        --border: #dce7f5;
+        --border-strong: #bfd2ea;
+        --primary: #2563eb;
+        --primary-hover: #1d4ed8;
+        --primary-soft: #e8f1ff;
+        --primary-lip: 0 2px 7px rgba(37, 99, 235, 0.28);
+        --save-lip: none;
+        --radius-xs: 10px;
+        --radius-sm: 999px;
+        --radius-md: 14px;
+        --radius-lg: 18px;
+        --transition: 190ms cubic-bezier(0.34, 1.56, 0.64, 1);
+        --press: scale(0.96);
+      }
+      :host([data-sf-theme="civic"]) {
+        /* 切換鍵 C：MODA × GOV.UK 觸感高對比 */
+        --bg: #f3f6fa;
+        --surface-muted: #f1f5f9;
+        --surface-hover: #e6edf6;
+        --border: #cbd5e1;
+        --border-strong: #94a3b8;
+        --primary: #0f5bd6;
+        --primary-hover: #0b49ad;
+        --primary-soft: #e8f0fe;
+        --primary-lip: inset 0 -2px 0 rgba(7, 36, 92, 0.35);
+        --save-lip: inset 0 -2px 0 #cbd5e1;
+        --radius-xs: 5px;
         --radius-sm: 6px;
-        --radius-md: 8px;
+        --radius-md: 10px;
         --radius-lg: 12px;
-        --shadow-modal: 0 18px 40px rgba(15, 23, 42, 0.22);
-        --transition: 140ms ease;
+        --transition: 120ms ease;
+        --press: translateY(1px);
       }
       * { box-sizing: border-box; }
       svg { display: inline-block; vertical-align: middle; flex-shrink: 0; }
@@ -620,21 +743,22 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        height: 30px;
-        padding: 0 11px;
+        height: 31px;
+        padding: 0 12px;
         border-radius: var(--radius-sm);
         border: 1px solid var(--border);
         background: var(--surface-muted);
         color: var(--text);
         font-size: 12px;
-        font-weight: 600;
+        font-weight: 700;
         cursor: pointer;
+        box-shadow: var(--save-lip);
         transition: all var(--transition);
       }
       .btn:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--border-strong); }
-      .btn:active:not(:disabled) { transform: scale(0.97); }
-      .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-      .btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+      .btn:active:not(:disabled) { transform: var(--press); box-shadow: none; }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+      .btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; box-shadow: var(--primary-lip); }
       .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
       .btn-danger { background: var(--danger); border-color: var(--danger); color: #ffffff; }
       .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
@@ -645,6 +769,7 @@
       tr:hover td { background: var(--surface-muted); }
       .pill-runi { display: inline-block; padding: 2px 8px; border-radius: var(--radius-xs); background: var(--safe-bg); color: var(--safe-text); font-weight: 700; font-size: 11px; }
       .pill-other { display: inline-block; padding: 2px 8px; border-radius: var(--radius-xs); background: var(--surface-muted); border: 1px solid var(--border); color: var(--text-muted); font-size: 11px; }
+      .pill-opinion-warn { display: inline-block; padding: 2px 8px; border-radius: var(--radius-xs); background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text); font-weight: 700; font-size: 11px; margin-top: 3px; }
       .alert-box { padding: 10px 12px; border-radius: var(--radius-sm); font-size: 12px; line-height: 1.5; border: 1px solid var(--border); background: var(--surface-muted); }
       .alert-warn { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn-text); }
       .alert-ok { border-color: var(--safe-border); background: var(--safe-bg); color: var(--safe-text); }
@@ -712,6 +837,8 @@
           <div class="toolbar">
             <div class="toolbar-left">
               <input type="text" id="input-archive-search" class="search-input" placeholder="搜尋文號、主旨或決行日期…" />
+              <button type="button" class="btn" id="btn-prefetch-opinions" title="逐件背景唯讀開啟目前頁面尚未讀取的決行公文，擷取最高與各級批示後自動關閉，讀完本頁自動停止">🔍 預讀本頁批示</button>
+              <button type="button" class="btn" id="btn-clear-refetch" title="清空目前快取的裁示意見並重新抓取本頁決行公文">🗑 清空重抓</button>
               <button type="button" class="btn" id="btn-only-runi">只勾「如擬」</button>
               <button type="button" class="btn" id="btn-uncheck-all">全部取消</button>
               <button type="button" class="btn" id="btn-rescan">↻ 重新掃描</button>
@@ -746,10 +873,10 @@
                 <thead>
                   <tr>
                     <th style="width:42px;">選取</th>
-                    <th style="width:160px;">文號</th>
+                    <th style="width:120px;">文號</th>
                     <th>主旨</th>
-                    <th style="width:96px;">決行日期</th>
-                    <th style="width:110px;">結案方式／決行</th>
+                    <th style="width:92px;">決行日期</th>
+                    <th style="width:190px;">結案方式／決行</th>
                   </tr>
                 </thead>
                 <tbody id="doc-tbody"></tbody>
@@ -786,6 +913,8 @@
       btnClose: shadow.getElementById('btn-close'),
       btnCancelBottom: shadow.getElementById('btn-cancel-bottom'),
       inputSearch: shadow.getElementById('input-archive-search'),
+      btnPrefetchOpinions: shadow.getElementById('btn-prefetch-opinions'),
+      btnClearRefetch: shadow.getElementById('btn-clear-refetch'),
       btnOnlyRuNi: shadow.getElementById('btn-only-runi'),
       btnUncheckAll: shadow.getElementById('btn-uncheck-all'),
       btnRescan: shadow.getElementById('btn-rescan'),
@@ -812,7 +941,23 @@
       btnStartSubmit: shadow.getElementById('btn-start-submit')
     };
 
+    let opinionCacheMod = null;
+    let opinionCacheMap = {};
+    async function refreshOpinionCache() {
+      try {
+        if (!opinionCacheMod) {
+          opinionCacheMod = await import(chrome.runtime.getURL('lib/decision-opinion-cache.js'));
+        }
+        const stored = await chrome.storage.local.get(opinionCacheMod.STORAGE_KEY_DECISION_OPINIONS);
+        opinionCacheMap = opinionCacheMod.normalizeOpinionCache(stored?.[opinionCacheMod.STORAGE_KEY_DECISION_OPINIONS]);
+      } catch {
+        opinionCacheMap = {};
+      }
+    }
+
     let currentTableEl = null;
+    let isPrefetching = false;
+    let prefetchStopRequested = false;
 
     function getVisibleItems() {
       return mod.filterArchiveItems(scannedItems, searchQuery);
@@ -826,8 +971,20 @@
         ? `已勾選 ${n} / 顯示 ${visibleCount} / 共 ${total} 件`
         : `已勾選 ${n} / 共 ${total} 件`;
       els.btnStartSubmit.textContent = `送出已勾選（${n} 件）`;
-      els.btnStartSubmit.disabled = isRunning || n === 0;
-      els.btnOnlyRuNi.disabled = isRunning || !canSelectRuNi || visibleCount === 0;
+      els.btnStartSubmit.disabled = isRunning || isPrefetching || n === 0;
+      els.btnOnlyRuNi.disabled = isRunning || isPrefetching || !canSelectRuNi || visibleCount === 0;
+      if (els.btnPrefetchOpinions) {
+        const missingCount = scannedItems.filter((it) => !it.cachedOpinion).length;
+        els.btnPrefetchOpinions.disabled = isRunning || (!isPrefetching && missingCount === 0);
+        els.btnPrefetchOpinions.textContent = isPrefetching
+          ? '⏹ 停止預讀'
+          : missingCount > 0
+            ? `🔍 預讀本頁批示 (${missingCount})`
+            : '✔ 本頁批示已齊全';
+      }
+      if (els.btnClearRefetch) {
+        els.btnClearRefetch.disabled = isRunning || isPrefetching || scannedItems.length === 0;
+      }
       els.btnOnlyRuNi.title = canSelectRuNi
         ? '僅勾選目前顯示列中結案方式／決行結果整句為「如擬」的公文'
         : '未辨識到「結案方式／決行結果」欄位，已停用';
@@ -876,11 +1033,66 @@
         tdDate.textContent = item.decisionDate || '未辨識';
 
         const tdDec = document.createElement('td');
-        const pill = document.createElement('span');
-        const exact = mod.isExactRuNi(item.decision);
-        pill.className = exact ? 'pill-runi' : 'pill-other';
-        pill.textContent = item.decision || '未辨識';
-        tdDec.appendChild(pill);
+
+        // 依各級簽辦身分呈現（校長置頂，接著各級主任／單位，例：校長：如擬、會計主任：…）
+        // 注意：若僅有未署名的「統整意見」，絕不拿原表「決行單位（校長室）」硬冠上「校長：」，避免張冠李戴
+        const roleEntries = Array.isArray(item.unitOpinions) ? [...item.unitOpinions] : [];
+        const normTop = String(item.cachedOpinion || '').replace(/\s+/g, '');
+        if (item.cachedOpinion && !roleEntries.some((u) => String(u.opinion || '').replace(/\s+/g, '') === normTop)) {
+          roleEntries.push({
+            unit: '統整意見',
+            opinion: item.cachedOpinion
+          });
+        }
+        // 確保有明確署名的「校長」排在最前面，未署名「統整意見」排在後面
+        roleEntries.sort((a, b) => {
+          const score = (u) => (/校長/.test(u || '') ? 2 : u === '統整意見' ? 0 : 1);
+          return score(b.unit) - score(a.unit);
+        });
+
+        const shownSet = new Set();
+        const namedOpinionTexts = new Set(
+          roleEntries
+            .filter((e) => e.unit && e.unit !== '統整意見')
+            .map((e) => String(e.opinion || '').replace(/^(?:統整意見|決行意見|意見)\s*[：:]\s*/, '').replace(/\s+/g, ''))
+        );
+        let renderedCount = 0;
+        for (const entry of roleEntries.slice(0, 6)) {
+          const opText = String(entry.opinion || '')
+            .replace(/^(?:統整意見|決行意見|簽核意見|批示|意見)\s*[：:]\s*/g, '')
+            .trim();
+          const roleName = String(entry.unit || '').trim();
+          const normOpKey = opText.replace(/\s+/g, '');
+          // 若已有具名簽辦身分涵蓋相同意見文字，不再重複顯示「統整意見」備援列
+          if (roleName === '統整意見' && namedOpinionTexts.has(normOpKey)) continue;
+          const dedupeKey = `${roleName}|${normOpKey}`;
+          if (!opText || shownSet.has(dedupeKey)) continue;
+          shownSet.add(dedupeKey);
+
+          const opExact = mod.isExactRuNi(opText);
+          const opPill = document.createElement('div');
+          opPill.className = opExact ? 'pill-runi' : 'pill-opinion-warn';
+          if (renderedCount > 0) opPill.style.marginTop = '3px';
+          const labelText = roleName ? `${roleName}：${opText}` : opText;
+          opPill.textContent = labelText;
+          opPill.title = labelText;
+          tdDec.appendChild(opPill);
+          renderedCount += 1;
+        }
+
+        // 結案方式欄不顯示「存查」；僅於完全未讀取到批示時顯示提示（若原表本身非存查且為有效批示則保留）
+        if (renderedCount === 0) {
+          const rawDec = String(item.decision || '').trim();
+          const pill = document.createElement('span');
+          if (rawDec && rawDec !== '存查' && rawDec !== '未辨識') {
+            pill.className = mod.isExactRuNi(rawDec) ? 'pill-runi' : 'pill-other';
+            pill.textContent = rawDec;
+          } else {
+            pill.className = 'pill-other';
+            pill.textContent = '尚未讀取批示';
+          }
+          tdDec.appendChild(pill);
+        }
 
         tr.append(tdCheck, tdDoc, tdSub, tdDate, tdDec);
         els.tbody.appendChild(tr);
@@ -889,15 +1101,32 @@
       updateCounters();
     }
 
-    function rescan() {
+    async function rescan() {
+      await refreshOpinionCache();
       const { table, canSelectRuNi: ruNiOk, items } = scanDocumentRows(mod);
       currentTableEl = table;
-      canSelectRuNi = ruNiOk;
-      scannedItems = items;
+      let hasAnyCachedOpinion = false;
+      scannedItems = items.map((item) => {
+        const normNo = opinionCacheMod ? opinionCacheMod.normalizeDocNo(item.docNo) : '';
+        const cachedObj = normNo ? opinionCacheMap[normNo] : null;
+        const cached = cachedObj?.opinion || '';
+        const unitOpinions = Array.isArray(cachedObj?.unitOpinions) ? cachedObj.unitOpinions : [];
+        if (cached || unitOpinions.length > 0) hasAnyCachedOpinion = true;
+        // 安全比對：若任一級意見含非「如擬」的實質指示（如會計主任提醒勿採購），「只勾如擬」保守不自動勾選
+        const hasOtherDirective = unitOpinions.some((u) => u.opinion && !mod.isExactRuNi(u.opinion));
+        const effectiveDecision = hasOtherDirective ? unitOpinions.find((u) => !mod.isExactRuNi(u.opinion))?.opinion || cached : cached || item.decision;
+        return {
+          ...item,
+          cachedOpinion: cached,
+          unitOpinions,
+          effectiveDecision
+        };
+      });
+      canSelectRuNi = ruNiOk || hasAnyCachedOpinion;
       searchQuery = '';
       if (els.inputSearch) els.inputSearch.value = '';
       // 安全預設：重新掃描後一律全部不勾選
-      selectedIds = mod.createDefaultSelection(items);
+      selectedIds = mod.createDefaultSelection(scannedItems);
       els.confirmBox.classList.remove('show');
       renderRows();
     }
@@ -942,12 +1171,12 @@
     });
 
     // 供頂部工具條「📦 批次歸檔 (N)」或決行頁列內「歸檔」按鈕呼叫（仍嚴格經過二次確認）
-    window.addEventListener('nsps:open-batch-archive', (ev) => {
+    window.addEventListener('nsps:open-batch-archive', async (ev) => {
       if (isRunning) return;
       const focusDocNo = String(ev?.detail?.focusDocNo || '').trim();
       els.backdrop.classList.add('open');
       els.resultBox.classList.add('hidden');
-      rescan();
+      await rescan();
       if (focusDocNo) {
         const target = scannedItems.find((it) => it.docNo === focusDocNo);
         if (target) {
@@ -988,9 +1217,107 @@
       renderRows();
     });
 
+    async function runPageOpinionPrefetch() {
+      // 嚴格只預讀「目前頁面」尚未快取批示的決行公文，全程背景靜默執行、讀完本頁自動停止，不顯現進度方塊與停止按鈕
+      const targets = scannedItems.filter((it) => !it.cachedOpinion && it.rowEl?.isConnected);
+      if (targets.length === 0) return;
+
+      isPrefetching = true;
+      prefetchStopRequested = false;
+      els.confirmBox.classList.remove('show');
+      els.progressBox.classList.add('hidden');
+      updateCounters();
+
+      let updated = 0;
+      for (let i = 0; i < targets.length; i++) {
+        if (prefetchStopRequested) break;
+        const item = targets[i];
+        if (els.btnPrefetchOpinions) {
+          els.btnPrefetchOpinions.textContent = `🔍 背景預讀中 (${i + 1}/${targets.length})`;
+        }
+
+        // 僅觸發該列「公文檢視／簽辦」圖示（FKI_GRID1_ibtnSIGN_*），嚴格排除 ibtnNext 歸檔鈕
+        const viewBtn = item.rowEl.querySelector('input[id^="FKI_GRID1_ibtnSIGN_"]');
+        if (!viewBtn || !isVisible(viewBtn)) continue;
+
+        await new Promise((resolve) =>
+          chrome.runtime.sendMessage({ type: 'PREFETCH_OPINION_PREPARE', docNo: item.docNo }, () => resolve())
+        );
+        viewBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+
+        const waitRes = await new Promise((resolve) =>
+          chrome.runtime.sendMessage({ type: 'PREFETCH_OPINION_WAIT', timeoutMs: 8500 }, (resp) => resolve(resp || {}))
+        );
+        if (waitRes?.status === 'captured') {
+          updated += 1;
+        }
+        await refreshOpinionCache();
+        scannedItems = scannedItems.map((row) => {
+          const normNo = opinionCacheMod ? opinionCacheMod.normalizeDocNo(row.docNo) : '';
+          const cachedObj = normNo ? opinionCacheMap[normNo] : null;
+          const cached = cachedObj?.opinion || '';
+          const unitOpinions = Array.isArray(cachedObj?.unitOpinions) ? cachedObj.unitOpinions : [];
+          const hasOtherDirective = unitOpinions.some((u) => u.opinion && !mod.isExactRuNi(u.opinion));
+          const effectiveDecision = hasOtherDirective
+            ? unitOpinions.find((u) => !mod.isExactRuNi(u.opinion))?.opinion || cached
+            : cached || row.decision;
+          return { ...row, cachedOpinion: cached, unitOpinions, effectiveDecision };
+        });
+        if (updated > 0) canSelectRuNi = true;
+        renderRows();
+
+        if (!prefetchStopRequested && i < targets.length - 1) {
+          await new Promise((r) => setTimeout(r, 350));
+        }
+      }
+
+      isPrefetching = false;
+      prefetchStopRequested = false;
+      els.progressBox.classList.add('hidden');
+      updateCounters();
+    }
+
+    els.btnPrefetchOpinions?.addEventListener('click', async () => {
+      if (isRunning) return;
+      if (isPrefetching) {
+        prefetchStopRequested = true;
+        chrome.runtime.sendMessage({ type: 'PREFETCH_OPINION_CANCEL' }, () => {});
+        return;
+      }
+      await runPageOpinionPrefetch();
+    });
+
+    els.btnClearRefetch?.addEventListener('click', async () => {
+      if (isRunning || isPrefetching) return;
+      try {
+        if (!opinionCacheMod) {
+          opinionCacheMod = await import(chrome.runtime.getURL('lib/decision-opinion-cache.js'));
+        }
+        const key = opinionCacheMod.STORAGE_KEY_DECISION_OPINIONS;
+        const stored = await chrome.storage.local.get(key);
+        const nextCache = opinionCacheMod.normalizeOpinionCache(stored?.[key]);
+        // 僅清除目前頁面公文的舊快取並立即重抓
+        for (const item of scannedItems) {
+          const normNo = opinionCacheMod.normalizeDocNo(item.docNo);
+          if (normNo && Object.prototype.hasOwnProperty.call(nextCache, normNo)) {
+            delete nextCache[normNo];
+          }
+        }
+        await chrome.storage.local.set({ [key]: nextCache });
+      } catch {
+        // 忽略本機寫入例外
+      }
+      await rescan();
+      await runPageOpinionPrefetch();
+    });
+
     els.btnOnlyRuNi.addEventListener('click', () => {
       if (isRunning || !canSelectRuNi) return;
-      selectedIds = mod.selectOnlyExactRuNi(getVisibleItems());
+      const visibleForCheck = getVisibleItems().map((it) => ({
+        ...it,
+        decision: it.effectiveDecision || it.decision
+      }));
+      selectedIds = mod.selectOnlyExactRuNi(visibleForCheck);
       els.confirmBox.classList.remove('show');
       renderRows();
     });
@@ -1085,8 +1412,8 @@
     });
 
     const applyArchiveTheme = (theme) => {
-      if (theme === 'warm') host.setAttribute('data-theme', 'warm');
-      else host.removeAttribute('data-theme');
+      if (theme === 'vibrant' || theme === 'civic') host.setAttribute('data-sf-theme', theme);
+      else host.removeAttribute('data-sf-theme');
     };
     chrome.storage.local.get('nspsUiTheme').then((res) => applyArchiveTheme(res?.nspsUiTheme)).catch(() => {});
     if (chrome?.storage?.onChanged) {

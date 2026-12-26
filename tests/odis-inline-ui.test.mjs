@@ -9,6 +9,7 @@ import {
   STORAGE_KEY_PENDING_SIGN_HINT,
   normalizeInlinePrefs,
   mapInlineListHeaders,
+  isForwardOnlyActionMenu,
   getRowActionConfig,
   buildInlineBulletinText,
   formatDocListForCopy,
@@ -21,33 +22,39 @@ const rootDir = path.resolve(__dirname, '..');
 const FORBIDDEN_CDN_RE =
   /(?:cdn\.tailwindcss|cdn\.jsdelivr|unpkg\.com|cdnjs\.cloudflare|fonts\.googleapis|fonts\.gstatic|esm\.sh|gstatic\.com\/antigravity)/i;
 
-test('v3.8.0 表格內嵌按鈕配置：存檔僅於決行公文頁出現，其餘分頁為送校網／轉寄／簽辦', () => {
+test('v3.8.0 表格內嵌按鈕配置：存檔僅於決行公文頁出現，按鈕統一為貼網並取消精簡切換', () => {
   assert.equal(STORAGE_KEY_INLINE_PREFS, 'nspsOdisInlinePrefs');
   assert.equal(STORAGE_KEY_PENDING_SIGN_HINT, 'nspsPendingSignHint');
   assert.deepEqual(normalizeInlinePrefs(), { hidden: false, compact: false });
 
-  // 一般分頁（主辦／受會／會核）：不含存檔
-  const normalActs = getRowActionConfig({ isCommitPage: false, compact: false });
+  // 一般分頁（主辦／受會／會核）：貼網、轉寄、簽辦（不含存檔）
+  const normalActs = getRowActionConfig({ isCommitPage: false });
   assert.deepEqual(
     normalActs.map((a) => a.key),
     ['bulletin', 'forward', 'sign']
   );
+  assert.equal(normalActs.find((a) => a.key === 'bulletin').label, '貼網');
 
-  // 決行公文頁（Commit）：送校網、存檔、轉寄、歸檔（開啟二次確認）
-  const commitActs = getRowActionConfig({ isCommitPage: true, compact: false });
+  // 決行公文頁（Commit）：貼網、存檔、轉寄、歸檔（開啟二次確認）
+  const commitActs = getRowActionConfig({ isCommitPage: true });
   assert.deepEqual(
     commitActs.map((a) => a.key),
     ['bulletin', 'save', 'forward', 'archive']
   );
+  assert.equal(commitActs.find((a) => a.key === 'bulletin').label, '貼網');
+  assert.equal(commitActs.find((a) => a.key === 'save').label, '存檔');
+  assert.equal(commitActs.find((a) => a.key === 'archive').label, '歸檔');
 
-  // 精簡模式隱藏圖示、保留清晰中文短字
-  const compactActs = getRowActionConfig({ isCommitPage: true, compact: true });
-  assert.equal(compactActs.find((a) => a.key === 'save').label, '存檔');
-  assert.equal(compactActs.find((a) => a.key === 'save').icon, '');
-  assert.equal(compactActs.find((a) => a.key === 'archive').label, '歸檔');
-  const compactNormal = getRowActionConfig({ isCommitPage: false, compact: true });
-  assert.equal(compactNormal.find((a) => a.key === 'sign').label, '簽辦');
-  assert.equal(compactNormal.find((a) => a.key === 'sign').icon, '');
+  // 僅含「承辦資訊」「併辦/彙辦」兩項處理選單的公文：只保留「轉寄」按鈕
+  assert.equal(isForwardOnlyActionMenu(['處理', '承辦資訊', '併辦/彙辦']), true);
+  assert.equal(isForwardOnlyActionMenu(['承辦資訊', '併辦/彙辦', '公文內容', '銷號']), false);
+  assert.equal(isForwardOnlyActionMenu(['退分', '併辦/彙辦', '簽核流程', '紙本簽核']), false);
+  const forwardOnlyActs = getRowActionConfig({ isCommitPage: false, onlyForward: true });
+  assert.deepEqual(
+    forwardOnlyActs.map((a) => a.key),
+    ['forward']
+  );
+  assert.equal(forwardOnlyActs[0].label, '轉寄');
 });
 
 test('v3.8.0 清單表頭對應、複製清單、送校網文字與決行存檔摘要檔', () => {
@@ -100,8 +107,20 @@ test('v3.8.0 靜態合規：manifest 網域限定、MIT 署名、零 CDN、排�
   assert.ok(inlineUiSrc.includes('nsps-odis-inline-toolbar'), '應包含頂部工具條');
   assert.ok(inlineUiSrc.includes('/^\\/USER\\//i.test(pathname)'), '應涵蓋 /USER/ 下所有主辦公文／受會／決行／會核分頁');
   assert.ok(inlineUiSrc.includes('不會進入批次歸檔'), '決行頁列內歸檔按鈕應為單筆確認歸檔，不進入批次歸檔視窗');
+  assert.equal(inlineUiSrc.includes('nsps-pill-ver'), false, '四個分頁工具條尾端不應顯示版本號');
+  assert.equal(inlineUiSrc.includes('切精簡'), false, '四個分頁工具條應已取消完整／精簡切換按鈕');
+  assert.ok(inlineUiSrc.includes('BULLETIN_EXTRACT_PREPARE'), '貼網按鈕應串接開啟公文並自動擷取完整內容與附件');
+  assert.ok(inlineUiSrc.includes('openForwardModal') && inlineUiSrc.includes('FORWARD_FETCH_DOC_PREPARE'), '轉寄按鈕應開啟頁內預覽與群組選擇視窗並支援按需補抓完整公文');
+
+  const bgSrc = fs.readFileSync(path.join(rootDir, 'extension/background.js'), 'utf8');
+  assert.ok(bgSrc.includes('BULLETIN_EXTRACT_PREPARE') && bgSrc.includes('scheduleBulletinPageExtract'), 'background.js 應於公文分頁載入完成後執行整頁多框架擷取');
+  assert.ok(bgSrc.includes('FORWARD_FETCH_DOC_PREPARE') && bgSrc.includes('extractForwardSummaryInFrame'), 'background.js 應支援轉寄按需背景補抓完整公文摘要與附件清單');
+  assert.ok(bgSrc.includes('isCyhgDocUrl') && bgSrc.includes('strictDocOnly: true'), '貼網擷取應嚴格限定嘉義縣公文網域並傳遞 strictDocOnly');
+  assert.ok(bgSrc.includes('OPEN_SANITIZED_DIAG_TXT') && bgSrc.includes('chrome.downloads.open'), '找不到正確頁面時應匯出去識別化診斷檔並以系統預設文字軟體開啟');
 
   const sidepanelJs = fs.readFileSync(path.join(rootDir, 'extension/sidepanel.js'), 'utf8');
+  assert.ok(sidepanelJs.includes('strictTabOnly') && sidepanelJs.includes('expectedDocDigits'), 'sidepanel 應於貼網模式下嚴格鎖定指定公文分頁並核對文號，不引用其他網頁資料');
+  assert.ok(sidepanelJs.includes('abortExtractAndCloseUi') && sidepanelJs.includes('collectSanitizedAbortDiagnostic'), '找不到正確擷取頁面或特徵時應自動去敏診斷、匯出至文字軟體並自動關閉插件視窗');
   assert.ok(sidepanelJs.includes('調整內建簽辦範本（個人微調）'), 'openSignTemplateModal 應支援修改內建範本');
   assert.equal(sidepanelJs.includes("mode === 'edit' && template && !template.builtin"), false, '不可阻擋內建範本修改');
 

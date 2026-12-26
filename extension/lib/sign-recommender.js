@@ -10,17 +10,19 @@
  *   License: MIT License
  */
 
-import { resolveTemplateFiling } from './sign-templates.js';
+import { resolveTemplateFiling, getScenarioLabel } from './sign-templates.js';
 
 export const STORAGE_KEY_SIGN_RULES = 'nspsSignKeywordRules';
 
 /**
  * 預設去識別化主旨關鍵字推薦規則（皆不編造學校檔號，由使用者自行於個人檔號對照表或規則中設定）
+ * 支援指定嘉義縣承辦情境（archive / reply / paper / create）。
  */
 export const DEFAULT_SIGN_KEYWORD_RULES = Object.freeze([
   Object.freeze({
     id: 'rule-budget',
     name: '經費／補助類',
+    scenario: 'create',
     keywords: Object.freeze(['經費', '補助', '請購', '核銷', '預算', '採購']),
     templateId: 'chenhe-budget',
     filingCode: '',
@@ -29,14 +31,34 @@ export const DEFAULT_SIGN_KEYWORD_RULES = Object.freeze([
   Object.freeze({
     id: 'rule-deadline',
     name: '限期填報／函復類',
+    scenario: 'reply',
     keywords: Object.freeze(['填報', '函復', '回復', '期限內', '限期', '提報', '回報']),
     templateId: 'reply-deadline',
     filingCode: '',
     retentionYears: ''
   }),
   Object.freeze({
+    id: 'rule-paper',
+    name: '紙本來文類',
+    scenario: 'paper',
+    keywords: Object.freeze(['紙本', '實體來文', '郵寄來文', '親送']),
+    templateId: 'paper-handle',
+    filingCode: '',
+    retentionYears: ''
+  }),
+  Object.freeze({
+    id: 'rule-create',
+    name: '自創簽稿類',
+    scenario: 'create',
+    keywords: Object.freeze(['簽請', '自創', '計畫核定', '簽呈']),
+    templateId: 'create-general',
+    filingCode: '',
+    retentionYears: ''
+  }),
+  Object.freeze({
     id: 'rule-huiban',
     name: '跨處室會辦類',
+    scenario: 'create',
     keywords: Object.freeze(['會辦', '會請', '卓參', '協辦', '跨處室']),
     templateId: 'huiban',
     filingCode: '',
@@ -45,6 +67,7 @@ export const DEFAULT_SIGN_KEYWORD_RULES = Object.freeze([
   Object.freeze({
     id: 'rule-zhuanzhi',
     name: '研習／活動／轉知公告類',
+    scenario: 'archive',
     keywords: Object.freeze(['研習', '公告', '轉知', '活動', '比賽', '競賽', '營隊', '宣導', '講座']),
     templateId: 'zhuanzhi',
     filingCode: '',
@@ -53,6 +76,7 @@ export const DEFAULT_SIGN_KEYWORD_RULES = Object.freeze([
   Object.freeze({
     id: 'rule-cuncha',
     name: '備查／存查類',
+    scenario: 'archive',
     keywords: Object.freeze(['知悉', '備查', '存查', '周知', '週知']),
     templateId: 'cuncha',
     filingCode: '',
@@ -106,6 +130,7 @@ export function normalizeKeywordRules(raw) {
     out.push({
       id,
       name,
+      scenario: String(item.scenario || '').trim(),
       keywords,
       templateId,
       filingCode: String(item.filingCode || '').trim(),
@@ -132,6 +157,7 @@ export function upsertKeywordRule(rules = [], draft = {}) {
   const saved = {
     id,
     name,
+    scenario: String(draft?.scenario || '').trim(),
     keywords,
     templateId,
     filingCode: String(draft?.filingCode || '').trim(),
@@ -170,7 +196,16 @@ export function deleteKeywordRule(rules = [], id = '') {
 export function recommendTemplateBySubject(subject = '', templates = [], rules, filingPresets = {}) {
   const cleanSubject = String(subject ?? '').replace(/\s+/g, ' ').trim();
   if (!cleanSubject || !Array.isArray(templates) || templates.length === 0) {
-    return { matched: false, template: null, matchedKeywords: [], ruleName: '', filingCode: '', retentionYears: '' };
+    return {
+      matched: false,
+      template: null,
+      matchedKeywords: [],
+      ruleName: '',
+      scenario: '',
+      scenarioLabel: '',
+      filingCode: '',
+      retentionYears: ''
+    };
   }
 
   const ruleList = normalizeKeywordRules(rules);
@@ -187,12 +222,15 @@ export function recommendTemplateBySubject(subject = '', templates = [], rules, 
     const score = matchedKeywords.length * 100 + matchedKeywords.reduce((sum, kw) => sum + kw.length, 0);
     if (!best || score > best.score) {
       const presetFiling = resolveTemplateFiling(tpl, filingPresets);
+      const scenario = String(rule.scenario || tpl.scenario || '').trim();
       best = {
         score,
         matched: true,
         template: tpl,
         matchedKeywords,
         ruleName: rule.name,
+        scenario,
+        scenarioLabel: getScenarioLabel(scenario),
         filingCode: rule.filingCode || presetFiling.filingCode,
         retentionYears: rule.retentionYears || presetFiling.retentionYears
       };
@@ -200,7 +238,16 @@ export function recommendTemplateBySubject(subject = '', templates = [], rules, 
   }
 
   if (!best) {
-    return { matched: false, template: null, matchedKeywords: [], ruleName: '', filingCode: '', retentionYears: '' };
+    return {
+      matched: false,
+      template: null,
+      matchedKeywords: [],
+      ruleName: '',
+      scenario: '',
+      scenarioLabel: '',
+      filingCode: '',
+      retentionYears: ''
+    };
   }
 
   return {
@@ -208,6 +255,8 @@ export function recommendTemplateBySubject(subject = '', templates = [], rules, 
     template: best.template,
     matchedKeywords: best.matchedKeywords,
     ruleName: best.ruleName,
+    scenario: best.scenario,
+    scenarioLabel: best.scenarioLabel,
     filingCode: best.filingCode,
     retentionYears: best.retentionYears
   };

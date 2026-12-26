@@ -39,7 +39,7 @@ test('簽辦範本模組包含至少 6 種白話內建範本且不編造檔號�
     'chenhe-general': '本案擬依來文辦理，陳請核示。',
     'chenhe-budget': '本案所需經費擬由相關預算支應，陳請核示。',
     huiban: '本案擬敬會{單位}表示意見後，再陳請核示。',
-    cuncha: '本案擬存查備參。',
+    cuncha: '本案擬陳閱後存查。',
     zhuanzhi: '本案擬公告周知，並請相關人員配合辦理。',
     'reply-deadline': '本案擬依限回覆，陳請核示。'
   };
@@ -239,7 +239,7 @@ test('會辦「敬會{單位}」變數、可自訂處室清單與個人檔號對
   });
 });
 
-test('v3.9.0 簽辦範本依職務角色彈性切換與內建範本微調覆寫', () => {
+test('v4.0.0 簽辦範本依職務角色彈性切換與內建範本微調覆寫', () => {
   assert.equal(STORAGE_KEY_SIGN_ROLE, 'nspsSignRoleProfile');
   assert.equal(STORAGE_KEY_BUILTIN_OVERRIDES, 'nspsSignBuiltinOverrides');
   assert.ok(ROLE_PROFILES.length >= 4, '應內建至少 4 種職務角色');
@@ -267,5 +267,5 @@ test('v3.9.0 簽辦範本依職務角色彈性切換與內建範本微調覆寫'
   assert.equal(cuncha.decisionLevel, '一層決行（校長）');
   assert.equal(cuncha.filingCode, '020105');
   assert.equal(cuncha.overridden, true);
-  assert.equal(BUILTIN_SIGN_TEMPLATES.find((t) => t.id === 'cuncha').content, '本案擬存查備參。');
+  assert.equal(BUILTIN_SIGN_TEMPLATES.find((t) => t.id === 'cuncha').content, '本案擬陳閱後存查。');
 });

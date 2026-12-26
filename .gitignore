@@ -1,5 +1,8 @@
 node_modules/
 .DS_Store
+desktop.ini
+Desktop.ini
+Thumbs.db
 *.log
 *.zip
 dist/

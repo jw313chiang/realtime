@@ -294,8 +294,12 @@ test('附件檔名推論、專屬資料夾路徑與跨框架附件合併去重',
     '報名表.docx'
   );
   assert.equal(
+    buildDownloadPath('1150006198', '實施計畫.pdf'),
+    '1150006198/實施計畫.pdf'
+  );
+  assert.equal(
     buildDownloadPath('115學年度：數位閱讀/研習?', '實施計畫.pdf'),
-    '南新公佈欄附件/115學年度：數位閱讀_研習_/實施計畫.pdf'
+    '115學年度：數位閱讀_研習_/實施計畫.pdf'
   );
 
   const merged = selectBestFrameResult(

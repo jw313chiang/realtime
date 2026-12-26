@@ -57,7 +57,11 @@
   let tplModule = null;
   let recModule = null;
   let healthModule = null;
+  let opinionCacheModule = null;
   let allTemplates = [];
+  let directorOpinions = [];
+  let customDirectorOpinions = [];
+  let activeDirectorGroup = 'all';
   let signRole = 'section_chief';
   let builtinOverrides = {};
   let keywordRules = [];
@@ -146,14 +150,17 @@
     const mod = await loadTemplateModule();
     const rMod = await loadRecommenderModule();
     const kTpl = mod.STORAGE_KEY_CUSTOM_SIGN_TEMPLATES;
+    const kDirTpl = mod.STORAGE_KEY_DIRECTOR_TEMPLATES;
     const kUnits = mod.STORAGE_KEY_SIGN_UNITS;
     const kFiling = mod.STORAGE_KEY_FILING_PRESETS;
     const kRole = mod.STORAGE_KEY_SIGN_ROLE;
     const kOverrides = mod.STORAGE_KEY_BUILTIN_OVERRIDES;
     const kRules = rMod.STORAGE_KEY_SIGN_RULES;
 
-    const stored = await chrome.storage.local.get([kTpl, kUnits, kFiling, kRole, kOverrides, kRules]).catch(() => ({}));
+    const stored = await chrome.storage.local.get([kTpl, kDirTpl, kUnits, kFiling, kRole, kOverrides, kRules]).catch(() => ({}));
     const customList = Array.isArray(stored?.[kTpl]) ? stored[kTpl] : [];
+    customDirectorOpinions = Array.isArray(stored?.[kDirTpl]) ? stored[kDirTpl] : [];
+    directorOpinions = mod.getDirectorOpinions ? mod.getDirectorOpinions(customDirectorOpinions) : [];
     signRole = typeof stored?.[kRole] === 'string' ? stored[kRole] : 'section_chief';
     builtinOverrides = mod.normalizeBuiltinOverrides(stored?.[kOverrides]);
     allTemplates = mod.getTemplatesForRole(signRole, customList, builtinOverrides);
@@ -212,91 +219,114 @@
       :host {
         all: initial;
         font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-        --bg: #f1f5f9;
+        /* 預設主力：東亞智慧行政（日本數位廳 × 新加坡 SGDS） */
+        --bg: #f1f6fc;
         --surface: #ffffff;
-        --surface-muted: #f8fafc;
-        --surface-hover: #eef2f7;
-        --border: #d8e2ee;
-        --border-strong: #bac8da;
-        --text: #0f172a;
-        --text-muted: #52647a;
-        --primary: #1d5fd1;
-        --primary-hover: #174da9;
-        --primary-soft: #e9f1fe;
-        --green: #0d8258;
-        --green-hover: #096846;
-        --teal: #0b7a8c;
-        --teal-hover: #08606e;
-        --danger: #c63636;
-        --danger-soft: #feecec;
-        --safe-bg: #e6f7f0;
-        --safe-border: #a6e3c9;
-        --safe-text: #0a6c49;
-        --warn-bg: #fff8e6;
-        --warn-border: #f5d27b;
-        --warn-text: #92400e;
-        --radius-xs: 5px;
-        --radius-sm: 8px;
-        --radius-md: 10px;
+        --surface-muted: #f0f6fd;
+        --surface-hover: #e1eefc;
+        --border: #bfd4ec;
+        --border-strong: #92b4db;
+        --text: #161e29;
+        --text-muted: #4b5c73;
+        --primary: #0062b8;
+        --primary-hover: #004e94;
+        --primary-soft: #e3f0fd;
+        --primary-lip: 0 2px 6px rgba(0, 98, 184, 0.25);
+        --green: #0e8a5b;
+        --green-hover: #0a6e48;
+        --green-lip: 0 2px 6px rgba(14, 138, 91, 0.22);
+        --teal: #0b8199;
+        --teal-hover: #08677a;
+        --teal-lip: 0 2px 6px rgba(11, 129, 153, 0.22);
+        --save-lip: none;
+        --danger: #c42b2b;
+        --danger-soft: #fdecec;
+        --safe-bg: #e2f7ee;
+        --safe-border: #7adbb5;
+        --safe-text: #076944;
+        --warn-bg: #fef7e0;
+        --warn-border: #ecc154;
+        --warn-text: #7d4a05;
+        --radius-xs: 6px;
+        --radius-sm: 7px;
+        --radius-md: 12px;
         --radius-lg: 14px;
-        --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
-        --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
-        --shadow-modal: 0 20px 44px rgba(15, 23, 42, 0.22);
+        --shadow-sm: 0 1px 3px rgba(0, 70, 140, 0.08);
+        --shadow-md: 0 10px 28px rgba(0, 62, 128, 0.16);
+        --shadow-modal: 0 18px 42px rgba(0, 62, 128, 0.22);
         --transition: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        --press: scale(0.96);
       }
-      :host([data-theme="warm"]) {
-        --bg: #f3f2ee;
-        --surface: #fcfcfa;
-        --surface-muted: #f5f4ef;
-        --surface-hover: #eceae2;
-        --border: #dcd9d0;
-        --border-strong: #c4bfb2;
-        --text: #1e242b;
-        --text-muted: #5c636e;
-        --primary: #1e4b8f;
-        --primary-hover: #173b73;
-        --primary-soft: #e8eef7;
-        --green: #157353;
-        --green-hover: #105b41;
-        --teal: #146c7e;
-        --teal-hover: #0e5361;
-        --danger: #b83232;
-        --danger-soft: #fbeaea;
-        --safe-bg: #e7f4ee;
-        --safe-border: #b3decb;
-        --safe-text: #0f6246;
-        --warn-bg: #fef6e6;
-        --warn-border: #f0d192;
-        --warn-text: #854d0e;
-        --radius-xs: 4px;
+      :host([data-sf-theme="vibrant"]) {
+        /* 切換鍵 B：晴空亮彩膠囊 */
+        --bg: #f4f8fc;
+        --surface-muted: #f4f8fd;
+        --surface-hover: #eaf2fb;
+        --border: #dce7f5;
+        --border-strong: #bfd2ea;
+        --primary: #2563eb;
+        --primary-hover: #1d4ed8;
+        --primary-soft: #e8f1ff;
+        --primary-lip: 0 2px 7px rgba(37, 99, 235, 0.28);
+        --green: #0ea472;
+        --green-hover: #0b8c61;
+        --green-lip: 0 2px 7px rgba(14, 164, 114, 0.25);
+        --teal: #089bb0;
+        --teal-hover: #078193;
+        --teal-lip: 0 2px 7px rgba(8, 155, 176, 0.25);
+        --save-lip: none;
+        --radius-xs: 10px;
+        --radius-sm: 999px;
+        --radius-md: 14px;
+        --radius-lg: 18px;
+        --transition: 190ms cubic-bezier(0.34, 1.56, 0.64, 1);
+        --press: scale(0.96);
+      }
+      :host([data-sf-theme="civic"]) {
+        /* 切換鍵 C：MODA × GOV.UK 觸感高對比 */
+        --bg: #f3f6fa;
+        --surface-muted: #f1f5f9;
+        --surface-hover: #e6edf6;
+        --border: #cbd5e1;
+        --border-strong: #94a3b8;
+        --primary: #0f5bd6;
+        --primary-hover: #0b49ad;
+        --primary-soft: #e8f0fe;
+        --primary-lip: inset 0 -2px 0 rgba(7, 36, 92, 0.35);
+        --green: #0d8a5c;
+        --green-hover: #0a704a;
+        --green-lip: inset 0 -2px 0 rgba(4, 58, 38, 0.35);
+        --teal: #087e91;
+        --teal-hover: #066575;
+        --teal-lip: inset 0 -2px 0 rgba(3, 52, 60, 0.35);
+        --save-lip: inset 0 -2px 0 #cbd5e1;
+        --radius-xs: 5px;
         --radius-sm: 6px;
-        --radius-md: 8px;
+        --radius-md: 10px;
         --radius-lg: 12px;
-        --shadow-sm: 0 1px 2px rgba(24, 30, 38, 0.06);
-        --shadow-md: 0 6px 18px rgba(24, 30, 38, 0.11), 0 1px 3px rgba(24, 30, 38, 0.06);
-        --shadow-modal: 0 18px 40px rgba(15, 23, 42, 0.2);
-        --transition: 140ms ease;
+        --transition: 120ms ease;
+        --press: translateY(1px);
       }
       * { box-sizing: border-box; }
       svg { display: inline-block; vertical-align: middle; flex-shrink: 0; }
       .fab {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        height: 36px;
-        padding: 0 14px;
-        border: 1px solid var(--primary);
-        border-radius: 999px;
+        gap: 7px;
+        height: 38px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: var(--radius-sm);
         background: var(--primary);
         color: #ffffff;
         font-size: 13px;
         font-weight: 700;
         cursor: pointer;
-        box-shadow: var(--shadow-md);
-        transition: background var(--transition), transform var(--transition);
+        box-shadow: var(--primary-lip), var(--shadow-md);
+        transition: all var(--transition);
       }
-      .fab:hover { background: var(--primary-hover); transform: translateY(-1px); }
-      .fab:active { transform: scale(0.97); }
+      .fab:hover { background: var(--primary-hover); }
+      .fab:active { transform: var(--press); }
       .panel {
         width: 376px;
         max-width: calc(100vw - 32px);
@@ -608,28 +638,134 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        height: 28px;
-        padding: 0 10px;
+        height: 29px;
+        padding: 0 11px;
         border: 1px solid var(--border);
         border-radius: var(--radius-sm);
         background: var(--surface);
         color: var(--text);
         font-size: 12px;
-        font-weight: 600;
+        font-weight: 700;
         cursor: pointer;
         white-space: nowrap;
+        box-shadow: var(--save-lip);
         transition: all var(--transition);
       }
       .btn-sm:hover { background: var(--surface-hover); border-color: var(--border-strong); }
-      .btn-sm:active { transform: scale(0.97); }
-      .btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+      .btn-sm:active { transform: var(--press); box-shadow: none; }
+      .btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; box-shadow: var(--primary-lip); }
       .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
-      .btn-green { background: var(--green); border-color: var(--green); color: #ffffff; }
+      .btn-green { background: var(--green); border-color: var(--green); color: #ffffff; box-shadow: var(--green-lip); }
       .btn-green:hover { background: var(--green-hover); border-color: var(--green-hover); }
       .empty-hint {
         font-size: 12px;
         color: var(--text-muted);
         padding: 4px 2px;
+      }
+      .step-guide-box {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 8px 10px;
+        background: var(--surface-muted);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .step-track {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 3px;
+      }
+      .step-chip {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--text-muted);
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 2px 7px;
+        cursor: pointer;
+        transition: all var(--transition);
+      }
+      .step-chip:hover { border-color: var(--border-strong); color: var(--text); }
+      .step-chip.done {
+        background: var(--safe-bg);
+        border-color: var(--safe-border);
+        color: var(--safe-text);
+      }
+      .step-chip.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #ffffff;
+      }
+      .step-arrow {
+        font-size: 10px;
+        color: var(--border-strong);
+        user-select: none;
+      }
+      .step-hint {
+        font-size: 11px;
+        line-height: 1.45;
+        color: var(--text);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xs);
+        padding: 5px 8px;
+      }
+      .scenario-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-bottom: 6px;
+      }
+      .scenario-tab {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--text-muted);
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 9px;
+        cursor: pointer;
+        transition: all var(--transition);
+      }
+      .scenario-tab:hover { background: var(--surface-hover); color: var(--text); }
+      .scenario-tab.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #ffffff;
+      }
+      .exception-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 2px;
+      }
+      .exception-item {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xs);
+        padding: 6px 8px;
+        font-size: 11.5px;
+        line-height: 1.45;
+      }
+      .exception-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-weight: 700;
+        color: var(--text);
+        margin-bottom: 2px;
+      }
+      .exception-path {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--primary);
+        background: var(--primary-soft);
+        padding: 1px 6px;
+        border-radius: 999px;
       }
       .hidden { display: none !important; }
     `;
@@ -647,7 +783,7 @@
             </span>
           </div>
           <div class="header-actions">
-            <button type="button" class="theme-mini-btn" id="btn-theme-toggle" title="切換清新風 ↔ 溫潤風（跨頁同步）">清新</button>
+            <button type="button" class="theme-mini-btn" id="btn-theme-toggle" title="切換風格：東亞智慧 → 晴空亮彩 → MODA 觸感（跨頁同步）">東亞智慧</button>
             <button type="button" class="icon-btn" id="btn-close" title="收合面板">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
             </button>
@@ -657,6 +793,14 @@
           點選範本自動填入便簽擬辦、決行層級、檔號分類與保存年限；絕不按儲存、傳送、簽章，亦不操作系統會辦選單。
         </div>
         <div class="body">
+          <div id="step-guide-box" class="step-guide-box" aria-label="嘉義縣官方簽辦步驟引導">
+            <div class="section-row">
+              <span class="section-label">📍 官方流程引導（只提示、不代按，PIN 永遠手動）</span>
+              <span class="sub-hint" id="step-next-badge">目前：繕打</span>
+            </div>
+            <div class="step-track" id="step-track"></div>
+            <div class="step-hint" id="step-hint-text"></div>
+          </div>
           <div id="health-warn-box" class="status-box status-warn hidden">
             <div id="health-warn-text" style="font-weight:700;">⚠ 公文系統可能改版：部分關鍵選擇器未找到</div>
             <div class="status-actions">
@@ -714,17 +858,28 @@
             </div>
             <div id="filing-cfg-box" class="hidden" style="display:flex;flex-direction:column;gap:6px;margin-top:2px;">
               <select class="select-sm" id="select-filing-tpl"></select>
-              <input type="text" class="input-sm" id="input-edms-decision" list="edms-decision-list" placeholder="決行層級（例：一層決行（校長）、二層決行（主任））" />
+              <input type="text" class="input-sm" id="input-edms-decision" list="edms-decision-list" placeholder="個人決行層級（可點選或自由輸入，例：一層決行（校長））" />
               <datalist id="edms-decision-list">
                 <option value="一層決行（校長）"></option>
                 <option value="二層決行（主任）"></option>
                 <option value="三層決行（組長）"></option>
                 <option value="依分層負責表核定"></option>
               </datalist>
+              <select class="select-sm" id="select-filing-ref" title="參考一般學校常見單位與檔號，點選後自動帶入下方欄位，仍可自由修改">
+                <option value="">🏫 學校一般公文單位／檔號參考（點選帶入，可自改）…</option>
+              </select>
               <div class="form-row">
-                <input type="text" class="input-sm" id="input-filing-code" placeholder="檔號分類（例：030201）" />
-                <input type="text" class="input-sm" id="input-retention-years" placeholder="保存年限（例：5年）" />
+                <input type="text" class="input-sm" id="input-filing-code" placeholder="檔號分類（例：030201，可自訂）" />
+                <input type="text" class="input-sm" id="input-retention-years" list="edms-retention-list" placeholder="保存年限（例：5年）" />
+                <datalist id="edms-retention-list">
+                  <option value="1年"></option>
+                  <option value="3年"></option>
+                  <option value="5年"></option>
+                  <option value="10年"></option>
+                  <option value="永久"></option>
+                </datalist>
               </div>
+              <div class="sub-hint">※ 單位檔號僅供一般學校參考，實際分類號與決行層級請依貴校規定自由調整。</div>
               <div class="form-row">
                 <button type="button" class="btn-sm btn-primary" id="btn-save-filing">儲存對照</button>
                 <button type="button" class="btn-sm" id="btn-clear-filing">清除此範本對照</button>
@@ -733,12 +888,46 @@
           </div>
 
           <div>
-            <div class="section-label" id="builtin-label" style="margin-bottom:4px;">內建範本</div>
+            <div class="section-row" style="margin-bottom:4px;">
+              <span class="section-label" id="builtin-label">情境與內建範本</span>
+              <span class="sub-hint" id="scenario-desc">四情境分組＋主任會辦／核稿</span>
+            </div>
+            <div class="scenario-tabs" id="scenario-tabs" role="tablist" aria-label="公文情境與主任分組"></div>
+            <div id="director-section" class="card-box hidden" style="margin-bottom:6px;">
+              <div class="section-row">
+                <span class="section-label">🏛 主任會辦／核稿意見（只填不送）</span>
+                <button type="button" class="link-btn" id="btn-toggle-add-director">＋ 新增自訂意見</button>
+              </div>
+              <div class="scenario-tabs" id="director-group-tabs" role="tablist" aria-label="主任意見分組" style="margin-top:4px;"></div>
+              <div id="director-add-form" class="hidden" style="margin-top:6px;display:flex;flex-direction:column;gap:5px;">
+                <div class="form-row">
+                  <input type="text" id="input-dir-name" class="input-sm" placeholder="意見標題（如：請補強佐證）" />
+                  <select id="select-dir-group" class="input-sm" style="max-width:92px;">
+                    <option value="countersign">會辦</option>
+                    <option value="review">核稿</option>
+                  </select>
+                </div>
+                <input type="text" id="input-dir-content" class="input-sm" placeholder="填入內容（如：請補強經費佐證資料後再陳核。）" />
+                <div class="form-row">
+                  <button type="button" class="btn-sm btn-primary" id="btn-save-director">儲存主任意見</button>
+                  <button type="button" class="btn-sm" id="btn-cancel-director">取消</button>
+                </div>
+              </div>
+              <div class="tpl-list" id="director-list" style="margin-top:6px;"></div>
+            </div>
             <div class="tpl-list" id="builtin-list"></div>
           </div>
           <div>
             <div class="section-label" id="custom-label" style="margin-bottom:4px;">自訂範本（與側邊欄同步）</div>
             <div class="tpl-list" id="custom-list"></div>
+          </div>
+
+          <div class="card-box" id="exception-card">
+            <div class="section-row">
+              <span class="section-label">🧭 例外處理引導卡（取回／取消決行／檔號／退件／查詢）</span>
+              <button type="button" class="link-btn" id="btn-toggle-exceptions">展開說明</button>
+            </div>
+            <div id="exception-list" class="exception-list hidden"></div>
           </div>
           <div id="diag-box" class="diag-box">
             <div class="section-label" id="diag-summary">去敏元件診斷結果</div>
@@ -805,15 +994,33 @@
       btnToggleFilingCfg: shadow.getElementById('btn-toggle-filing-cfg'),
       filingCfgBox: shadow.getElementById('filing-cfg-box'),
       selectFilingTpl: shadow.getElementById('select-filing-tpl'),
+      selectFilingRef: shadow.getElementById('select-filing-ref'),
       inputEdmsDecision: shadow.getElementById('input-edms-decision'),
       inputFilingCode: shadow.getElementById('input-filing-code'),
       inputRetentionYears: shadow.getElementById('input-retention-years'),
       btnSaveFiling: shadow.getElementById('btn-save-filing'),
       btnClearFiling: shadow.getElementById('btn-clear-filing'),
       builtinLabel: shadow.getElementById('builtin-label'),
+      scenarioDesc: shadow.getElementById('scenario-desc'),
+      scenarioTabs: shadow.getElementById('scenario-tabs'),
+      directorSection: shadow.getElementById('director-section'),
+      directorGroupTabs: shadow.getElementById('director-group-tabs'),
+      directorList: shadow.getElementById('director-list'),
+      btnToggleAddDirector: shadow.getElementById('btn-toggle-add-director'),
+      directorAddForm: shadow.getElementById('director-add-form'),
+      inputDirName: shadow.getElementById('input-dir-name'),
+      selectDirGroup: shadow.getElementById('select-dir-group'),
+      inputDirContent: shadow.getElementById('input-dir-content'),
+      btnSaveDirector: shadow.getElementById('btn-save-director'),
+      btnCancelDirector: shadow.getElementById('btn-cancel-director'),
       builtinList: shadow.getElementById('builtin-list'),
       customLabel: shadow.getElementById('custom-label'),
       customList: shadow.getElementById('custom-list'),
+      stepTrack: shadow.getElementById('step-track'),
+      stepNextBadge: shadow.getElementById('step-next-badge'),
+      stepHintText: shadow.getElementById('step-hint-text'),
+      btnToggleExceptions: shadow.getElementById('btn-toggle-exceptions'),
+      exceptionList: shadow.getElementById('exception-list'),
       diagBox: shadow.getElementById('diag-box'),
       diagSummary: shadow.getElementById('diag-summary'),
       diagPre: shadow.getElementById('diag-pre'),
@@ -954,6 +1161,26 @@
       els.inputRetentionYears.value = resolved.retentionYears;
     }
 
+    function renderFilingRefSelect() {
+      if (!els.selectFilingRef || !tplModule?.SCHOOL_FILING_REFERENCES) return;
+      els.selectFilingRef.textContent = '';
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = '🏫 學校一般公文單位／檔號參考（點選帶入，可自改）…';
+      els.selectFilingRef.appendChild(placeholder);
+      for (const group of tplModule.SCHOOL_FILING_REFERENCES) {
+        const optgroup = document.createElement('optgroup');
+        optgroup.label = group.unit;
+        for (const item of group.items) {
+          const opt = document.createElement('option');
+          opt.value = `${item.code}|${item.retentionYears}`;
+          opt.textContent = `${item.code}｜${item.category}（${item.retentionYears}）`;
+          optgroup.appendChild(opt);
+        }
+        els.selectFilingRef.appendChild(optgroup);
+      }
+    }
+
     function renderFilingSelect() {
       const prev = els.selectFilingTpl.value;
       els.selectFilingTpl.textContent = '';
@@ -966,6 +1193,7 @@
       if (prev && allTemplates.some((t) => t.id === prev)) {
         els.selectFilingTpl.value = prev;
       }
+      renderFilingRefSelect();
       syncFilingEditorInputs();
     }
 
@@ -1000,15 +1228,23 @@
       }
       if (filled.length > 0) {
         lines.push(`✔ 已填入：${filled.map((f) => f.field).join('、')}`);
+        renderStepGuide('save');
       }
       if (missing.length > 0) {
         lines.push(`⚠ 未找到：${missing.join('、')}`);
         const inPreviewOnly =
           missing.includes('便簽擬辦內容') &&
           !document.getElementById('擬辦') &&
+          !document.getElementById('不分段有項次') &&
           Boolean(document.getElementById('ctl00_MainContent_RadPane_EDOC'));
         if (inPreviewOnly) {
           lines.push('💡 目前在公文預覽模式，請先點開便簽／編輯區再套用，或點下方按鈕複製擬辦文字貼上。');
+        }
+        const onlyPopupFieldsMissing = missing.every((m) =>
+          ['決行層級', '檔號分類', '保存年限'].includes(m)
+        );
+        if (onlyPopupFieldsMissing) {
+          lines.push('💡 嘉義縣系統的檔號／保存年限／決行層級係於文稿或右側樹狀面板點選彈窗設定（下方已提供複製備援）。');
         }
       }
       if (
@@ -1119,11 +1355,191 @@
       return btn;
     }
 
+    let activeScenario = 'all';
+    let activeStepId = 'type';
+
+    function renderStepGuide(stepId = activeStepId) {
+      const steps = tplModule?.OFFICIAL_EDITOR_STEPS || [];
+      if (!steps.length || !els.stepTrack) return;
+      const idx = Math.max(0, steps.findIndex((s) => s.id === stepId));
+      activeStepId = steps[idx].id;
+
+      els.stepTrack.textContent = '';
+      steps.forEach((step, i) => {
+        if (i > 0) {
+          const arrow = document.createElement('span');
+          arrow.className = 'step-arrow';
+          arrow.textContent = '→';
+          els.stepTrack.appendChild(arrow);
+        }
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `step-chip${i < idx ? ' done' : ''}${i === idx ? ' active' : ''}`;
+        chip.textContent = step.label;
+        chip.title = step.hint;
+        chip.addEventListener('click', () => renderStepGuide(step.id));
+        els.stepTrack.appendChild(chip);
+      });
+
+      const cur = steps[idx];
+      const next = steps[idx + 1];
+      if (els.stepNextBadge) {
+        els.stepNextBadge.textContent = next ? `目前：${cur.label} → 下一步：${next.label}` : `目前：${cur.label}（最後一步）`;
+      }
+      if (els.stepHintText) {
+        els.stepHintText.textContent = `${cur.label}：${cur.hint}`;
+      }
+    }
+
+    function renderScenarioTabs() {
+      if (!els.scenarioTabs) return;
+      const scenarios = tplModule?.SIGN_SCENARIOS || [];
+      const tabs = [
+        { id: 'all', label: '全部', desc: '全部內建與情境範本（既有範本皆保留）' },
+        ...scenarios,
+        { id: 'director', label: '🏛 主任會辦／核稿', desc: '主任常用白話意見（分會辦／核稿兩組，只填不送）' }
+      ];
+      els.scenarioTabs.textContent = '';
+      for (const tab of tabs) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `scenario-tab${activeScenario === tab.id ? ' active' : ''}`;
+        btn.textContent = tab.label;
+        btn.title = tab.desc || tab.label;
+        btn.addEventListener('click', () => {
+          activeScenario = tab.id;
+          renderScenarioTabs();
+          renderTemplateLists();
+        });
+        els.scenarioTabs.appendChild(btn);
+      }
+      const activeObj = tabs.find((t) => t.id === activeScenario) || tabs[0];
+      if (els.scenarioDesc && activeObj) {
+        els.scenarioDesc.textContent = activeObj.desc || '';
+      }
+    }
+
+    function renderDirectorSection() {
+      if (!els.directorSection || !els.directorGroupTabs || !els.directorList) return;
+      const isDirectorTab = activeScenario === 'director';
+      els.directorSection.classList.toggle('hidden', !isDirectorTab);
+      if (!isDirectorTab) return;
+
+      const groups = [
+        { id: 'all', label: '全部' },
+        ...(tplModule?.DIRECTOR_OPINION_GROUPS || [
+          { id: 'countersign', label: '會辦' },
+          { id: 'review', label: '核稿' }
+        ])
+      ];
+      els.directorGroupTabs.textContent = '';
+      for (const g of groups) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `scenario-tab${activeDirectorGroup === g.id ? ' active' : ''}`;
+        btn.textContent = g.label;
+        btn.addEventListener('click', () => {
+          activeDirectorGroup = g.id;
+          renderDirectorSection();
+        });
+        els.directorGroupTabs.appendChild(btn);
+      }
+
+      const filtered = tplModule?.filterDirectorOpinionsByGroup
+        ? tplModule.filterDirectorOpinionsByGroup(directorOpinions, activeDirectorGroup)
+        : directorOpinions;
+
+      els.directorList.textContent = '';
+      for (const op of filtered) {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:stretch;gap:4px;';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tpl-btn';
+        btn.style.flex = '1';
+        const grpLabel = op.group === 'review' ? '核稿' : '會辦';
+        const top = document.createElement('div');
+        top.className = 'tpl-top';
+        const nameEl = document.createElement('span');
+        nameEl.className = 'tpl-name';
+        nameEl.textContent = op.name;
+        const badge = document.createElement('span');
+        badge.className = 'tpl-badge';
+        badge.textContent = `${grpLabel}${op.builtin ? '' : '・自訂'}`;
+        top.append(nameEl, badge);
+
+        const prev = document.createElement('div');
+        prev.className = 'tpl-preview';
+        prev.textContent = op.content;
+        btn.append(top, prev);
+        btn.addEventListener('click', () => handleTemplateClick(op));
+        row.appendChild(btn);
+
+        if (!op.builtin) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn-sm';
+          delBtn.textContent = '刪';
+          delBtn.title = `刪除自訂主任意見「${op.name}」`;
+          delBtn.addEventListener('click', async () => {
+            if (!tplModule?.deleteDirectorOpinion) return;
+            const res = tplModule.deleteDirectorOpinion(customDirectorOpinions, op.id);
+            if (!res.ok) return;
+            customDirectorOpinions = res.opinions;
+            directorOpinions = tplModule.getDirectorOpinions(customDirectorOpinions);
+            await chrome.storage.local
+              .set({ [tplModule.STORAGE_KEY_DIRECTOR_TEMPLATES]: customDirectorOpinions })
+              .catch(() => {});
+            renderDirectorSection();
+            showStatus('ok', [`已刪除自訂主任意見「${op.name}」。`]);
+          });
+          row.appendChild(delBtn);
+        }
+
+        els.directorList.appendChild(row);
+      }
+    }
+
+    function renderExceptionGuides() {
+      if (!els.exceptionList) return;
+      const guides = tplModule?.OFFICIAL_EXCEPTION_GUIDES || [];
+      els.exceptionList.textContent = '';
+      for (const item of guides) {
+        const card = document.createElement('div');
+        card.className = 'exception-item';
+        const head = document.createElement('div');
+        head.className = 'exception-head';
+        const title = document.createElement('span');
+        title.textContent = item.title;
+        const pathTag = document.createElement('span');
+        pathTag.className = 'exception-path';
+        pathTag.textContent = item.path;
+        head.append(title, pathTag);
+
+        const desc = document.createElement('div');
+        desc.textContent = item.detail;
+        card.append(head, desc);
+        els.exceptionList.appendChild(card);
+      }
+    }
+
     function renderTemplateLists() {
-      const builtins = allTemplates.filter((t) => t.builtin);
+      renderDirectorSection();
+      if (activeScenario === 'director') {
+        els.builtinLabel.textContent = `主任會辦／核稿意見（${directorOpinions.length}）`;
+        els.builtinList.textContent = '';
+        return;
+      }
+
+      const allBuiltins = allTemplates.filter((t) => t.builtin);
+      const builtins = tplModule?.filterTemplatesByScenario
+        ? tplModule.filterTemplatesByScenario(allBuiltins, activeScenario)
+        : allBuiltins;
       const customs = allTemplates.filter((t) => !t.builtin);
 
-      els.builtinLabel.textContent = `內建範本（${builtins.length}）`;
+      const scenLabel = activeScenario === 'all' ? '全部情境' : (tplModule?.getScenarioLabel?.(activeScenario) || activeScenario);
+      els.builtinLabel.textContent = `${scenLabel}範本（${builtins.length}）`;
       els.builtinList.textContent = '';
       for (const tpl of builtins) {
         els.builtinList.appendChild(createTemplateButton(tpl));
@@ -1152,12 +1568,19 @@
         currentRecommendation = rec.matched ? rec : null;
 
         if (currentRecommendation) {
-          const metaParts = [`命中關鍵字：${rec.matchedKeywords.join('、')}`];
+          const metaParts = [];
+          if (rec.scenarioLabel) metaParts.push(`推薦情境：${rec.scenarioLabel}`);
+          metaParts.push(`命中關鍵字：${rec.matchedKeywords.join('、')}`);
           if (rec.filingCode) metaParts.push(`檔號：${rec.filingCode}`);
           if (rec.retentionYears) metaParts.push(`保存：${rec.retentionYears}`);
           els.recTitle.textContent = `✨ 依主旨推薦：${rec.template.name}`;
           els.recReason.textContent = metaParts.join('｜');
           els.recBox.classList.remove('hidden');
+          if (rec.scenario && activeScenario === 'all') {
+            activeScenario = rec.scenario;
+            renderScenarioTabs();
+            renderTemplateLists();
+          }
         } else {
           els.recBox.classList.add('hidden');
         }
@@ -1183,6 +1606,11 @@
         renderRoleSelect();
         renderUnitChips();
         renderFilingSelect();
+        if (hint.mode === 'director') {
+          activeScenario = 'director';
+          activeDirectorGroup = 'countersign';
+        }
+        renderScenarioTabs();
         renderTemplateLists();
         await refreshRecommendation(String(hint.subject || ''));
         setPanelOpen(true);
@@ -1206,10 +1634,13 @@
     async function refreshTemplates(showToast = false) {
       try {
         await loadAllState();
+        renderStepGuide(activeStepId);
         renderRoleSelect();
         renderUnitChips();
         renderFilingSelect();
+        renderScenarioTabs();
         renderTemplateLists();
+        renderExceptionGuides();
         await refreshRecommendation();
         if (showToast) {
           showStatus('ok', [`已重新載入 ${allTemplates.length} 筆簽辦範本、關鍵字規則與個人檔號對照表。`]);
@@ -1225,6 +1656,40 @@
         if (allTemplates.length === 0) refreshTemplates(false);
         else refreshRecommendation();
       }
+    });
+
+    els.btnToggleAddDirector?.addEventListener('click', () => {
+      els.directorAddForm?.classList.toggle('hidden');
+      if (!els.directorAddForm?.classList.contains('hidden')) {
+        els.inputDirName?.focus();
+      }
+    });
+
+    els.btnCancelDirector?.addEventListener('click', () => {
+      els.directorAddForm?.classList.add('hidden');
+    });
+
+    els.btnSaveDirector?.addEventListener('click', async () => {
+      if (!tplModule?.upsertDirectorOpinion) return;
+      const res = tplModule.upsertDirectorOpinion(customDirectorOpinions, {
+        name: els.inputDirName?.value || '',
+        group: els.selectDirGroup?.value || 'countersign',
+        content: els.inputDirContent?.value || ''
+      });
+      if (!res.ok) {
+        showStatus('warn', [res.error || '請填寫主任意見名稱與內容。']);
+        return;
+      }
+      customDirectorOpinions = res.opinions;
+      directorOpinions = tplModule.getDirectorOpinions(customDirectorOpinions);
+      await chrome.storage.local
+        .set({ [tplModule.STORAGE_KEY_DIRECTOR_TEMPLATES]: customDirectorOpinions })
+        .catch(() => {});
+      if (els.inputDirName) els.inputDirName.value = '';
+      if (els.inputDirContent) els.inputDirContent.value = '';
+      els.directorAddForm?.classList.add('hidden');
+      renderDirectorSection();
+      showStatus('ok', [`已新增自訂主任意見「${res.saved.name}」（只填不送）。`]);
     });
 
     els.selectEdmsRole?.addEventListener('change', async () => {
@@ -1283,7 +1748,10 @@
 
         // 純唯讀 DOM 檢查：絕不點擊、不送出、不改動頁面內容
         const hasMemoDiv = Boolean(
-          document.getElementById('擬辦') || document.querySelector('div.Content_F16pt_T2[id*="擬辦"]')
+          document.getElementById('擬辦') ||
+            document.querySelector('div.Content_F16pt_T2[id*="擬辦"]') ||
+            document.getElementById('不分段有項次') ||
+            document.querySelector('div.Content_F16pt_T0[contenteditable="true"]')
         );
         const hasSubjectDiv = Boolean(document.getElementById('主旨'));
         const hasSignFab = Boolean(els.fab);
@@ -1453,7 +1921,21 @@
       els.btnToggleFilingCfg.textContent = hidden ? '展開設定' : '收合設定';
     });
 
+    els.btnToggleExceptions?.addEventListener('click', () => {
+      const hidden = els.exceptionList.classList.toggle('hidden');
+      els.btnToggleExceptions.textContent = hidden ? '展開說明' : '收合說明';
+    });
+
     els.selectFilingTpl.addEventListener('change', syncFilingEditorInputs);
+
+    els.selectFilingRef?.addEventListener('change', () => {
+      const val = String(els.selectFilingRef.value || '').trim();
+      if (!val) return;
+      const [code, retention] = val.split('|');
+      if (code && els.inputFilingCode) els.inputFilingCode.value = code;
+      if (retention && els.inputRetentionYears) els.inputRetentionYears.value = retention;
+      els.selectFilingRef.value = '';
+    });
 
     els.btnSaveFiling.addEventListener('click', async () => {
       const mod = await loadTemplateModule();
@@ -1557,16 +2039,18 @@
     }
 
     const THEME_STORAGE_KEY = 'nspsUiTheme';
-    let currentUiTheme = 'fresh';
+    const PANEL_THEME_ORDER = ['asiagov', 'vibrant', 'civic'];
+    const PANEL_THEME_LABELS = { asiagov: '東亞智慧', vibrant: '晴空亮彩', civic: 'MODA 觸感' };
+    let currentUiTheme = 'asiagov';
     function applyPanelTheme(theme) {
-      currentUiTheme = theme === 'warm' ? 'warm' : 'fresh';
-      if (currentUiTheme === 'warm') {
-        host.setAttribute('data-theme', 'warm');
+      currentUiTheme = PANEL_THEME_ORDER.includes(theme) ? theme : 'asiagov';
+      if (currentUiTheme === 'asiagov') {
+        host.removeAttribute('data-sf-theme');
       } else {
-        host.removeAttribute('data-theme');
+        host.setAttribute('data-sf-theme', currentUiTheme);
       }
       if (els.btnThemeToggle) {
-        els.btnThemeToggle.textContent = currentUiTheme === 'warm' ? '溫潤' : '清新';
+        els.btnThemeToggle.textContent = PANEL_THEME_LABELS[currentUiTheme];
       }
     }
     chrome.storage.local.get(THEME_STORAGE_KEY).then((res) => {
@@ -1574,13 +2058,193 @@
     }).catch(() => {});
     if (els.btnThemeToggle) {
       els.btnThemeToggle.addEventListener('click', () => {
-        const next = currentUiTheme === 'warm' ? 'fresh' : 'warm';
+        const idx = PANEL_THEME_ORDER.indexOf(currentUiTheme);
+        const next = PANEL_THEME_ORDER[(idx + 1) % PANEL_THEME_ORDER.length];
         applyPanelTheme(next);
         chrome.storage.local.set({ [THEME_STORAGE_KEY]: next }).catch(() => {});
       });
     }
 
+    async function loadOpinionCacheModule() {
+      if (!opinionCacheModule) {
+        opinionCacheModule = await import(chrome.runtime.getURL('lib/decision-opinion-cache.js'));
+      }
+      return opinionCacheModule;
+    }
+
+    /**
+     * 純唯讀擷取 /DocEditorHome 畫面的「文號」與「統整意見（最高裁決者批示）」，
+     * 存於本機 chrome.storage.local 供決行公文清單頁與批次歸檔核對視窗顯示（零背景連網）。
+     */
+    async function captureDecisionOpinionIfPresent() {
+      if (!isExtensionContextValid() || !document.body) return;
+      try {
+        const opMod = await loadOpinionCacheModule();
+        const navText = document.getElementById('ctl00_mainNavigation')?.textContent || '';
+
+        // 策略 1：找 DOM 葉節點「統整意見：／決行意見：」及其相鄰節點（收集全部，並保留完整容器文字供編號簽辦人解析）
+        const domConsolidated = [];
+        const consolidatedContainerTexts = [];
+        const leaves = Array.from(document.querySelectorAll('td, th, span, div, label'));
+        for (const el of leaves) {
+          if (el.children.length > 0) continue;
+          const t = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (!t || t.length > 20) continue;
+          if (/^(?:統整意見|決行意見)\s*[：:]?$/.test(t)) {
+            const container =
+              el.nextElementSibling ||
+              el.closest('td')?.nextElementSibling ||
+              el.closest('tr') ||
+              el.parentElement;
+            const rawBlockText = container?.innerText || container?.textContent || '';
+            if (rawBlockText) consolidatedContainerTexts.push(rawBlockText);
+            const cleaned = opMod.normalizeOpinionText(rawBlockText);
+            if (
+              cleaned &&
+              !opMod.isSignerHeaderLine?.(cleaned) &&
+              !/^\d+\.\s*[^\r\n]{2,60}[：:]\s*\d{2,3}\/\d{1,2}\/\d{1,2}/.test(cleaned) &&
+              !domConsolidated.includes(cleaned)
+            ) {
+              domConsolidated.push(cleaned);
+            }
+          }
+        }
+        const domOpinion = domConsolidated.length > 0 ? domConsolidated[domConsolidated.length - 1] : '';
+
+        // 策略 2：從右側滑動區（RadSlidingZone_Right / RadSlidingPane_Sign / RadListView_Sign）
+        // 與含簽辦身分／意見表頭的表格擷取各級簽辦身分與批示（讀 textContent 涵蓋收合面板）
+        const domUnitOpinions = [];
+        const ROLE_TITLE_RE = /(?:副?校長|會計主任|人事主任|教務主任|學務主任|總務主任|輔導主任|主計主任|[\u4e00-\u9fff]{1,4}主任|[\u4e00-\u9fff]{1,4}組長|幹事|護理師|承辦|教務處|學務處|總務處|輔導室|人事室|會計室|校長室|幼兒園)/;
+        const NOISE_CELL_RE = /^(?:統整意見|決行意見|簽核意見|批示|意見|簽核紀錄|批核紀錄|文稿總管|已決行|決行|存查|陳核|會辦|核章|簽核)[：:\s]*$/;
+        const OPINION_HINT_RE = /(?:如擬|照辦|同意|准|可|敬悉|請|依|辦理|修正|核示|勿|支應|預算|採購|存查)/;
+        const signZoneEl = document.getElementById('ctl00_MainContent_RadSlidingZone_Right');
+        const signPaneEl = document.getElementById('ctl00_MainContent_RadSlidingPane_Sign');
+        const signListEl = document.getElementById('ctl00_MainContent_ucDoc_Sign_RadListView_Sign');
+        const signContainers = [signZoneEl, signListEl, signPaneEl].filter(Boolean);
+        for (const container of signContainers) {
+          const rows = Array.from(container.querySelectorAll('tr, li, .rlvI, .rlvA, [class*="Sign"], [class*="sign"]'));
+          for (const row of rows) {
+            if (row.querySelector('tr')) continue;
+            const cells = Array.from(row.querySelectorAll('td, span, div, label, p'))
+              .filter((c) => c.children.length === 0)
+              .map((c) => String(c.textContent || '').replace(/\s+/g, ' ').trim())
+              .filter((t) => t && !NOISE_CELL_RE.test(t));
+            if (cells.length >= 2) {
+              const roleCell = cells.find((c) => ROLE_TITLE_RE.test(c));
+              if (!roleCell) continue;
+              const roleMatch = roleCell.match(ROLE_TITLE_RE);
+              const cleanRole = roleMatch ? roleMatch[0] : roleCell;
+              const candidates = cells.filter(
+                (c) =>
+                  c !== roleCell &&
+                  !/^時間\s*[：:]/.test(c) &&
+                  !/^\d{2,4}[/-]\d{1,2}/.test(c) &&
+                  !/^\d{1,2}:\d{2}/.test(c) &&
+                  !NOISE_CELL_RE.test(c)
+              );
+              const opCell =
+                candidates.find((c) => OPINION_HINT_RE.test(c)) ||
+                candidates[candidates.length - 1] ||
+                '';
+              if (cleanRole && opCell) {
+                domUnitOpinions.push({ unit: cleanRole, opinion: opCell });
+              }
+            }
+          }
+        }
+        const scanTables = Array.from(document.querySelectorAll('table')).filter((t) => {
+          const txt = t.textContent || '';
+          return /(?:簽核紀錄|批核紀錄|簽核意見|批示)/.test(txt) && t.querySelectorAll('tr').length >= 2;
+        });
+        for (const tbl of scanTables) {
+          const trs = Array.from(tbl.querySelectorAll('tr'));
+          const headerCells = Array.from(trs[0]?.querySelectorAll('th, td') || []).map((c) =>
+            String(c.textContent || '').replace(/\s+/g, ' ').trim()
+          );
+          const roleIdx = headerCells.findIndex((h) => /(?:職稱|身分|簽核人|承辦人|關卡|單位|處室)/.test(h));
+          const opIdx = headerCells.findIndex((h) => /(?:意見|批示|決行結果|簽核內容)/.test(h));
+          if (opIdx < 0 || roleIdx < 0) continue;
+          for (const tr of trs.slice(1)) {
+            const tds = Array.from(tr.querySelectorAll(':scope > td'));
+            if (tds.length <= Math.max(opIdx, roleIdx)) continue;
+            const roleTxt = String(tds[roleIdx]?.textContent || '').replace(/\s+/g, ' ').trim();
+            const opTxt = opMod.normalizeOpinionText(tds[opIdx]?.textContent || '');
+            if (roleTxt && opTxt && !NOISE_CELL_RE.test(roleTxt) && !NOISE_CELL_RE.test(opTxt)) {
+              const roleMatch = roleTxt.match(ROLE_TITLE_RE);
+              domUnitOpinions.push({ unit: roleMatch ? roleMatch[0] : roleTxt, opinion: opTxt });
+            }
+          }
+        }
+
+        // 合併可見頁面文字、右側滑動區（含簽核紀錄與時間區塊）文字與同源檢視 iframe 文字（純唯讀）
+        const iframeTexts = [];
+        for (const fr of Array.from(document.querySelectorAll('iframe'))) {
+          try {
+            const fTxt = fr.contentDocument?.body?.innerText || fr.contentDocument?.body?.textContent || '';
+            if (fTxt && /(?:校長|會計主任|主任|組長|批示|如擬|簽核|決行)/.test(fTxt)) {
+              iframeTexts.push(fTxt);
+            }
+          } catch {
+            // 跨源 iframe 忽略
+          }
+        }
+        const hiddenSignText = [
+          ...consolidatedContainerTexts,
+          signZoneEl?.innerText || signZoneEl?.textContent || '',
+          signPaneEl?.textContent || '',
+          signListEl?.textContent || '',
+          ...iframeTexts
+        ]
+          .filter(Boolean)
+          .join('\n');
+        const bodyText = `${document.body.innerText || ''}\n${hiddenSignText}`;
+        const extracted = opMod.extractDocNoAndOpinionFromText(navText, bodyText);
+        const docNo = extracted.docNo;
+
+        // 合併各級簽辦身分，並將額外非標題行的統整意見保留不遺漏
+        const unitOpinions = opMod.normalizeUnitOpinions([...domUnitOpinions, ...(extracted.unitOpinions || [])]);
+        const allConsolidated = Array.from(new Set([...domConsolidated, ...(extracted.consolidatedOpinions || [])]));
+        for (const cOp of allConsolidated) {
+          if (opMod.isSignerHeaderLine?.(cOp)) continue;
+          const normC = cOp.replace(/\s+/g, '');
+          if (!unitOpinions.some((u) => u.opinion.replace(/\s+/g, '') === normC)) {
+            unitOpinions.push({ unit: '統整意見', opinion: cOp });
+          }
+        }
+        // 若已擷取到校長批示，將校長置頂並優先作為最高決策者批示
+        const principalIdx = unitOpinions.findIndex((u) => /校長/.test(u.unit));
+        if (principalIdx > 0) {
+          const [p] = unitOpinions.splice(principalIdx, 1);
+          unitOpinions.unshift(p);
+        }
+        const opinion =
+          (principalIdx >= 0 ? unitOpinions[0].opinion : '') ||
+          domOpinion ||
+          extracted.opinion ||
+          (unitOpinions.length > 0 ? unitOpinions[unitOpinions.length - 1].opinion : '');
+        if (!docNo || (!opinion && unitOpinions.length === 0)) return;
+
+        const key = opMod.STORAGE_KEY_DECISION_OPINIONS;
+        const stored = await chrome.storage.local.get(key);
+        const res = opMod.upsertOpinionCache(stored?.[key], docNo, opinion, Date.now(), unitOpinions);
+        if (res.changed) {
+          await chrome.storage.local.set({ [key]: res.cache });
+          console.info('[校務快轉] cached decision opinion (sanitized):', {
+            hasDocNo: true,
+            opinionLen: opinion.length,
+            unitCount: unitOpinions.length
+          });
+        }
+        // 若本次是由「預讀本頁批示」所開啟的背景分頁，通知背景腳本完成擷取並自動關閉該分頁
+        chrome.runtime.sendMessage({ type: 'PREFETCH_OPINION_CAPTURED', docNo, opinion }, () => {});
+      } catch {
+        // 靜默失敗避免干擾編輯器本身
+      }
+    }
+
     refreshTemplates(false).then(() => consumePendingSignHint());
+    setTimeout(captureDecisionOpinionIfPresent, 600);
+    setTimeout(captureDecisionOpinionIfPresent, 1800);
     setTimeout(runEditorSelectorHealthCheck, 350);
     setTimeout(runEditorSelectorHealthCheck, 1500);
     window.addEventListener('hashchange', () => setTimeout(runEditorSelectorHealthCheck, 250));
@@ -1600,7 +2264,10 @@
           return;
         }
         clearTimeout(healthMutTimer);
-        healthMutTimer = setTimeout(runEditorSelectorHealthCheck, 500);
+        healthMutTimer = setTimeout(() => {
+          runEditorSelectorHealthCheck();
+          captureDecisionOpinionIfPresent();
+        }, 500);
       });
       healthObs.observe(document.documentElement, {
         childList: true,

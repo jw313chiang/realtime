@@ -116,24 +116,54 @@ export function detectUrgentDoc(parsed = {}) {
 }
 
 /**
- * 產生純本機轉寄 Email 的 mailto: 連結與草稿內容（不連網、不自動寄送）
+ * 產生 Gmail 網頁版撰寫視窗 URL（純文字連結，不連網、不自動寄送，由使用者確認後親自按傳送）
+ * @param {{ toList?: string[], ccList?: string[], subject?: string, body?: string }} params
+ * @returns {{ gmailUrl: string, truncated: boolean }}
+ */
+export function buildGmailComposeUrl({ toList = [], ccList = [], subject = '', body = '' } = {}) {
+  const MAX_BODY_CHARS = 1800;
+  let safeBody = String(body || '');
+  let truncated = false;
+  if (safeBody.length > MAX_BODY_CHARS) {
+    safeBody = `${safeBody.slice(0, MAX_BODY_CHARS - 24)}…\n（全文較長，已同步複製剪貼簿可貼上）`;
+    truncated = true;
+  }
+  const params = new URLSearchParams();
+  params.set('view', 'cm');
+  params.set('fs', '1');
+  if (toList.length > 0) params.set('to', toList.join(','));
+  if (ccList.length > 0) params.set('cc', ccList.join(','));
+  if (subject) params.set('su', String(subject));
+  if (safeBody) params.set('body', safeBody);
+  return {
+    gmailUrl: `https://mail.google.com/mail/?${params.toString()}`,
+    truncated
+  };
+}
+
+/**
+ * 產生純本機轉寄 Email 的 Gmail 撰寫連結與 mailto: 連結（不連網、不自動寄送）
  *
  * @param {{
  *   parsed?: Record<string, any>,
  *   title?: string,
  *   summaryText?: string,
  *   deadlineText?: string,
+ *   customNote?: string,
+ *   attachmentNames?: string[],
  *   toEmails?: string | string[],
  *   ccEmails?: string | string[],
  *   forceUrgent?: boolean
  * }} params
- * @returns {{ mailtoUrl: string, subject: string, body: string, isUrgent: boolean, toList: string[], ccList: string[] }}
+ * @returns {{ mailtoUrl: string, gmailUrl: string, gmailBodyTruncated: boolean, subject: string, body: string, isUrgent: boolean, toList: string[], ccList: string[] }}
  */
 export function buildForwardMailto({
   parsed = {},
   title = '',
   summaryText = '',
   deadlineText = '',
+  customNote = '',
+  attachmentNames = [],
   toEmails = [],
   ccEmails = [],
   forceUrgent
@@ -153,6 +183,11 @@ export function buildForwardMailto({
   const subject = subjectParts.join('');
 
   const bodyLines = [];
+  const cleanNote = String(customNote || '').trim();
+  if (cleanNote) {
+    bodyLines.push(cleanNote);
+    bodyLines.push('');
+  }
   bodyLines.push(`主旨：${String(parsed?.subject || baseTitle).trim()}`);
   if (docNo) {
     bodyLines.push(`發文字號：${docNo}`);
@@ -173,6 +208,17 @@ export function buildForwardMailto({
     bodyLines.push(truncated);
   }
 
+  const cleanAtts = Array.isArray(attachmentNames)
+    ? attachmentNames.map((n) => String(n || '').trim()).filter(Boolean)
+    : [];
+  if (cleanAtts.length > 0) {
+    bodyLines.push('');
+    bodyLines.push(`附件清單（共 ${cleanAtts.length} 項，詳見夾帶檔案或公文系統該文號附件）：`);
+    cleanAtts.forEach((name, idx) => {
+      bodyLines.push(`${idx + 1}. ${name}`);
+    });
+  }
+
   const body = bodyLines.join('\n');
   const toList = parseEmailList(toEmails);
   const ccList = parseEmailList(ccEmails);
@@ -185,9 +231,12 @@ export function buildForwardMailto({
   queryParams.push(`body=${encodeURIComponent(body)}`);
 
   const mailtoUrl = `mailto:${toList.join(',')}?${queryParams.join('&')}`;
+  const gmail = buildGmailComposeUrl({ toList, ccList, subject, body });
 
   return {
     mailtoUrl,
+    gmailUrl: gmail.gmailUrl,
+    gmailBodyTruncated: gmail.truncated,
     subject,
     body,
     isUrgent,

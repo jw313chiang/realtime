@@ -476,14 +476,22 @@
   }
 
   /**
-   * 尋找嘉義縣 EDMS 頂層擬辦編輯區 div（id="擬辦"，class="Content_F16pt_T2"）
+   * 尋找嘉義縣 EDMS 頂層擬辦／便簽編輯區 div：
+   *   - 「簽」模式：div#擬辦（class="Content_F16pt_T2"）可見
+   *   - 「便簽」模式：div#擬辦 隱藏，真正可見的編輯區為 div#不分段有項次（class="Content_F16pt_T0"）
    */
   function findPrimaryMemoDiv() {
-    const byId = document.getElementById('擬辦');
-    if (byId) return byId;
-    const byClass = document.querySelector('div.Content_F16pt_T2[id*="擬辦"]');
-    if (byClass) return byClass;
-    return null;
+    const memoById = document.getElementById('擬辦') || document.querySelector('div.Content_F16pt_T2[id*="擬辦"]');
+    const simpleMemoById =
+      document.getElementById('不分段有項次') ||
+      document.querySelector('div.Content_F16pt_T0[contenteditable="true"]');
+
+    // 優先選取畫面上「可見」的編輯區，避免便簽模式下誤寫進隱藏的 div#擬辦
+    if (memoById && isElementVisible(memoById)) return memoById;
+    if (simpleMemoById && isElementVisible(simpleMemoById)) return simpleMemoById;
+
+    // 備援（例如測試環境無 layout 寬高時）
+    return memoById || simpleMemoById || null;
   }
 
   /**
@@ -1103,16 +1111,54 @@
       }
     }
 
+    const hasMemoDiv = Boolean(
+      document.getElementById('擬辦') || document.querySelector('div.Content_F16pt_T2[id*="擬辦"]')
+    );
+    const hasSubjectDiv = Boolean(document.getElementById('主旨'));
+    const editorPane =
+      document.getElementById('ctl00_MainContent_RadPane_Editor') ||
+      document.getElementById('ctl00_MainContent_RadPane_EditorMain');
+    const editorMode = hasMemoDiv || isElementVisible(editorPane) ? 'editing' : 'preview';
+
+    const priorityRe = /(?:ucDoc_Manage|Sign|Filing|FileNo|Keep|Year|Decision|Level|Approve|ComboBox|DropDown|TextBox|檔號|保存|決行|擬辦)/i;
+    const scoreTelerik = (item) => {
+      let s = 0;
+      if (priorityRe.test(`${item.id} ${item.type} ${item.nearLabel}`)) s += 100;
+      if (item.visible) s += 50;
+      if (/RadComboBox|RadDropDownList|RadTextBox|RadInput|RadNumericTextBox|RadAutoCompleteBox/i.test(item.type)) {
+        s += 30;
+      }
+      return s;
+    };
+
+    const sortedTelerik = [...telerikList].sort((a, b) => scoreTelerik(b) - scoreTelerik(a));
+    const manageComponents = sortedTelerik.filter((item) =>
+      /(?:ucDoc_Manage|Sign|Filing|FileNo|Keep|Year|Decision|Level|檔號|保存|決行|擬辦)/i.test(
+        `${item.id} ${item.nearLabel}`
+      )
+    );
+
+    const sortedFormFields = [...formFields].sort(
+      (a, b) =>
+        (Number(b.visible) * 50 + Number(priorityRe.test(`${b.id} ${b.name} ${b.nearLabel}`)) * 100) -
+        (Number(a.visible) * 50 + Number(priorityRe.test(`${a.id} ${a.name} ${a.nearLabel}`)) * 100)
+    );
+
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       sanitized: true,
       note: '已去敏：不含欄位值、文號、姓名、Cookie、Token 或網址查詢參數',
       path: window.location.pathname,
+      editorMode,
+      hasMemoDiv,
+      hasSubjectDiv,
       frames: frameSummary,
       telerikCount: telerikList.length,
-      telerikComponents: telerikList.slice(0, 80),
+      manageComponentCount: manageComponents.length,
+      manageComponents: manageComponents.slice(0, 80),
+      telerikComponents: sortedTelerik.slice(0, 160),
       formFieldCount: formFields.length,
-      formFields: formFields.slice(0, 120)
+      formFields: sortedFormFields.slice(0, 120)
     };
   }
 

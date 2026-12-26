@@ -48,24 +48,56 @@ export function mapInlineListHeaders(headers = []) {
 }
 
 /**
- * 決定單列應顯示的內嵌膠囊按鈕清單（對齊截圖編排）：
- * - 主辦／受會／會核公文頁：送校網（綠）、轉寄（青）、簽辦（棕）
- * - 決行公文頁（USER_LIST_WORK_Commit.aspx）：送校網（綠）、存檔（白）、轉寄（青）、歸檔（深藍，開啟二次確認）
- * @param {{ isCommitPage?: boolean, compact?: boolean }} options
+ * 判斷公文列對應的「處理」選單是否僅包含「承辦資訊」與「併辦/彙辦」兩個項目
+ * （此類公文無電子本文與線上簽核動作，表內僅需保留「轉寄」按鈕）
+ * @param {string[]} menuItems
+ * @returns {boolean}
  */
-export function getRowActionConfig({ isCommitPage = false, compact = false } = {}) {
+export function isForwardOnlyActionMenu(menuItems = []) {
+  if (!Array.isArray(menuItems) || menuItems.length === 0) return false;
+  const cleaned = Array.from(
+    new Set(
+      menuItems
+        .map((s) => String(s ?? '').replace(/\s+/g, '').trim())
+        .filter((s) => s && s !== '處理')
+    )
+  );
+  if (cleaned.length !== 2) return false;
+  return cleaned.includes('承辦資訊') && cleaned.some((s) => /^併辦[\/／]彙辦$/.test(s));
+}
+
+/**
+ * 決定單列應顯示的內嵌膠囊按鈕清單（對齊截圖編排，統一固定顯示不再切換精簡／完整）：
+ * - 若 onlyForward 為 true（處理選單僅有「承辦資訊」與「併辦/彙辦」兩項）：僅保留「轉寄」
+ * - 決行公文頁（USER_LIST_WORK_Commit.aspx）：貼網（綠）、存檔（白）、轉寄（青）、歸檔（深藍，開啟二次確認）
+ * - 受會公文頁（USER_LIST_WORK_Support.aspx）：貼網（綠）、轉寄（青）、簽辦（棕）、會辦（紫，帶出主任會辦範本）
+ * - 主辦／會核公文頁：貼網（綠）、轉寄（青）、簽辦（棕）
+ * @param {{ isCommitPage?: boolean, isSupportPage?: boolean, onlyForward?: boolean }} options
+ */
+export function getRowActionConfig({ isCommitPage = false, isSupportPage = false, onlyForward = false } = {}) {
+  if (onlyForward) {
+    return [{ key: 'forward', icon: '✉️', label: '轉寄', variant: 'teal' }];
+  }
   if (isCommitPage) {
     return [
-      { key: 'bulletin', icon: compact ? '' : '📢', label: compact ? '校網' : '送校網', variant: 'green' },
-      { key: 'save', icon: compact ? '' : '💾', label: '存檔', variant: 'light' },
-      { key: 'forward', icon: compact ? '' : '✉️', label: '轉寄', variant: 'teal' },
-      { key: 'archive', icon: compact ? '' : '📦', label: '歸檔', variant: 'navy' }
+      { key: 'bulletin', icon: '📢', label: '貼網', variant: 'green' },
+      { key: 'save', icon: '💾', label: '存檔', variant: 'light' },
+      { key: 'forward', icon: '✉️', label: '轉寄', variant: 'teal' },
+      { key: 'archive', icon: '📦', label: '歸檔', variant: 'navy' }
+    ];
+  }
+  if (isSupportPage) {
+    return [
+      { key: 'bulletin', icon: '📢', label: '貼網', variant: 'green' },
+      { key: 'forward', icon: '✉️', label: '轉寄', variant: 'teal' },
+      { key: 'sign', icon: '✍', label: '簽辦', variant: 'amber' },
+      { key: 'countersign', icon: '🏛', label: '會辦', variant: 'purple' }
     ];
   }
   return [
-    { key: 'bulletin', icon: compact ? '' : '📢', label: compact ? '校網' : '送校網', variant: 'green' },
-    { key: 'forward', icon: compact ? '' : '✉️', label: '轉寄', variant: 'teal' },
-    { key: 'sign', icon: compact ? '' : '✍', label: '簽辦', variant: 'amber' }
+    { key: 'bulletin', icon: '📢', label: '貼網', variant: 'green' },
+    { key: 'forward', icon: '✉️', label: '轉寄', variant: 'teal' },
+    { key: 'sign', icon: '✍', label: '簽辦', variant: 'amber' }
   ];
 }
 

@@ -119,13 +119,19 @@ test('純本機轉寄 Email：mailto 含文號／摘要／限辦日期、速件�
   const res = buildForwardMailto({
     parsed: urgentParsed,
     deadlineText: '2026-12-30',
+    customNote: '請參閱附件並於限期前協助填報。',
+    attachmentNames: ['實施計畫.pdf', '報名表.odt'],
     toEmails: ['a@cyc.edu.tw', 'b@cyc.edu.tw']
   });
   assert.equal(res.isUrgent, true);
   assert.match(res.subject, /^【速件】\[府教國字第1150098765號\]/);
+  assert.match(res.body, /^請參閱附件並於限期前協助填報。/);
   assert.match(res.body, /限辦日期：2026-12-30/);
   assert.match(res.body, /說明摘要：/);
+  assert.match(res.body, /附件清單（共 2 項/);
   assert.ok(res.mailtoUrl.startsWith('mailto:a@cyc.edu.tw,b@cyc.edu.tw?subject='));
+  assert.ok(res.gmailUrl.startsWith('https://mail.google.com/mail/?view=cm&fs=1&'));
+  assert.match(res.gmailUrl, /to=a%40cyc\.edu\.tw%2Cb%40cyc\.edu\.tw/);
 });
 
 test('v3.5.0 靜態合規：已移除限辦徽章、零 CDN、不連網、無 debugger 且 sidepanel 含無障礙與轉寄元素', () => {

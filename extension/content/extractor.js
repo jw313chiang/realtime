@@ -54,14 +54,87 @@ export function extractFrameContent() {
   };
 
   const bodyText = document.body ? document.body.innerText || '' : '';
-  const hasOfficialMarkers =
-    /主\s*旨\s*[：:]/.test(bodyText) &&
-    (/說\s*明\s*[：:]/.test(bodyText) || /發\s*文\s*字\s*號\s*[：:]/.test(bodyText));
 
-  let mainText = '';
+  // 專屬偵測：嘉義縣 /DocEditorHome 簽／稿／便簽／非電子文（紙本來文）編輯區結構化擷取，
+  // 徹底排除左側資料夾選單、右側文稿總管與系統日曆等雜訊，避免抓不到或抓錯資料。
+  const extractEdmsStructuredDocText = () => {
+    const readVisibleField = (id) => {
+      const el = document.getElementById(id);
+      if (!el || !isElementVisible(el)) return '';
+      return (el.innerText || el.value || '').replace(/\r/g, '').trim();
+    };
+    const subjectVal = readVisibleField('主旨');
+    const descVal = readVisibleField('說明');
+    const memoVal = readVisibleField('擬辦');
+    const unsegVal = readVisibleField('不分段有項次');
+    const attVal = readVisibleField('附件');
+    const recipientVal = readVisibleField('受文者');
+    const docDateVal = readVisibleField('發文日期');
+    const docWordVal = readVisibleField('發文字號');
+
+    if (!subjectVal && !descVal && !memoVal && !unsegVal) return '';
+
+    const navText = document.getElementById('ctl00_mainNavigation')?.innerText || '';
+    const navDocNo = navText.match(/文\s*號\s*[：:]?\s*(\d{6,14})/)?.[1] || '';
+
+    const parts = [];
+    if (recipientVal) parts.push(`受文者：${recipientVal}`);
+    if (docDateVal) parts.push(`發文日期：${docDateVal}`);
+    if (docWordVal) {
+      parts.push(`發文字號：${docWordVal}`);
+    } else if (navDocNo) {
+      parts.push(`發文字號：${navDocNo}`);
+    }
+    if (attVal) parts.push(`附件：${attVal}`);
+    if (subjectVal) parts.push(`主旨：${subjectVal}`);
+    if (descVal) parts.push(`說明：\n${descVal}`);
+    if (memoVal) parts.push(`擬辦：\n${memoVal}`);
+    if (unsegVal && unsegVal !== memoVal) parts.push(unsegVal);
+    return parts.join('\n').trim();
+  };
+
+  const structuredEdmsText = extractEdmsStructuredDocText();
+  const hasOfficialMarkers =
+    Boolean(structuredEdmsText) ||
+    (/主\s*旨\s*[：:]/.test(bodyText) &&
+      (/說\s*明\s*[：:]/.test(bodyText) || /發\s*文\s*字\s*號\s*[：:]/.test(bodyText)));
+
+  let mainText = structuredEdmsText || '';
   let rootEl = document.body;
 
-  if (!hasOfficialMarkers) {
+  const isEdmsEditorTop = /\/DocEditorHome(?:$|[/?#])/i.test(url);
+
+  if (!mainText && !hasOfficialMarkers && isEdmsEditorTop) {
+    // 非電子文（紙本來文）或預覽模式尚未開啟編輯區時：只取中間公文內容區，
+    // 嚴格排除左側資料夾清單（含其他公文日期）、右側簽核／文稿總管、頂部選單與日曆雜訊。
+    // 若頁面正停在「開新檔案（Editor_File_New.aspx）」且無實質公文特徵，回傳空字串觸發不能擷取提示。
+    const hasVisibleNewFilePopup = Array.from(document.querySelectorAll('iframe[src*="Editor_File_New.aspx"]')).some(
+      (f) => isElementVisible(f)
+    );
+    const edmsMainPane =
+      document.getElementById('ctl00_MainContent_RadPane_Middle') ||
+      document.getElementById('ctl00_MainContent_RadPane_EDOC') ||
+      document.getElementById('ctl00_MainContent_RadPane_EditorMain') ||
+      document.getElementById('Panel_editor');
+    if (edmsMainPane && !hasVisibleNewFilePopup) {
+      const clone = edmsMainPane.cloneNode(true);
+      clone
+        .querySelectorAll(
+          'script, style, noscript, nav, footer, aside, .RadCalendar, .RadMenu, .RadToolBar, [id*="RadSlidingZone"], [id*="RadPane_Left"], [id*="rsp_Folder"], [id*="RadWindow"], [id*="DocNewControl"]'
+        )
+        .forEach((n) => n.remove());
+      const paneText = (clone.innerText || clone.textContent || '').trim();
+      const strippedChrome = paneText
+        .replace(/簽稿\(本文\)|簽稿會核單|批核紀錄|清稿|目前簽稿|所有簽稿|文稿總管|簽核紀錄|檔案|簽稿|發文/g, '')
+        .replace(/\s+/g, '');
+      const hasDocFeature = /主\s*旨|說\s*明|來\s*文|發\s*文|受\s*文\s*者|擬\s*辦|查\s*照|函/.test(paneText);
+      if (strippedChrome.length >= 12 && hasDocFeature) {
+        mainText = paneText;
+      }
+    }
+  }
+
+  if (!mainText && !hasOfficialMarkers && !isEdmsEditorTop) {
     const candidates = [
       document.querySelector('article'),
       document.querySelector('main'),
@@ -77,7 +150,7 @@ export function extractFrameContent() {
     }
   }
 
-  if (rootEl) {
+  if (!mainText && rootEl && !isEdmsEditorTop) {
     if (hasOfficialMarkers) {
       mainText = (rootEl.innerText || '').trim();
     } else {
@@ -163,6 +236,9 @@ export function extractFrameContent() {
     el,
     { kind, href, rawLabel, downloadAttr, hasJsAction, inAttSec, selected = true }
   ) => {
+    // 排除公文系統內建的「操作手冊／使用手冊」連結
+    if (/操作手冊|使用手冊|說明手冊/.test(`${rawLabel || ''} ${href || ''}`)) return;
+
     for (const existing of taggedElements) {
       if (existing.contains(el) || el.contains(existing)) return;
     }
@@ -224,6 +300,36 @@ export function extractFrameContent() {
     });
   });
 
+  // 0.5 專屬偵測：非「開新檔案範本視窗（Editor_File_New.aspx）」之 Telerik 下載圖示（.rbDownload）
+  const isNewFileTemplatePopup = /Editor_File_New\.aspx/i.test(url);
+  if (!isNewFileTemplatePopup) {
+    const rbDownloadIcons = queryAllDeep('.rbDownload, .rbPrimaryIcon.rbDownload');
+    rbDownloadIcons.forEach((iconEl, idx) => {
+      if (!isElementVisible(iconEl)) return;
+      const clickTarget =
+        iconEl.closest('button, a, .RadButton, [role="button"], input[type="button"], input[type="submit"]') ||
+        iconEl;
+      const row = clickTarget.closest('tr, li, .rgRow, .rgAltRow, .rlvI, .rlvA, .row, [class*="item"]');
+      let label = findRowFilename(clickTarget);
+      if (!label && row) {
+        const cellTexts = Array.from(row.querySelectorAll('td, span, div, a, label'))
+          .filter((c) => c.children.length === 0 && !c.contains(clickTarget))
+          .map((c) => (c.innerText || c.textContent || '').replace(/\s+/g, ' ').trim())
+          .filter((t) => t && t.length >= 2 && t.length <= 120 && !/^(?:下載|刪除|預覽|編輯|序號|\d+)$/.test(t));
+        label = cellTexts.find((t) => filenameInTextRe.test(t)) || cellTexts[0] || '';
+      }
+      registerAttachment(clickTarget, {
+        kind: 'click',
+        href: '',
+        rawLabel: label || `公文附件_${idx + 1}`,
+        downloadAttr: '',
+        hasJsAction: true,
+        inAttSec: true,
+        selected: true
+      });
+    });
+  }
+
   // 1. 掃描所有互動按鈕與連結（含無 href / 無 inline onclick 的 Vue/React/Angular/jQuery 按鈕）
   const clickableEls = queryAllDeep(
     'a, button, input[type="button"], input[type="submit"], input[type="image"], [onclick], [role="button"], img[onclick]'
@@ -260,7 +366,7 @@ export function extractFrameContent() {
     const rowFilename = findRowFilename(el);
     const isDownloadIconOrText =
       /^下載$|下載附件|下載檔案|download/i.test(`${text} ${titleAttr}`) ||
-      /(?:fa-download|icon-download|bi-download|mdi-download|btn-download|download\.png|download\.gif|download\.svg)/i.test(
+      /(?:rbDownload|fa-download|icon-download|bi-download|mdi-download|btn-download|download\.png|download\.gif|download\.svg)/i.test(
         innerHtmlHint
       );
 
@@ -383,11 +489,19 @@ export function extractFrameContent() {
     /\.pdf(?:$|\?)/i.test(url) ||
     Boolean(document.querySelector('embed[type="application/pdf"], iframe[src*=".pdf"]'));
 
+  const navDocText = [
+    document.getElementById('ctl00_mainNavigation')?.innerText || document.getElementById('ctl00_mainNavigation')?.textContent || '',
+    document.getElementById('ctl00_MainContent_ucDoc_Manage_RadTreeView_Manage')?.textContent || ''
+  ].join(' ');
+  const navDocNo =
+    navDocText.match(/(?:公文)?文\s*號\s*[：:]?\s*(\d{6,14})/)?.[1] || '';
+
   return {
     isTopFrame,
     isFrameVisible,
     url,
     title,
+    navDocNo,
     selection,
     text: mainText,
     hasOfficialMarkers,
@@ -649,7 +763,8 @@ function collectRelevantAttachments(visibleFrames, bestFrame, tabId) {
   const extraAtts = [];
   for (const frame of visibleFrames) {
     if (frame === bestFrame) continue;
-    const isLikelyMenuFrame = /(?:menu|nav|left|header|top|sidebar)/i.test(frame.url || '');
+    // 排除左側選單框架與「開新檔案空白範本彈窗（Editor_File_New.aspx）」
+    const isLikelyMenuFrame = /(?:menu|nav|left|header|top|sidebar|Editor_File_New\.aspx)/i.test(frame.url || '');
     if (isLikelyMenuFrame) continue;
 
     const frameAtts = mapFrameAttachments(frame);
@@ -675,7 +790,9 @@ export function selectBestFrameResult(frameResults = [], tabId = null) {
   const allValid = frameResults.filter(Boolean);
   if (allValid.length === 0) return null;
 
-  const visibleFrames = allValid.filter((f) => f.isFrameVisible !== false);
+  const visibleFrames = allValid.filter(
+    (f) => f.isFrameVisible !== false && !/Editor_File_New\.aspx/i.test(f.url || '')
+  );
   const valid = visibleFrames.length > 0 ? visibleFrames : allValid;
 
   const topFrame = valid.find((f) => f.isTopFrame) || valid[0];

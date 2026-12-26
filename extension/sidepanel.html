@@ -15,12 +15,12 @@
           <img src="icons/icon48.png" alt="Logo" class="brand-icon" />
           <div class="brand-title-row">
             <h1>校務快轉</h1>
-            <span id="app-version" class="version-pill">v3.9.0</span>
+            <span id="app-version" class="version-pill">v4.0.0</span>
           </div>
         </div>
         <div class="header-links">
-          <button id="btn-ui-theme" class="link-btn link-btn-muted" type="button" title="一鍵切換介面風格：現代教育清新風 ↔ 溫潤公務極簡風（同步至公文系統頁面）">
-            🎨 清新
+          <button id="btn-ui-theme" class="link-btn link-btn-muted" type="button" title="一鍵循環切換風格：東亞智慧 → 晴空亮彩 → MODA 觸感（同步所有公文頁）">
+            🎨 東亞智慧
           </button>
           <button id="btn-pin-top" class="link-btn link-btn-pin" type="button" title="切換全視窗最上層置頂浮動（蓋在公文與校網上方）">
             📌 置頂
@@ -482,7 +482,7 @@
           <button id="btn-debug-attachments" class="btn-debug-link" type="button" title="複製去敏後的頁面結構以協助診斷">
             🔍 診斷
           </button>
-          <span id="footer-version" class="credit-version">v3.9.0</span>
+          <span id="footer-version" class="credit-version">v4.0.0</span>
         </div>
       </div>
     </footer>
@@ -587,13 +587,13 @@
         placeholder="一、本案「{主旨}」（{日期}）...&#10;二、陳請 鈞長核示。"
       ></textarea>
 
-      <label for="input-sign-decision" class="field-label mt-10">建議決行層級</label>
+      <label for="input-sign-decision" class="field-label mt-10">個人決行層級（可下拉選取或自由輸入）</label>
       <input
         id="input-sign-decision"
         type="text"
         class="text-input"
         list="sign-decision-list"
-        placeholder="例如：一層決行（校長）"
+        placeholder="例如：一層決行（校長）、二層決行（主任）或自訂層級"
       />
       <datalist id="sign-decision-list">
         <option value="一層決行（校長）"></option>
@@ -602,13 +602,34 @@
         <option value="依分層負責表核定"></option>
       </datalist>
 
-      <label for="input-sign-filing" class="field-label mt-10">建議檔號分類（選填，預設留空）</label>
+      <label for="select-sign-filing-ref" class="field-label mt-10">🏫 學校一般公文單位／檔號參考（點選帶入，可再自由調整）</label>
+      <select id="select-sign-filing-ref" class="text-input">
+        <option value="">— 選取學校常見單位與檔號參考（選填）—</option>
+      </select>
+
+      <label for="input-sign-filing" class="field-label mt-10">建議檔號分類（選填，預設留空，可自由修改）</label>
       <input
         id="input-sign-filing"
         type="text"
         class="text-input"
-        placeholder="留空，或依本機關檔號分類表自行填入"
+        placeholder="留空，或依本校檔案分類及保存年限區分表自行填入"
       />
+
+      <label for="input-sign-retention" class="field-label mt-10">建議保存年限（選填，與編輯器個人檔號對照同步）</label>
+      <input
+        id="input-sign-retention"
+        type="text"
+        class="text-input"
+        list="sign-retention-list"
+        placeholder="例如：3年、5年、10年、永久"
+      />
+      <datalist id="sign-retention-list">
+        <option value="1年"></option>
+        <option value="3年"></option>
+        <option value="5年"></option>
+        <option value="10年"></option>
+        <option value="永久"></option>
+      </datalist>
 
       <div id="sign-modal-error" class="school-lookup-status warn hidden"></div>
 
