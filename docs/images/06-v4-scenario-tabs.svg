@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" role="img" aria-label="v4.0 四情境簽辦範本分組頁籤、關鍵字推薦與主任會辦核稿頁籤示意圖">
+  <defs>
+    <linearGradient id="v4bg1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f2f6fc"/>
+      <stop offset="100%" stop-color="#e5effc"/>
+    </linearGradient>
+    <filter id="v4sh1" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#162436" flood-opacity="0.11"/>
+    </filter>
+  </defs>
+  <rect width="960" height="430" rx="16" fill="url(#v4bg1)"/>
+  <text x="28" y="36" font-family="-apple-system,BlinkMacSystemFont,'Noto Sans TC','Microsoft JhengHei',sans-serif" font-size="18" font-weight="800" fill="#162436">圖 6｜v4.0 四情境簽辦範本分組、關鍵字自動推薦與「主任會辦／核稿」頁籤</text>
+
+  <!-- 左側：四情境簽辦範本＋關鍵字推薦 -->
+  <g transform="translate(24,54)" filter="url(#v4sh1)">
+    <rect width="464" height="352" rx="12" fill="#ffffff" stroke="#c8daf0" stroke-width="1.5"/>
+    <rect x="0" y="0" width="464" height="38" rx="12" fill="#eff6ff"/>
+    <text x="16" y="24" font-family="sans-serif" font-size="13.5" font-weight="800" fill="#1d5fd1">✍ 編輯器簽辦範本面板（四情境分組）</text>
+    <rect x="336" y="10" width="112" height="19" rx="9" fill="#e2f7ee" stroke="#7adbb5"/>
+    <text x="392" y="23" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#076944">只填不送・PIN 手動</text>
+
+    <!-- 關鍵字自動推薦卡 -->
+    <rect x="14" y="48" width="436" height="54" rx="8" fill="#fef7e0" stroke="#f0c869"/>
+    <text x="24" y="67" font-family="sans-serif" font-size="11.5" font-weight="800" fill="#7d4a05">✨ 依主旨關鍵字推薦：來文存查 → 轉知公告</text>
+    <text x="24" y="87" font-family="sans-serif" font-size="10.5" fill="#7d4a05">命中關鍵字：研習、計畫｜自動切換至「來文存查」情境（可一鍵套用）</text>
+
+    <!-- 四情境＋主任頁籤 -->
+    <text x="16" y="122" font-family="sans-serif" font-size="11" font-weight="700" fill="#52657d">分組頁籤（保留既有與自訂範本不覆蓋）：</text>
+    <rect x="14" y="130" width="46" height="24" rx="12" fill="#ffffff" stroke="#b8cde6"/>
+    <text x="37" y="146" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#52657d">全部</text>
+    <rect x="66" y="130" width="66" height="24" rx="12" fill="#1d5fd1"/>
+    <text x="99" y="146" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#fff">來文存查</text>
+    <rect x="138" y="130" width="66" height="24" rx="12" fill="#ffffff" stroke="#b8cde6"/>
+    <text x="171" y="146" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#52657d">來文函復</text>
+    <rect x="210" y="130" width="66" height="24" rx="12" fill="#ffffff" stroke="#b8cde6"/>
+    <text x="243" y="146" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#52657d">紙本來文</text>
+    <rect x="282" y="130" width="66" height="24" rx="12" fill="#ffffff" stroke="#b8cde6"/>
+    <text x="315" y="146" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#52657d">自創簽稿</text>
+    <rect x="354" y="130" width="96" height="24" rx="12" fill="#f5f3ff" stroke="#8b5cf6"/>
+    <text x="402" y="146" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#6d28d9">🏛 主任意見</text>
+
+    <!-- 四情境範本範例卡片 -->
+    <g font-family="sans-serif">
+      <rect x="14" y="164" width="436" height="46" rx="8" fill="#f8fbff" stroke="#d5e4f5"/>
+      <text x="24" y="182" font-size="11.5" font-weight="800" fill="#162436">來文存查｜存查備參（範例）</text>
+      <text x="24" y="200" font-size="10.5" fill="#52657d">「本案擬存查備參。」（可綁定個人檔號分類與保存年限）</text>
+
+      <rect x="14" y="216" width="436" height="46" rx="8" fill="#f8fbff" stroke="#d5e4f5"/>
+      <text x="24" y="234" font-size="11.5" font-weight="800" fill="#162436">來文函復｜依限填報／函復（範例）</text>
+      <text x="24" y="252" font-size="10.5" fill="#52657d">「本案擬依限辦理並函復，陳請核示。」</text>
+
+      <rect x="14" y="268" width="436" height="68" rx="8" fill="#f0f6fd" stroke="#bfd4ec"/>
+      <text x="24" y="287" font-size="11" font-weight="700" fill="#1d5fd1">📁 支援紙本來文（紙本陳核／掃描存查）與自創簽稿（經費／活動／採購）</text>
+      <text x="24" y="306" font-size="10.5" fill="#52657d">• 會辦「敬會{單位}」快速勾選處室、學校 7 大處室檔號參考表</text>
+      <text x="24" y="324" font-size="10.5" fill="#52657d">• 已有舊文字時先跳「覆蓋／附加／取消」確認，不誤蓋原內容</text>
+    </g>
+  </g>
+
+  <!-- 右側：主任會辦／核稿 -->
+  <g transform="translate(508,54)" filter="url(#v4sh1)">
+    <rect width="428" height="352" rx="12" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.5"/>
+    <rect x="0" y="0" width="428" height="38" rx="12" fill="#f5f3ff"/>
+    <text x="16" y="24" font-family="sans-serif" font-size="13.5" font-weight="800" fill="#5b21b6">🏛 主任會辦／核稿（受會頁一鍵帶出）</text>
+
+    <!-- 受會頁膠囊來源示意 -->
+    <rect x="14" y="48" width="400" height="46" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+    <text x="24" y="67" font-family="sans-serif" font-size="11" font-weight="700" fill="#162436">受會公文清單列專屬膠囊：</text>
+    <rect x="180" y="54" width="56" height="22" rx="6" fill="#6d28d9"/>
+    <text x="208" y="69" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#fff">會辦</text>
+    <text x="246" y="69" font-family="sans-serif" font-size="10.5" fill="#52657d">→ 開編輯頁自動切入主任頁籤</text>
+    <text x="24" y="86" font-family="sans-serif" font-size="10" fill="#64748b">（僅受會公文分頁顯示，主辦／決行／會核分頁不顯示）</text>
+
+    <!-- 兩組 6 個白話主任意見 -->
+    <text x="16" y="114" font-family="sans-serif" font-size="11.5" font-weight="800" fill="#5b21b6">內建 6 項白話主任常用意見（分「會辦」「核稿」兩組）：</text>
+    <g font-family="sans-serif">
+      <!-- 會辦組 -->
+      <rect x="14" y="124" width="194" height="122" rx="8" fill="#faf5ff" stroke="#ddd6fe"/>
+      <text x="24" y="144" font-size="11.5" font-weight="800" fill="#6d28d9">會辦組（3 項）</text>
+      <rect x="24" y="152" width="174" height="24" rx="5" fill="#ffffff" stroke="#e9d5ff"/>
+      <text x="34" y="168" font-size="11" font-weight="700" fill="#1e1b4b">1. 同意辦理</text>
+      <rect x="24" y="182" width="174" height="24" rx="5" fill="#ffffff" stroke="#e9d5ff"/>
+      <text x="34" y="198" font-size="11" font-weight="700" fill="#1e1b4b">2. 請依規定辦理</text>
+      <rect x="24" y="212" width="174" height="24" rx="5" fill="#ffffff" stroke="#e9d5ff"/>
+      <text x="34" y="228" font-size="11" font-weight="700" fill="#1e1b4b">3. 請會相關處室</text>
+
+      <!-- 核稿組 -->
+      <rect x="220" y="124" width="194" height="122" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+      <text x="230" y="144" font-size="11.5" font-weight="800" fill="#1d5fd1">核稿組（3 項）</text>
+      <rect x="230" y="152" width="174" height="24" rx="5" fill="#ffffff" stroke="#dbeafe"/>
+      <text x="240" y="168" font-size="11" font-weight="700" fill="#162436">4. 如擬</text>
+      <rect x="230" y="182" width="174" height="24" rx="5" fill="#ffffff" stroke="#dbeafe"/>
+      <text x="240" y="198" font-size="11" font-weight="700" fill="#162436">5. 陳核後辦理</text>
+      <rect x="230" y="212" width="174" height="24" rx="5" fill="#ffffff" stroke="#dbeafe"/>
+      <text x="240" y="228" font-size="11" font-weight="700" fill="#162436">6. 存查</text>
+    </g>
+
+    <!-- 自訂與安全邊界 -->
+    <rect x="14" y="256" width="400" height="82" rx="8" fill="#fff5f5" stroke="#fecaca"/>
+    <text x="24" y="276" font-family="sans-serif" font-size="11.5" font-weight="800" fill="#991b1b">🛡️ 支援自訂增刪（存本機）＋ 嚴格只填不送</text>
+    <text x="24" y="296" font-family="sans-serif" font-size="10.5" fill="#7f1d1d">• 可隨時「＋新增自訂意見」或刪除自訂項（內建 6 項受保護）</text>
+    <text x="24" y="314" font-family="sans-serif" font-size="10.5" fill="#7f1d1d">• 不提供「填入後自動傳送」選項，傳送與憑證 PIN 永遠手動執行</text>
+  </g>
+</svg>

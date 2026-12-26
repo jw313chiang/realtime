@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 410" width="960" height="410" role="img" aria-label="v4.0 官方承辦步驟進度條、清單頁引導膠囊與 5 項例外處理引導卡示意圖">
+  <defs>
+    <linearGradient id="v4bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f2f6fc"/>
+      <stop offset="100%" stop-color="#e7f3ef"/>
+    </linearGradient>
+    <filter id="v4sh2" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#162436" flood-opacity="0.11"/>
+    </filter>
+  </defs>
+  <rect width="960" height="410" rx="16" fill="url(#v4bg2)"/>
+  <text x="28" y="36" font-family="-apple-system,BlinkMacSystemFont,'Noto Sans TC','Microsoft JhengHei',sans-serif" font-size="18" font-weight="800" fill="#162436">圖 7｜v4.0 嘉義縣官方承辦步驟進度條、清單頁引導膠囊與 5 項例外引導卡</text>
+
+  <!-- 上方：編輯器 6 步驟進度條 -->
+  <g transform="translate(24,54)" filter="url(#v4sh2)">
+    <rect width="912" height="118" rx="12" fill="#ffffff" stroke="#c8daf0" stroke-width="1.5"/>
+    <text x="20" y="28" font-family="sans-serif" font-size="13" font-weight="800" fill="#1d5fd1">① 編輯器官方步驟進度條（純手動提示目前步驟與下一步，絕不代按任何按鈕）</text>
+
+    <!-- 6 個步驟方塊 -->
+    <g transform="translate(20,44)" font-family="sans-serif">
+      <rect x="0" y="0" width="122" height="46" rx="8" fill="#1d5fd1"/>
+      <text x="61" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">1. 簽</text>
+      <text x="61" y="37" text-anchor="middle" font-size="10" fill="#dbeafe">選情境與範本</text>
+
+      <text x="134" y="28" text-anchor="middle" font-size="16" font-weight="800" fill="#94a3b8">→</text>
+
+      <rect x="148" y="0" width="122" height="46" rx="8" fill="#eff6ff" stroke="#1d5fd1" stroke-width="1.5"/>
+      <text x="209" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#1d5fd1">2. 繕打</text>
+      <text x="209" y="37" text-anchor="middle" font-size="10" fill="#475569">自動填入後微調</text>
+
+      <text x="282" y="28" text-anchor="middle" font-size="16" font-weight="800" fill="#94a3b8">→</text>
+
+      <rect x="296" y="0" width="122" height="46" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="357" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#162436">3. 儲存</text>
+      <text x="357" y="37" text-anchor="middle" font-size="10" fill="#64748b">手動點系統儲存</text>
+
+      <text x="430" y="28" text-anchor="middle" font-size="16" font-weight="800" fill="#94a3b8">→</text>
+
+      <rect x="444" y="0" width="122" height="46" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="505" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#162436">4. 傳送</text>
+      <text x="505" y="37" text-anchor="middle" font-size="10" fill="#64748b">核對受文／流程</text>
+
+      <text x="578" y="28" text-anchor="middle" font-size="16" font-weight="800" fill="#94a3b8">→</text>
+
+      <rect x="592" y="0" width="134" height="46" rx="8" fill="#fff5f5" stroke="#fca5a5"/>
+      <text x="659" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#991b1b">5. 憑證 PIN</text>
+      <text x="659" y="37" text-anchor="middle" font-size="10" fill="#991b1b">永遠本人手動輸入</text>
+
+      <text x="738" y="28" text-anchor="middle" font-size="16" font-weight="800" fill="#94a3b8">→</text>
+
+      <rect x="752" y="0" width="120" height="46" rx="8" fill="#e2f7ee" stroke="#7adbb5"/>
+      <text x="812" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#076944">6. 確定</text>
+      <text x="812" y="37" text-anchor="middle" font-size="10" fill="#076944">完成送出</text>
+    </g>
+  </g>
+
+  <!-- 左下：清單頁引導膠囊 -->
+  <g transform="translate(24,188)" filter="url(#v4sh2)">
+    <rect width="380" height="198" rx="12" fill="#ffffff" stroke="#c8daf0" stroke-width="1.5"/>
+    <text x="18" y="28" font-family="sans-serif" font-size="13" font-weight="800" fill="#0f8a5f">② 清單頁精簡引導膠囊（可隨時 × 隱藏）</text>
+
+    <rect x="18" y="44" width="344" height="58" rx="8" fill="#f0f6fd" stroke="#bfd4ec"/>
+    <text x="28" y="65" font-family="sans-serif" font-size="11.5" font-weight="800" fill="#162436">主辦／受會／會核公文分頁：</text>
+    <rect x="28" y="73" width="186" height="22" rx="11" fill="#e3f0fd" stroke="#1d5fd1"/>
+    <text x="121" y="88" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#1d5fd1">引導：開啟公文 → 簽辦  ×</text>
+
+    <rect x="18" y="114" width="344" height="68" rx="8" fill="#e2f7ee" stroke="#7adbb5"/>
+    <text x="28" y="135" font-family="sans-serif" font-size="11.5" font-weight="800" fill="#076944">決行公文分頁（Commit）：</text>
+    <rect x="28" y="143" width="322" height="24" rx="12" fill="#ffffff" stroke="#0f8a5f"/>
+    <text x="189" y="159" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#076944">引導：傳送至下一關 → 看批示 → 傳送歸檔 → PIN（手動）×</text>
+  </g>
+
+  <!-- 右下：5 項例外處理引導卡 -->
+  <g transform="translate(422,188)" filter="url(#v4sh2)">
+    <rect width="514" height="198" rx="12" fill="#ffffff" stroke="#c8daf0" stroke-width="1.5"/>
+    <text x="18" y="28" font-family="sans-serif" font-size="13" font-weight="800" fill="#7d4a05">③ 編輯器內建 5 項例外處理引導卡（點「展開說明」速查）</text>
+
+    <g font-family="sans-serif" font-size="11">
+      <rect x="18" y="42" width="478" height="26" rx="6" fill="#fef7e0" stroke="#f0d192"/>
+      <text x="28" y="59" font-weight="800" fill="#7d4a05">1. 取回作業</text>
+      <text x="136" y="59" fill="#52657d">路徑：作業 ＞ 傳送取回作業（主管尚未點開前可撤回）</text>
+
+      <rect x="18" y="72" width="478" height="26" rx="6" fill="#f8fafc" stroke="#dbe5f0"/>
+      <text x="28" y="89" font-weight="800" fill="#162436">2. 取消決行</text>
+      <text x="136" y="89" fill="#52657d">決行後發現有誤，依系統取消決行流程退回修正後重陳</text>
+
+      <rect x="18" y="102" width="478" height="26" rx="6" fill="#f8fafc" stroke="#dbe5f0"/>
+      <text x="28" y="119" font-weight="800" fill="#162436">3. 分類號修正</text>
+      <text x="136" y="119" fill="#52657d">於文稿頁直接點選「檔號」欄位重新挑選正確分類號</text>
+
+      <rect x="18" y="132" width="478" height="26" rx="6" fill="#f8fafc" stroke="#dbe5f0"/>
+      <text x="28" y="149" font-weight="800" fill="#162436">4. 檔管退件處理</text>
+      <text x="136" y="149" fill="#52657d">依檔管退件原因補正檔號、保存年限或附件後重新送歸檔</text>
+
+      <rect x="18" y="162" width="478" height="26" rx="6" fill="#f8fafc" stroke="#dbe5f0"/>
+      <text x="28" y="179" font-weight="800" fill="#162436">5. 查詢歸檔後公文</text>
+      <text x="136" y="179" fill="#52657d">路徑：查詢 ＞ 承辦公文查詢（可依文號或日期範圍調閱）</text>
+    </g>
+  </g>
+</svg>

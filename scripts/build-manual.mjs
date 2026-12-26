@@ -17,6 +17,9 @@ const svg02 = loadSvg('02-popup-capture.svg');
 const svg03 = loadSvg('03-sidepanel-bulletin.svg');
 const svg04 = loadSvg('04-attachments-autofill.svg');
 const svg05 = loadSvg('05-calendar-export.svg');
+const svg06 = loadSvg('06-v4-scenario-tabs.svg');
+const svg07 = loadSvg('07-v4-step-guide.svg');
+const svg08 = loadSvg('08-v4-decision-opinions.svg');
 
 const html = `<!DOCTYPE html>
 <html lang="zh-TW">
@@ -214,6 +217,7 @@ const html = `<!DOCTYPE html>
         <a href="#batch-archive">批次歸檔</a>
         <a href="#wcag-email">無障礙／轉寄</a>
         <a href="#selector-health">健康檢查</a>
+        <a href="#v4-features">v4.0 新功能</a>
         <a href="#faq">FAQ</a>
         <button class="btn-print" onclick="window.print()">🖨️ 列印／另存 PDF</button>
       </nav>
@@ -401,8 +405,45 @@ const html = `<!DOCTYPE html>
       </ol>
     </section>
 
+    <section id="v4-features" class="section">
+      <h2>11. ✨ v4.0 新功能（四情境範本、官方步驟引導、批示意見本機快取、主任會辦）</h2>
+
+      <h3>11.1 四情境簽辦範本與關鍵字推薦情境</h3>
+      <div class="diagram-box">${svg06}</div>
+      <ul>
+        <li><strong>四情境分組頁籤</strong>：編輯器簽辦面板依嘉義縣承辦實務分為 <strong>來文存查</strong>、<strong>來文函復</strong>、<strong>紙本來文</strong>、<strong>自創簽稿</strong> 四大情境（共 12 個白話範本），完整保留既有範本與自訂範本不覆蓋。</li>
+        <li><strong>關鍵字推薦情境</strong>：依 <code>div#主旨</code> 比對本機關鍵字規則，自動推薦對應範本與所屬情境（含紙本來文與自創簽稿），並支援一鍵帶入個人檔號對照表。</li>
+      </ul>
+
+      <h3>11.2 官方步驟引導與 5 項例外引導卡</h3>
+      <div class="diagram-box">${svg07}</div>
+      <ul>
+        <li><strong>編輯器官方 6 步驟進度條</strong>：顯示 <code>簽 → 繕打 → 儲存 → 傳送 → 憑證 PIN → 確定</code>，僅提示目前步驟與下一步，絕不代按任何按鈕，PIN 永遠手動。</li>
+        <li><strong>清單頁引導膠囊</strong>：主辦／受會／會核頁提示「開啟公文 → 簽辦」，決行頁提示「傳送至下一關 → 看批示 → 傳送歸檔 → PIN（手動）」，可隨時點 <code>×</code> 暫時隱藏。</li>
+        <li><strong>5 項例外引導卡</strong>：內建 <strong>取回作業</strong>（<code>作業 &gt; 傳送取回作業</code>）、<strong>取消決行</strong>、<strong>分類號修正</strong>（文稿點檔號重選）、<strong>檔管退件處理</strong>、<strong>查詢歸檔後公文</strong>（<code>查詢 &gt; 承辦公文查詢</code>）。</li>
+      </ul>
+
+      <h3>11.3 批示意見本機快取（決行清單批示與背景預讀）</h3>
+      <div class="diagram-box">${svg08}</div>
+      <ul>
+        <li><strong>最高決策者與各級批示</strong>：決行公文核對視窗以各級簽辦職稱（如 <code>校長：如擬</code>、<code>會計主任：…</code>）呈現批示並自動剝除姓名個資。</li>
+        <li><strong>預讀本頁批示與清空重抓</strong>：背景靜默預讀目前頁面尚未快取的決行公文，讀完本頁自動停止，嚴格排除歸檔按鈕。</li>
+        <li><strong>「只勾如擬」嚴格比對</strong>：嚴格比對整句為「如擬」；若同件公文任一處室另有額外實質指示，會保守不自動勾選，保留給承辦人親自核對。</li>
+      </ul>
+      <div class="callout info">
+        🔒 <strong>資安聲明補充</strong>：文號與批示意見<strong>僅存於個人瀏覽器本機 <code>chrome.storage.local</code>（上限 200 筆、30 天自動過期）、絕不外傳任何伺服器，且隨時可透過「🗑 清空重抓」清除</strong>。
+      </div>
+
+      <h3>11.4 🏛 主任會辦（會辦／核稿兩組範本＋受會頁會辦按鈕）</h3>
+      <ul>
+        <li><strong>6 項白話主任常用意見</strong>：編輯器簽辦面板新增 <strong>「🏛 主任會辦／核稿」</strong> 頁籤，分 <strong>會辦組</strong>（同意辦理、請依規定辦理、請會相關處室）與 <strong>核稿組</strong>（如擬、陳核後辦理、存查），支援面板自訂增刪並存於本機 <code>chrome.storage.local</code>。</li>
+        <li><strong>受會公文頁專屬「會辦」按鈕</strong>：僅於受會公文分頁（<code>USER_LIST_WORK_Support.aspx</code>）列內顯示紫色「會辦」膠囊，點擊開啟編輯頁並自動帶出主任意見頁籤。</li>
+        <li><strong>只填不送</strong>：填入意見後絕不自動送出，不提供「填入後自動傳送」選項，傳送與憑證 PIN 永遠由本人手動執行。</li>
+      </ul>
+    </section>
+
     <section id="faq" class="section">
-      <h2>11. 常見問題排查（FAQ）</h2>
+      <h2>12. 常見問題排查（FAQ）</h2>
       <details>
         <summary>Q1：為什麼開啟小幫手後還要點一下「📌 置頂」才能浮在最上方？</summary>
         <p>瀏覽器基於防彈窗安全規範，規定作業系統層級的置頂視窗（Document Picture-in-Picture API）必須由使用者實際點擊一次按鈕才能啟動；啟動後即可全程保持在所有視窗最上方。</p>
