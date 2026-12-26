@@ -63,15 +63,15 @@
   let currentRowsData = [];
   let opinionCache = {};
 
-  const THEME_ORDER = ['asiagov', 'vibrant', 'civic'];
+  const THEME_ORDER = ['warm', 'fresh'];
   const THEME_LABELS = {
-    asiagov: '東亞智慧',
-    vibrant: '晴空亮彩',
-    civic: 'MODA 觸感'
+    warm: '溫潤公務',
+    fresh: '教育清新'
   };
 
   function normalizeTheme(theme) {
-    return THEME_ORDER.includes(theme) ? theme : 'asiagov';
+    if (theme === 'fresh' || theme === 'vibrant') return 'fresh';
+    return 'warm';
   }
 
   function nextThemeOf(theme) {
@@ -82,7 +82,7 @@
   function applyTheme(theme) {
     currentTheme = normalizeTheme(theme);
     if (document.documentElement) {
-      if (currentTheme === 'asiagov') {
+      if (currentTheme === 'warm') {
         document.documentElement.removeAttribute('data-sf-theme');
       } else {
         document.documentElement.setAttribute('data-sf-theme', currentTheme);
@@ -113,88 +113,88 @@
     style.id = STYLE_ID;
     style.textContent = `
       :root {
-        /* 預設主力：東亞智慧行政（日本數位廳 × 新加坡 SGDS） */
+        /* 方案 A（預設）：溫潤公務極簡風 ＋ v4.1 統一色彩語意（WCAG AA >= 4.5:1） */
+        --sem-blue: #1e4b8f;
+        --sem-blue-hover: #173b73;
+        --sem-green: #157353;
+        --sem-green-hover: #105b41;
+        --sem-orange: #a8550c;
+        --sem-orange-hover: #874308;
+        --sem-red: #b83232;
+        --sem-red-hover: #942525;
+        --font-size-body: 14px;
+        --font-size-title: 16px;
         --sf-font: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
         --sf-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        --sf-bg: #f1f6fc;
-        --sf-surface: #ffffff;
-        --sf-surface-muted: #f0f6fd;
-        --sf-surface-hover: #e1eefc;
-        --sf-border: #bfd4ec;
-        --sf-border-strong: #92b4db;
-        --sf-text: #161e29;
-        --sf-text-muted: #4b5c73;
-        --sf-primary: #0062b8;
-        --sf-primary-hover: #004e94;
-        --sf-primary-soft: #e3f0fd;
-        --sf-green: #0e8a5b;
-        --sf-green-hover: #0a6e48;
-        --sf-teal: #0b8199;
-        --sf-teal-hover: #08677a;
-        --sf-amber: #d95b0b;
-        --sf-amber-hover: #b84a05;
-        --sf-save-bg: #ffffff;
-        --sf-save-hover: #f0f6fd;
-        --sf-save-text: #1a293d;
-        --sf-save-border: #9cb6d4;
-        --sf-r-tb: 10px;
-        --sf-r-btn: 7px;
-        --sf-r-cap: 6px;
-        --sf-cap-halo: 0 0 0 1.5px rgba(255, 255, 255, 0.96), 0 1px 3px rgba(0, 70, 140, 0.14);
-        --sf-lip-primary: 0 2px 6px rgba(0, 98, 184, 0.25);
-        --sf-lip-save: none;
-        --sf-press: scale(0.96);
-        --sf-motion: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
-      }
-      :root[data-sf-theme="vibrant"] {
-        /* 切換鍵 B：晴空亮彩膠囊 */
-        --sf-bg: #f4f8fc;
-        --sf-surface-muted: #f4f8fd;
-        --sf-surface-hover: #eaf2fb;
-        --sf-border: #dce7f5;
-        --sf-border-strong: #bfd2ea;
-        --sf-primary: #2563eb;
-        --sf-primary-hover: #1d4ed8;
-        --sf-primary-soft: #e8f1ff;
-        --sf-green: #0ea472;
-        --sf-green-hover: #0b8c61;
-        --sf-teal: #089bb0;
-        --sf-teal-hover: #078193;
-        --sf-amber: #ee701b;
-        --sf-amber-hover: #d85f0e;
-        --sf-r-tb: 999px;
-        --sf-r-btn: 999px;
-        --sf-r-cap: 999px;
-        --sf-cap-halo: 0 0 0 1.5px rgba(255, 255, 255, 0.96), 0 2px 6px rgba(37, 99, 235, 0.16);
-        --sf-lip-primary: 0 2px 7px rgba(37, 99, 235, 0.28);
-        --sf-lip-save: none;
-        --sf-press: scale(0.96);
-        --sf-motion: 190ms cubic-bezier(0.34, 1.56, 0.64, 1);
-      }
-      :root[data-sf-theme="civic"] {
-        /* 切換鍵 C：MODA × GOV.UK 觸感高對比 */
-        --sf-bg: #f3f6fa;
-        --sf-surface-muted: #f1f5f9;
-        --sf-surface-hover: #e6edf6;
-        --sf-border: #cbd5e1;
-        --sf-border-strong: #94a3b8;
-        --sf-primary: #0f5bd6;
-        --sf-primary-hover: #0b49ad;
-        --sf-primary-soft: #e8f0fe;
-        --sf-green: #0d8a5c;
-        --sf-green-hover: #0a704a;
-        --sf-teal: #087e91;
-        --sf-teal-hover: #066575;
-        --sf-amber: #d95f08;
-        --sf-amber-hover: #b84e04;
+        --sf-bg: #f3f2ee;
+        --sf-surface: #fcfcfa;
+        --sf-surface-muted: #f5f4ef;
+        --sf-surface-hover: #eceae2;
+        --sf-border: #dcd9d0;
+        --sf-border-strong: #c4bfb2;
+        --sf-text: #1e242b;
+        --sf-text-muted: #5c636e;
+        --sf-primary: #1e4b8f;
+        --sf-primary-hover: #173b73;
+        --sf-primary-soft: #e8eef7;
+        --sf-green: #157353;
+        --sf-green-hover: #105b41;
+        --sf-teal: #146c7e;
+        --sf-teal-hover: #0e5361;
+        --sf-amber: #a8550c;
+        --sf-amber-hover: #874308;
+        --sf-save-bg: #fcfcfa;
+        --sf-save-hover: #eceae2;
+        --sf-save-text: #1e242b;
+        --sf-save-border: #c4bfb2;
         --sf-r-tb: 8px;
         --sf-r-btn: 6px;
+        --sf-r-cap: 4px;
+        --sf-cap-halo: 0 0 0 1px rgba(255, 255, 255, 0.92), 0 1px 2px rgba(24, 30, 38, 0.1);
+        --sf-lip-primary: 0 1px 3px rgba(30, 75, 143, 0.22);
+        --sf-lip-save: none;
+        --sf-press: scale(0.95);
+        --sf-motion: 140ms ease;
+      }
+      :root[data-sf-theme="fresh"] {
+        /* 方案 B：現代教育清新風 (Crisp Edu-Fresh) */
+        --sem-blue: #1d5fd1;
+        --sem-blue-hover: #174da9;
+        --sem-green: #0d8258;
+        --sem-green-hover: #096846;
+        --sem-orange: #b85c0b;
+        --sem-orange-hover: #964907;
+        --sem-red: #c63636;
+        --sem-red-hover: #9f2626;
+        --sf-bg: #f1f5f9;
+        --sf-surface: #ffffff;
+        --sf-surface-muted: #f8fafc;
+        --sf-surface-hover: #eef2f7;
+        --sf-border: #d8e2ee;
+        --sf-border-strong: #bac8da;
+        --sf-text: #0f172a;
+        --sf-text-muted: #52647a;
+        --sf-primary: #1d5fd1;
+        --sf-primary-hover: #174da9;
+        --sf-primary-soft: #e9f1fe;
+        --sf-green: #0d8258;
+        --sf-green-hover: #096846;
+        --sf-teal: #0b7a8c;
+        --sf-teal-hover: #08606e;
+        --sf-amber: #b85c0b;
+        --sf-amber-hover: #964907;
+        --sf-save-bg: #ffffff;
+        --sf-save-hover: #eef2f7;
+        --sf-save-text: #0f172a;
+        --sf-save-border: #bac8da;
+        --sf-r-tb: 10px;
+        --sf-r-btn: 8px;
         --sf-r-cap: 5px;
-        --sf-cap-halo: 0 0 0 1.5px rgba(255, 255, 255, 0.95), inset 0 -2px 0 rgba(0, 0, 0, 0.24);
-        --sf-lip-primary: inset 0 -2px 0 rgba(7, 36, 92, 0.35);
-        --sf-lip-save: inset 0 -2px 0 #cbd5e1;
-        --sf-press: translateY(1px);
-        --sf-motion: 120ms ease;
+        --sf-cap-halo: 0 0 0 1px rgba(255, 255, 255, 0.94), 0 1px 3px rgba(15, 23, 42, 0.1);
+        --sf-lip-primary: 0 2px 6px rgba(29, 95, 209, 0.24);
+        --sf-lip-save: none;
+        --sf-press: scale(0.95);
+        --sf-motion: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
       }
       #${TOOLBAR_ID} {
         display: inline-flex;
@@ -339,18 +339,18 @@
         gap: 2px;
         font-size: 11px;
       }
-      .nsps-row-btn.green { background: var(--sf-green); color: #ffffff; }
-      .nsps-row-btn.green:hover { background: var(--sf-green-hover); }
+      .nsps-row-btn.green { background: var(--sem-green); color: #ffffff; }
+      .nsps-row-btn.green:hover { background: var(--sem-green-hover); }
       .nsps-row-btn.light { background: var(--sf-save-bg); color: var(--sf-save-text); border-color: var(--sf-save-border); }
-      .nsps-row-btn.light:hover { background: var(--sf-save-hover); border-color: var(--sf-primary); color: var(--sf-primary); }
-      .nsps-row-btn.teal { background: var(--sf-teal); color: #ffffff; }
-      .nsps-row-btn.teal:hover { background: var(--sf-teal-hover); }
-      .nsps-row-btn.amber { background: var(--sf-amber); color: #ffffff; }
-      .nsps-row-btn.amber:hover { background: var(--sf-amber-hover); }
-      .nsps-row-btn.purple { background: #6d28d9; color: #ffffff; }
-      .nsps-row-btn.purple:hover { background: #5b21b6; }
-      .nsps-row-btn.navy { background: var(--sf-primary); color: #ffffff; }
-      .nsps-row-btn.navy:hover { background: var(--sf-primary-hover); }
+      .nsps-row-btn.light:hover { background: var(--sf-save-hover); border-color: var(--sem-blue); color: var(--sem-blue); }
+      .nsps-row-btn.teal { background: var(--sem-blue); color: #ffffff; }
+      .nsps-row-btn.teal:hover { background: var(--sem-blue-hover); }
+      .nsps-row-btn.amber { background: var(--sem-green); color: #ffffff; }
+      .nsps-row-btn.amber:hover { background: var(--sem-green-hover); }
+      .nsps-row-btn.purple { background: var(--sem-green); color: #ffffff; }
+      .nsps-row-btn.purple:hover { background: var(--sem-green-hover); }
+      .nsps-row-btn.navy { background: var(--sem-red); color: #ffffff; }
+      .nsps-row-btn.navy:hover { background: var(--sem-red-hover); }
       .nsps-inline-toast {
         position: fixed;
         bottom: 18px;
@@ -687,7 +687,7 @@
     btnTheme.type = 'button';
     btnTheme.className = 'nsps-pill-btn nsps-theme-btn';
     btnTheme.innerHTML = `${SVG_ICONS.theme}<span>${THEME_LABELS[currentTheme]}</span>`;
-    btnTheme.title = '一鍵循環切換風格：東亞智慧 → 晴空亮彩 → MODA 觸感（跨頁同步）';
+    btnTheme.title = '一鍵切換風格：溫潤公務極簡風 ↔ 現代教育清新風（跨頁同步）';
     btnTheme.addEventListener('click', (e) => {
       e.stopPropagation();
       const nextTheme = nextThemeOf(currentTheme);
@@ -828,7 +828,7 @@
     const host = document.createElement('div');
     host.id = 'nsps-odis-forward-root';
     host.style.cssText = 'position:fixed;inset:0;z-index:2147483200;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","Microsoft JhengHei",sans-serif;';
-    if (currentTheme !== 'asiagov') host.setAttribute('data-sf-theme', currentTheme);
+    if (currentTheme !== 'warm') host.setAttribute('data-sf-theme', currentTheme);
     document.body.appendChild(host);
     forwardModalHost = host;
 
@@ -838,43 +838,44 @@
       :host {
         all: initial;
         font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-        --surface: #ffffff;
-        --surface-muted: #f0f6fd;
-        --border: #bfd4ec;
-        --border-strong: #92b4db;
-        --text: #161e29;
-        --text-muted: #4b5c73;
-        --primary: #0062b8;
-        --primary-hover: #004e94;
-        --primary-soft: #e3f0fd;
-        --teal: #0b8199;
-        --teal-hover: #08677a;
-        --safe-bg: #e2f7ee;
-        --safe-border: #7adbb5;
-        --safe-text: #076944;
-        --warn-bg: #fef7e0;
-        --warn-border: #ecc154;
-        --warn-text: #7d4a05;
+        --surface: #fcfcfa;
+        --surface-muted: #f5f4ef;
+        --border: #dcd9d0;
+        --border-strong: #c4bfb2;
+        --text: #1e242b;
+        --text-muted: #5c636e;
+        --primary: #1e4b8f;
+        --primary-hover: #173b73;
+        --primary-soft: #e8eef7;
+        --teal: #146c7e;
+        --teal-hover: #0e5361;
+        --safe-bg: #e7f4ee;
+        --safe-border: #b3decb;
+        --safe-text: #0f6246;
+        --warn-bg: #fef6e6;
+        --warn-border: #f0d192;
+        --warn-text: #854d0e;
         --radius: 12px;
       }
-      :host([data-sf-theme="vibrant"]) {
-        --surface-muted: #f4f8fd;
-        --border: #dce7f5;
-        --primary: #2563eb;
-        --primary-hover: #1d4ed8;
-        --primary-soft: #e8f1ff;
-        --teal: #089bb0;
-        --radius: 16px;
-      }
-      :host([data-sf-theme="civic"]) {
-        --surface-muted: #f1f5f9;
-        --border: #cbd5e1;
-        --border-strong: #94a3b8;
-        --primary: #0f5bd6;
-        --primary-hover: #0b49ad;
-        --primary-soft: #e8f0fe;
-        --teal: #087e91;
-        --radius: 10px;
+      :host([data-sf-theme="fresh"]) {
+        --surface: #ffffff;
+        --surface-muted: #f8fafc;
+        --border: #d8e2ee;
+        --border-strong: #bac8da;
+        --text: #0f172a;
+        --text-muted: #52647a;
+        --primary: #1d5fd1;
+        --primary-hover: #174da9;
+        --primary-soft: #e9f1fe;
+        --teal: #0b7a8c;
+        --teal-hover: #08606e;
+        --safe-bg: #e6f7f0;
+        --safe-border: #a6e3c9;
+        --safe-text: #0a6c49;
+        --warn-bg: #fff8e6;
+        --warn-border: #f5d27b;
+        --warn-text: #92400e;
+        --radius: 14px;
       }
       * { box-sizing: border-box; }
       .backdrop {

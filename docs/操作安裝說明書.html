@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>校務快轉 — 完整圖文操作安裝說明書（v4.0.0）</title>
+  <title>校務快轉 — 完整圖文操作安裝說明書（v4.1.0）</title>
   <style>
     :root {
-      --bg: #f4f7fb;
-      --card: #ffffff;
-      --border: #dce5f0;
-      --text: #162436;
-      --muted: #52657d;
-      --primary: #1d5fd1;
-      --accent: #0f8a5f;
-      --warn-bg: #fffbeb;
-      --warn-bd: #fcd34d;
-      --info-bg: #eff6ff;
-      --info-bd: #bfdbfe;
+      --bg: #f3f2ee;
+      --card: #fcfcfa;
+      --border: #dcd9d0;
+      --text: #1e242b;
+      --muted: #5c636e;
+      --primary: #1e4b8f;
+      --accent: #157353;
+      --warn-bg: #fef6e6;
+      --warn-bd: #f0d192;
+      --info-bg: #e8eef7;
+      --info-bd: #b9cbe4;
     }
     * { box-sizing: border-box; }
     body {
@@ -182,7 +182,7 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">📢 校務快轉 v4.0.0</div>
+      <div class="brand">📢 校務快轉 v4.1.0</div>
       <nav class="nav-links">
         <a href="#install">四步驟安裝</a>
         <a href="#pin">最上層置頂</a>
@@ -195,6 +195,7 @@
         <a href="#wcag-email">無障礙／轉寄</a>
         <a href="#selector-health">健康檢查</a>
         <a href="#v4-features">v4.0 新功能</a>
+        <a href="#ui-guide">v4.1 流程介面</a>
         <a href="#faq">FAQ</a>
         <button class="btn-print" onclick="window.print()">🖨️ 列印／另存 PDF</button>
       </nav>
@@ -206,7 +207,7 @@
       <h1>校務快轉 — 完整圖文操作安裝說明書</h1>
       <p>專為嘉義縣太保市南新國民小學（www.nsps.cyc.edu.tw）各處室承辦人與教職員設計的 Chrome / Edge 擴充功能：支援<strong>全視窗最上層置頂浮動</strong>，100% 本機離線擷取 Future 公文與附件、一鍵預填校網公佈欄並匯入個人行事曆。</p>
       <div class="badges">
-        <span class="badge">版本 v4.0.0</span>
+        <span class="badge">版本 v4.1.0</span>
         <span class="badge">開發設計：嘉義縣南新國小 江文政</span>
         <span class="badge">📌 全視窗最上層置頂浮動</span>
         <span class="badge">100% 本機離線・零外部 CDN</span>
@@ -366,11 +367,11 @@
       <ol>
         <li>Chrome 輸入 <code>chrome://extensions/</code>（Edge 輸入 <code>edge://extensions/</code>），打開 <strong>「開發人員模式」</strong>。</li>
         <li>點擊 <strong>「載入未封裝項目」</strong>，選擇剛剛建立或解壓縮的 <strong><code>extension</code></strong> 資料夾。</li>
-        <li>確認畫面上出現 <strong>「校務快轉 v4.0.0」</strong> 卡片且無錯誤訊息。</li>
+        <li>確認畫面上出現 <strong>「校務快轉 v4.1.0」</strong> 卡片且無錯誤訊息。</li>
         <li>點擊瀏覽器右上角拼圖（🧩）將小幫手 <strong>釘選（📌）</strong> 到工具列。</li>
       </ol>
       <h3>日後一鍵更新版本（偏好設定自動保留）</h3>
-      <p>直接雙擊 <code>一鍵更新擴充功能.bat</code>（或重新下載 <code>nsps-assistant-extension.zip</code> 覆蓋），再到 <code>chrome://extensions/</code> 按卡片右下角的 <strong>重新載入（🔄）</strong> 即可更新至 <code>v4.0.0</code>，既有的排版與隱私偏好設定會自動保留不重置。</p>
+      <p>直接雙擊 <code>一鍵更新擴充功能.bat</code>（或重新下載 <code>nsps-assistant-extension.zip</code> 覆蓋），再到 <code>chrome://extensions/</code> 按卡片右下角的 <strong>重新載入（🔄）</strong> 即可更新至 <code>v4.1.0</code>，既有的排版與隱私偏好設定會自動保留不重置。</p>
     </section>
 
     <section id="pin" class="section">
@@ -899,7 +900,7 @@
         <li><strong>側邊欄管理範本</strong>：小幫手「<strong>✍ 簽辦範本</strong>」分頁內建 6 種白話常用簽辦範本（例：陳核一般「本案擬依來文辦理，陳請核示。」、會辦「本案擬敬會{單位}表示意見後，再陳請核示。」、存查「本案擬存查備參。」等），支援 <code>{主旨}</code>、<code>{日期}</code>、<code>{單位}</code> 自動替換與自訂範本（儲存於本機 <code>chrome.storage.local</code>）。</li>
         <li><strong>會辦敬會快速勾選</strong>：在嘉義縣公文編輯器左下角面板勾選處室（可點「⚙ 自訂處室」自訂存本機），即時預覽並代入「敬會教務處、會計室」等文字；<strong>不操作系統會辦選單</strong>。</li>
         <li><strong>個人檔號對照表</strong>：於面板展開「🗂 個人檔號對照表」設定各範本對應的檔號分類與保存年限（存本機），套用範本時自動帶入；找不到欄位會顯示對照值並附一鍵複製按鈕。</li>
-        <li><strong>自動填入頂層 <code>#擬辦</code> 與原地推薦／送校網（v4.0.0）</strong>：依 <code>div#主旨</code> 比對本機關鍵字規則自動置頂推薦範本並支援「✨ 一鍵套用推薦」，底部提供「📢 送校網」捷徑直接喚醒預填校網；寫入 <code>#擬辦</code> 保留原有格式節點，已有內容先跳「覆蓋／附加／取消」確認，絕不誤寫唯讀 FKEditor 檢視器。</li>
+        <li><strong>自動填入頂層 <code>#擬辦</code> 與原地推薦／貼校網（v4.1.0）</strong>：依 <code>div#主旨</code> 比對本機關鍵字規則自動置頂推薦範本並支援「一鍵套用推薦」，底部提供「貼校網」捷徑直接喚醒預填校網；寫入 <code>#擬辦</code> 保留原有格式節點，已有內容先跳「覆蓋／附加／取消」確認，絕不誤寫唯讀 FKEditor 檢視器。</li>
       </ol>
       <div class="callout warn">
         🛡️ <strong>只填不送原則</strong>：編輯器面板僅協助填寫欄位，絕不自動按儲存、傳送、簽章，亦絕不碰自然人憑證 PIN。
@@ -909,8 +910,8 @@
     <section id="batch-archive" class="section">
       <h2>8. 📦 決行公文批次歸檔核對（三道安全機制）</h2>
       <ol>
-        <li><strong>表格內嵌快捷膠囊（v4.0.0）</strong>：於主辦／受會／會核／決行清單的 <code>FKI_GRID1</code> 每列文號下方直接提供 <strong>送校網</strong>、<strong>轉寄</strong>、<strong>簽辦</strong>（開啟該列編輯器並自動帶出推薦範本），<strong>存檔</strong> 僅於決行頁顯示；查詢列旁附 <strong>🙈 隱藏</strong>、<strong>⚙ 設定</strong>、<strong>目 精簡</strong>、<strong>📋 複製清單</strong> 工具條。</li>
-        <li><strong>僅於決行清單頁顯示批次歸檔</strong>：進入嘉義縣公文系統決行分頁（<code>odiscloud.cyhg.gov.tw/USER/USER_LIST_WORK_Commit.aspx</code>）時，右下角顯示 <strong>「📦 批次歸檔核對」</strong>，專讀 <code>FKI_GRID1</code> 主清單表格（主辦／受會／會核分頁不顯示）。</li>
+        <li><strong>表格內嵌快捷膠囊（v4.1.0）</strong>：於主辦／受會／會核／決行清單的 <code>FKI_GRID1</code> 每列文號下方直接提供 <strong>貼網</strong>、<strong>轉寄</strong>、<strong>簽辦</strong>（受會頁專屬新增 <strong>會辦</strong>），<strong>存檔</strong>與單筆<strong>歸檔</strong>僅於決行頁顯示；上方工具條附 <strong>收合工具</strong>、<strong>設定</strong>、<strong>批次歸檔</strong>（決行頁）、<strong>複製清單</strong>與<strong>溫潤公務 ↔ 教育清新</strong>雙主題切換。</li>
+        <li><strong>僅於決行清單頁顯示批次歸檔</strong>：進入嘉義縣公文系統決行分頁（<code>odiscloud.cyhg.gov.tw/USER/USER_LIST_WORK_Commit.aspx</code>）時，上方淺藍狀態橫條左側工具條顯示 <strong>「批次歸檔 (N)」</strong>，專讀 <code>FKI_GRID1</code> 主清單表格（主辦／受會／會核分頁不顯示），並將「正式歸檔送出區」獨立以紅色警戒框與一般按鈕隔離。</li>
         <li><strong>預設全不勾選 ＋ 即時搜尋 ＋ 只勾如擬</strong>：開啟核對視窗一律不勾選，支援即時搜尋文號／主旨／決行日期；「<strong>只勾如擬</strong>」僅勾選目前顯示列中結案方式／決行結果整句為「如擬」者（子字串不算，若無該欄位則自動停用）。</li>
         <li><strong>二次確認 ＋ 逐件送出不重送</strong>：送出前必經二次確認視窗列出件數與完整文號；確認後逐件點擊對應 <code>FKI_GRID1_ibtnNext</code> 並等待成功回報，逾時未回報列「待確認」絕不自動重送，中途可按停止且已送出不回滾。</li>
       </ol>
@@ -928,7 +929,7 @@
     </section>
 
     <section id="selector-health" class="section">
-      <h2>10. 🩺 選擇器健康檢查與改版預警（v4.0.0 新功能）</h2>
+      <h2>10. 🩺 選擇器健康檢查與改版預警（v4.1.0 新功能）</h2>
       <ol>
         <li><strong>自動唯讀檢測</strong>：開啟嘉義縣公文編輯器（<code>DocEditorHome</code>）或清單頁（<code>USER_LIST_WORK_*</code>）後，自動唯讀檢查 <code>div#擬辦</code>、<code>div#主旨</code>、<code>FKI_GRID1</code> 表格、<code>ibtnNext</code> 按鈕與簽辦／歸檔面板按鈕，不點擊、不送出、不修改頁面。</li>
         <li><strong>側邊欄三色燈號</strong>：頁尾即時顯示 <strong>🟢 正常</strong>、<strong>🟡 部分失效</strong>、<strong>🔴 主要功能失效</strong> 與上次檢查時間；失效時提示「公文系統可能改版」並可一鍵複製去敏診斷報告（不含文號、主旨、姓名與 Token）回報維修。</li>
@@ -1266,33 +1267,495 @@
       </ul>
     </section>
 
+    <section id="ui-guide" class="section">
+      <h2>12. 🧭 v4.1 流程導向介面（三大區塊、頂部狀態列、承辦流程、四色語意）</h2>
+
+      <h3>12.1 頂部常駐狀態列、四任務手動覆寫與三大區塊版面</h3>
+      <div class="diagram-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420" role="img" aria-label="校務快轉流程導向三大區塊介面導覽與四頁面自動展開對照圖">
+  <defs>
+    <style>
+      .t { font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, sans-serif; }
+      .title { font-size: 16px; font-weight: 800; fill: #1e242b; }
+      .sub { font-size: 12px; font-weight: 600; fill: #5c636e; }
+      .h3 { font-size: 13.5px; font-weight: 800; fill: #1e242b; }
+      .body { font-size: 12px; fill: #1e242b; }
+      .muted { font-size: 11.5px; fill: #5c636e; }
+      .pill { font-size: 11px; font-weight: 700; }
+      .chip { font-size: 11.5px; font-weight: 700; }
+    </style>
+  </defs>
+
+  <!-- 外層畫布（溫潤公務極簡風底色） -->
+  <rect x="0" y="0" width="920" height="420" rx="14" fill="#f3f2ee" stroke="#dcd9d0" stroke-width="1.5"/>
+
+  <!-- 頂部標題 -->
+  <text x="24" y="34" class="t title">校務快轉介面導覽：頂部常駐狀態列 ＋ 流程導向三大區塊</text>
+  <text x="24" y="54" class="t sub">依目前開啟的嘉義縣公文頁面自動展開對應工具；其餘功能整齊收合不刪減，隨時可點「全部顯示」切回完整舊版面</text>
+
+  <!-- 左側：模擬側邊欄卡片 -->
+  <rect x="24" y="70" width="380" height="330" rx="12" fill="#fcfcfa" stroke="#c4bfb2" stroke-width="1.5"/>
+
+  <!-- 品牌列 -->
+  <rect x="24" y="70" width="380" height="34" rx="12" fill="#f5f4ef"/>
+  <rect x="24" y="92" width="380" height="12" fill="#f5f4ef"/>
+  <line x1="24" y1="104" x2="404" y2="104" stroke="#dcd9d0" stroke-width="1"/>
+  <rect x="36" y="79" width="18" height="18" rx="4" fill="#1e4b8f"/>
+  <text x="41" y="92" class="t" font-size="11" font-weight="800" fill="#ffffff">快</text>
+  <text x="60" y="92" class="t" font-size="13" font-weight="800" fill="#1e242b">校務快轉</text>
+  <rect x="120" y="79" width="44" height="17" rx="8" fill="#e8eef7"/>
+  <text x="142" y="91" text-anchor="middle" class="t pill" fill="#1e4b8f">v4.1.0</text>
+  <rect x="258" y="78" width="64" height="19" rx="5" fill="#fcfcfa" stroke="#dcd9d0"/>
+  <text x="290" y="91" text-anchor="middle" class="t" font-size="10.5" font-weight="700" fill="#1e242b">溫潤公務</text>
+  <rect x="328" y="78" width="64" height="19" rx="5" fill="#e8eef7" stroke="#1e4b8f"/>
+  <text x="360" y="91" text-anchor="middle" class="t" font-size="10.5" font-weight="700" fill="#1e4b8f">置頂浮動</text>
+
+  <!-- 頂部常駐狀態列 -->
+  <rect x="36" y="112" width="356" height="30" rx="8" fill="#f5f4ef" stroke="#dcd9d0"/>
+  <rect x="44" y="117" width="112" height="20" rx="10" fill="#e7f4ee" stroke="#b3decb"/>
+  <circle cx="56" cy="127" r="4.5" fill="#157353"/>
+  <text x="66" y="131" class="t pill" fill="#0f6246">健康：全部正常</text>
+  <rect x="164" y="117" width="218" height="20" rx="10" fill="#e8eef7" stroke="#b9cbe4"/>
+  <text x="273" y="131" text-anchor="middle" class="t pill" fill="#1e4b8f">頁面辨識：決行公文（待歸檔 3 件）</text>
+
+  <!-- 四任務手動覆寫入口 -->
+  <text x="38" y="158" class="t" font-size="11" font-weight="700" fill="#5c636e">任務入口（可手動覆寫）</text>
+  <rect x="274" y="146" width="56" height="17" rx="4" fill="#1e4b8f"/>
+  <text x="302" y="158" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#ffffff">自動流程</text>
+  <rect x="334" y="146" width="58" height="17" rx="4" fill="#fcfcfa" stroke="#c4bfb2"/>
+  <text x="363" y="158" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#5c636e">全部顯示</text>
+
+  <rect x="36" y="168" width="84" height="26" rx="6" fill="#fcfcfa" stroke="#157353" stroke-width="1.3"/>
+  <text x="78" y="185" text-anchor="middle" class="t chip" fill="#157353">我要簽辦</text>
+  <rect x="126" y="168" width="84" height="26" rx="6" fill="#b83232"/>
+  <text x="168" y="185" text-anchor="middle" class="t chip" fill="#ffffff">我要歸檔</text>
+  <rect x="216" y="168" width="84" height="26" rx="6" fill="#fcfcfa" stroke="#157353" stroke-width="1.3"/>
+  <text x="258" y="185" text-anchor="middle" class="t chip" fill="#157353">貼校網</text>
+  <rect x="306" y="168" width="86" height="26" rx="6" fill="#fcfcfa" stroke="#1e4b8f" stroke-width="1.3"/>
+  <text x="349" y="185" text-anchor="middle" class="t chip" fill="#1e4b8f">查批示</text>
+
+  <!-- 區塊 1：處理中（主視覺展開） -->
+  <rect x="36" y="204" width="356" height="96" rx="9" fill="#ffffff" stroke="#1e4b8f" stroke-width="1.8"/>
+  <rect x="36" y="204" width="356" height="26" rx="9" fill="#e8eef7"/>
+  <rect x="36" y="220" width="356" height="10" fill="#e8eef7"/>
+  <text x="48" y="221" class="t" font-size="12.5" font-weight="800" fill="#1e4b8f">① 處理中（自動依頁面展開）</text>
+  <text x="380" y="221" text-anchor="end" class="t" font-size="10.5" font-weight="700" fill="#1e4b8f">已展開</text>
+  <text x="48" y="248" class="t body">偵測到「決行公文頁」，自動聚焦批示快取與批次歸檔：</text>
+  <rect x="48" y="258" width="160" height="28" rx="6" fill="#1e4b8f"/>
+  <text x="128" y="276" text-anchor="middle" class="t chip" fill="#ffffff">開啟批次歸檔核對</text>
+  <rect x="216" y="258" width="164" height="28" rx="6" fill="#a8550c"/>
+  <text x="298" y="276" text-anchor="middle" class="t chip" fill="#ffffff">檢視批示快取（12 筆）</text>
+
+  <!-- 區塊 2：工具箱（預設收合） -->
+  <rect x="36" y="309" width="356" height="36" rx="8" fill="#f5f4ef" stroke="#dcd9d0"/>
+  <text x="48" y="331" class="t" font-size="12.5" font-weight="800" fill="#1e242b">② 工具箱</text>
+  <text x="116" y="331" class="t muted">貼校網・WCAG・轉寄・行事曆・擷取・置頂</text>
+  <text x="380" y="331" text-anchor="end" class="t" font-size="11" font-weight="700" fill="#5c636e">▸ 收合</text>
+
+  <!-- 區塊 3：設定與狀態（預設收合） -->
+  <rect x="36" y="353" width="356" height="36" rx="8" fill="#f5f4ef" stroke="#dcd9d0"/>
+  <text x="48" y="375" class="t" font-size="12.5" font-weight="800" fill="#1e242b">③ 設定與狀態</text>
+  <text x="142" y="375" class="t muted">學校設定・範本管理・健康診斷・快取管理</text>
+  <text x="380" y="375" text-anchor="end" class="t" font-size="11" font-weight="700" fill="#5c636e">▸ 收合</text>
+
+  <!-- 右側：四頁面自動對應流程 -->
+  <rect x="424" y="70" width="472" height="330" rx="12" fill="#fcfcfa" stroke="#dcd9d0" stroke-width="1.5"/>
+  <text x="444" y="98" class="t h3">智慧頁面辨識 →「① 處理中」自動切換對照</text>
+  <text x="444" y="116" class="t muted">辨識不到目標頁面時顯示「未辨識頁面」並提供手動入口，絕不亂猜</text>
+
+  <!-- Row 1: 主辦 -->
+  <rect x="444" y="130" width="150" height="42" rx="8" fill="#e7f4ee" stroke="#b3decb"/>
+  <text x="519" y="149" text-anchor="middle" class="t chip" fill="#0f6246">主辦公文頁</text>
+  <text x="519" y="164" text-anchor="middle" class="t" font-size="10.5" fill="#157353">USER_LIST_WORK_Main</text>
+  <text x="614" y="156" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#5c636e">→</text>
+  <rect x="634" y="130" width="242" height="42" rx="8" fill="#ffffff" stroke="#dcd9d0"/>
+  <text x="648" y="149" class="t" font-size="12.5" font-weight="800" fill="#1e242b">展開「簽辦流程」</text>
+  <text x="648" y="165" class="t muted">引導開啟公文 → 套用四情境白話範本</text>
+
+  <!-- Row 2: 受會 -->
+  <rect x="444" y="182" width="150" height="42" rx="8" fill="#e8eef7" stroke="#b9cbe4"/>
+  <text x="519" y="201" text-anchor="middle" class="t chip" fill="#1e4b8f">受會公文頁</text>
+  <text x="519" y="216" text-anchor="middle" class="t" font-size="10.5" fill="#1e4b8f">USER_LIST_WORK_Support</text>
+  <text x="614" y="208" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#5c636e">→</text>
+  <rect x="634" y="182" width="242" height="42" rx="8" fill="#ffffff" stroke="#dcd9d0"/>
+  <text x="648" y="201" class="t" font-size="12.5" font-weight="800" fill="#1e242b">展開「主任會辦流程」</text>
+  <text x="648" y="217" class="t muted">點表內「會辦」→ 帶出 6 項會辦／核稿意見</text>
+
+  <!-- Row 3: 決行 -->
+  <rect x="444" y="234" width="150" height="42" rx="8" fill="#fbeaea" stroke="#e6b8b8"/>
+  <text x="519" y="253" text-anchor="middle" class="t chip" fill="#b83232">決行公文頁</text>
+  <text x="519" y="268" text-anchor="middle" class="t" font-size="10.5" fill="#b83232">USER_LIST_WORK_Commit</text>
+  <text x="614" y="260" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#5c636e">→</text>
+  <rect x="634" y="234" width="242" height="42" rx="8" fill="#ffffff" stroke="#dcd9d0"/>
+  <text x="648" y="253" class="t" font-size="12.5" font-weight="800" fill="#1e242b">展開「批示快取 ＋ 批次歸檔」</text>
+  <text x="648" y="269" class="t muted">顯示待歸檔件數、各級批示與三道安全機制</text>
+
+  <!-- Row 4: 編輯器 -->
+  <rect x="444" y="286" width="150" height="42" rx="8" fill="#fef6e6" stroke="#f0d192"/>
+  <text x="519" y="305" text-anchor="middle" class="t chip" fill="#854d0e">公文編輯器頁</text>
+  <text x="519" y="320" text-anchor="middle" class="t" font-size="10.5" fill="#a8550c">/DocEditorHome</text>
+  <text x="614" y="312" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#5c636e">→</text>
+  <rect x="634" y="286" width="242" height="42" rx="8" fill="#ffffff" stroke="#dcd9d0"/>
+  <text x="648" y="305" class="t" font-size="12.5" font-weight="800" fill="#1e242b">展開「官方步驟 ＋ 範本總覽」</text>
+  <text x="648" y="321" class="t muted">6 步驟進度條・四情境範本・只填不送</text>
+
+  <!-- 底部安全提示 -->
+  <rect x="444" y="342" width="432" height="42" rx="8" fill="#e7f4ee" stroke="#b3decb"/>
+  <text x="458" y="360" class="t" font-size="12" font-weight="800" fill="#0f6246">安全承諾：功能只收合不刪減・100% 純本機離線・絕不碰憑證 PIN</text>
+  <text x="458" y="376" class="t" font-size="11" fill="#157353">可隨時在頂部點擊「全部顯示」還原舊版全展開介面，偏好自動記憶於本機</text>
+</svg></div>
+      <ul>
+        <li><strong>頂部常駐狀態列</strong>：左側常駐 <strong>健康檢查燈號</strong>（🟢／🟡／🔴，點擊自動展開診斷），右側顯示 <strong>目前頁面辨識徽章</strong>（主辦／受會／會核／決行含待歸檔件數；辨識不到顯示「未辨識頁面」不亂猜）。</li>
+        <li><strong>四任務手動覆寫與「全部顯示」</strong>：支援手動點選「我要簽辦／我要歸檔／貼校網／查批示」覆寫自動判斷（卡片右上角提供藍色 <strong>「切回自動流程」</strong> 按鈕）；點 <strong>「全部顯示」</strong> 即可完整展開舊版面並記憶於本機。</li>
+        <li><strong>① 處理中（自動依頁面展開）</strong>：主辦頁展開簽辦、受會頁展開主任會辦、決行頁展開批示與批次歸檔、編輯器頁展開官方步驟與範本；未辨識頁提供四任務手動入口。</li>
+        <li><strong>② 工具箱（預設收合）</strong>：收納貼校網、WCAG 檢核、轉寄、行事曆、手動擷取與置頂浮動。</li>
+        <li><strong>③ 設定與狀態（預設收合）</strong>：收納學校設定、範本與個人檔號管理、健康檢查診斷與批示快取管理。</li>
+      </ul>
+
+      <h3>12.2 承辦流程圖（自動導流與安全邊界）</h3>
+      <div class="diagram-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" width="920" height="400" role="img" aria-label="校務快轉 v4.1 承辦人公文處理流程圖（四分頁自動導流與安全邊界）">
+  <defs>
+    <style>
+      .t { font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, sans-serif; }
+      .title { font-size: 16px; font-weight: 800; fill: #1e242b; }
+      .sub { font-size: 12px; font-weight: 600; fill: #5c636e; }
+      .node-title { font-size: 13px; font-weight: 800; fill: #1e242b; }
+      .node-sub { font-size: 11px; fill: #5c636e; }
+      .wtxt { font-size: 12px; font-weight: 800; fill: #ffffff; }
+      .badge { font-size: 10.5px; font-weight: 700; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#5c636e"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="920" height="400" rx="14" fill="#f3f2ee" stroke="#dcd9d0" stroke-width="1.5"/>
+
+  <text x="24" y="34" class="t title">校務快轉 v4.1 承辦流程圖（自動辨識頁面 → 對應工具 → 人工確認與憑證 PIN）</text>
+  <text x="24" y="54" class="t sub">純本機離線運作；簽辦／會辦／貼網皆只填不送，批次歸檔強制三道安全確認，自然人憑證 PIN 永遠手動輸入</text>
+
+  <!-- Step 1: 起點 -->
+  <rect x="24" y="138" width="150" height="124" rx="10" fill="#fcfcfa" stroke="#1e4b8f" stroke-width="1.8"/>
+  <rect x="24" y="138" width="150" height="28" rx="10" fill="#1e4b8f"/>
+  <rect x="24" y="156" width="150" height="10" fill="#1e4b8f"/>
+  <text x="99" y="157" text-anchor="middle" class="t wtxt">1. 開啟公文系統</text>
+  <text x="99" y="186" text-anchor="middle" class="t node-title">頂部狀態列辨識</text>
+  <text x="99" y="205" text-anchor="middle" class="t node-sub">健康燈號自動檢測</text>
+  <text x="99" y="222" text-anchor="middle" class="t node-sub">頁面辨識徽章顯示</text>
+  <text x="99" y="244" text-anchor="middle" class="t badge" fill="#1e4b8f">辨識不到不亂猜</text>
+
+  <!-- 分支箭頭 -->
+  <path d="M 174 200 L 214 200" stroke="#5c636e" stroke-width="1.8" fill="none"/>
+  <path d="M 214 108 L 214 318" stroke="#5c636e" stroke-width="1.8" fill="none"/>
+  <path d="M 214 108 L 244 108" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+  <path d="M 214 178 L 244 178" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+  <path d="M 214 248 L 244 248" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+  <path d="M 214 318 L 244 318" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+
+  <!-- 路線 1：主辦公文 -->
+  <rect x="248" y="80" width="196" height="56" rx="8" fill="#fcfcfa" stroke="#157353" stroke-width="1.5"/>
+  <rect x="256" y="88" width="66" height="19" rx="9" fill="#157353"/>
+  <text x="289" y="101" text-anchor="middle" class="t badge" fill="#ffffff">主辦公文</text>
+  <text x="330" y="102" class="t node-title">自動展開簽辦</text>
+  <text x="258" y="124" class="t node-sub">表內點「簽辦」→ 開編輯器帶範本</text>
+
+  <path d="M 444 108 L 480 108" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+  <rect x="484" y="80" width="218" height="56" rx="8" fill="#e7f4ee" stroke="#b3decb"/>
+  <text x="496" y="101" class="t node-title" fill="#0f6246">四情境白話範本（只填不送）</text>
+  <text x="496" y="122" class="t node-sub">存查／函復／紙本／自創・帶個人檔號</text>
+
+  <!-- 路線 2：受會公文 -->
+  <rect x="248" y="150" width="196" height="56" rx="8" fill="#fcfcfa" stroke="#1e4b8f" stroke-width="1.5"/>
+  <rect x="256" y="158" width="66" height="19" rx="9" fill="#1e4b8f"/>
+  <text x="289" y="171" text-anchor="middle" class="t badge" fill="#ffffff">受會公文</text>
+  <text x="330" y="172" class="t node-title">展開主任會辦</text>
+  <text x="258" y="194" class="t node-sub">表內點「會辦」→ 進主任意見頁籤</text>
+
+  <path d="M 444 178 L 480 178" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+  <rect x="484" y="150" width="218" height="56" rx="8" fill="#e8eef7" stroke="#b9cbe4"/>
+  <text x="496" y="171" class="t node-title" fill="#1e4b8f">6 項會辦／核稿意見（只填不送）</text>
+  <text x="496" y="192" class="t node-sub">同意辦理／依規定辦理／如擬等自訂增刪</text>
+
+  <!-- 路線 3：決行公文 -->
+  <rect x="248" y="220" width="196" height="56" rx="8" fill="#fcfcfa" stroke="#b83232" stroke-width="1.5"/>
+  <rect x="256" y="228" width="66" height="19" rx="9" fill="#b83232"/>
+  <text x="289" y="241" text-anchor="middle" class="t badge" fill="#ffffff">決行公文</text>
+  <text x="330" y="242" class="t node-title">批示＋批次歸檔</text>
+  <text x="258" y="264" class="t node-sub">背景預讀各級批示・顯示待歸檔數</text>
+
+  <path d="M 444 248 L 480 248" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+  <rect x="484" y="220" width="218" height="56" rx="8" fill="#fbeaea" stroke="#b83232" stroke-width="1.4"/>
+  <text x="496" y="241" class="t node-title" fill="#7f1d1d">三道安全核對 ＋ 紅色送出隔離區</text>
+  <text x="496" y="262" class="t node-sub">預設不勾・嚴格純如擬・二次確認逐件送</text>
+
+  <!-- 路線 4：公文編輯器／工具箱 -->
+  <rect x="248" y="290" width="196" height="56" rx="8" fill="#fcfcfa" stroke="#a8550c" stroke-width="1.5"/>
+  <rect x="256" y="298" width="66" height="19" rx="9" fill="#a8550c"/>
+  <text x="289" y="311" text-anchor="middle" class="t badge" fill="#ffffff">編輯器頁</text>
+  <text x="330" y="312" class="t node-title">步驟與工具箱</text>
+  <text x="258" y="334" class="t node-sub">6 步驟進度條・5 項例外引導卡</text>
+
+  <path d="M 444 318 L 480 318" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+  <rect x="484" y="290" width="218" height="56" rx="8" fill="#fef6e6" stroke="#f0d192"/>
+  <text x="496" y="311" class="t node-title" fill="#854d0e">工具箱：貼校網／WCAG／轉寄／行事曆</text>
+  <text x="496" y="332" class="t node-sub">三重鎖定擷取・附件存入「下載/案號/」</text>
+
+  <!-- 匯流箭頭至終點 -->
+  <path d="M 702 108 L 728 108" stroke="#5c636e" stroke-width="1.8" fill="none"/>
+  <path d="M 702 178 L 728 178" stroke="#5c636e" stroke-width="1.8" fill="none"/>
+  <path d="M 702 248 L 728 248" stroke="#5c636e" stroke-width="1.8" fill="none"/>
+  <path d="M 702 318 L 728 318" stroke="#5c636e" stroke-width="1.8" fill="none"/>
+  <path d="M 728 108 L 728 318" stroke="#5c636e" stroke-width="1.8" fill="none"/>
+  <path d="M 728 210 L 752 210" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+
+  <!-- 終點：人工確認與 PIN -->
+  <rect x="756" y="138" width="142" height="144" rx="10" fill="#fcfcfa" stroke="#b83232" stroke-width="1.8"/>
+  <rect x="756" y="138" width="142" height="28" rx="10" fill="#b83232"/>
+  <rect x="756" y="156" width="142" height="10" fill="#b83232"/>
+  <text x="827" y="157" text-anchor="middle" class="t wtxt">人工確認完成</text>
+  <text x="827" y="186" text-anchor="middle" class="t node-title">承辦本人操作</text>
+  <text x="827" y="208" text-anchor="middle" class="t node-sub">手動儲存與傳送</text>
+  <text x="827" y="226" text-anchor="middle" class="t node-sub">手動輸入憑證 PIN</text>
+  <text x="827" y="244" text-anchor="middle" class="t node-sub">手動發布校網公告</text>
+  <rect x="770" y="254" width="114" height="20" rx="10" fill="#fbeaea"/>
+  <text x="827" y="268" text-anchor="middle" class="t badge" fill="#b83232">絕不代按・不碰 PIN</text>
+
+  <!-- 底部註記 -->
+  <text x="24" y="382" class="t sub">備註：任何時刻皆可點上方「四任務手動覆寫」強制切換區塊，或按「全部顯示」還原舊版全展開版面。</text>
+</svg></div>
+
+      <h3>12.3 四色語意表（WCAG AA）、雙主題切換與歸檔紅色隔離區</h3>
+      <div class="diagram-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390" width="920" height="390" role="img" aria-label="校務快轉四色語意系統、雙主題切換與批次歸檔紅色獨立隔離區對照圖">
+  <defs>
+    <style>
+      .t { font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, sans-serif; }
+      .title { font-size: 16px; font-weight: 800; fill: #1e242b; }
+      .sub { font-size: 12px; font-weight: 600; fill: #5c636e; }
+      .h3 { font-size: 13.5px; font-weight: 800; fill: #1e242b; }
+      .body { font-size: 12px; fill: #1e242b; }
+      .muted { font-size: 11.5px; fill: #5c636e; }
+      .wbtn { font-size: 12.5px; font-weight: 800; fill: #ffffff; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="920" height="390" rx="14" fill="#f3f2ee" stroke="#dcd9d0" stroke-width="1.5"/>
+
+  <text x="24" y="34" class="t title">四色語意系統（WCAG AA）、雙主題風格與歸檔送出視覺隔離</text>
+  <text x="24" y="54" class="t sub">同一動作在側邊欄、公文清單頁、編輯器面板與批次歸檔視窗全數同色；內文 14px／標題 16px，統一線條 SVG 圖示</text>
+
+  <!-- 上排：四色語意卡片 -->
+  <!-- 藍 -->
+  <rect x="24" y="72" width="210" height="122" rx="10" fill="#fcfcfa" stroke="#dcd9d0" stroke-width="1.3"/>
+  <rect x="38" y="86" width="182" height="34" rx="7" fill="#1e4b8f"/>
+  <text x="129" y="108" text-anchor="middle" class="t wbtn">藍色：開啟／查看</text>
+  <text x="38" y="140" class="t" font-size="11.5" font-weight="700" fill="#1e4b8f">對比度 ≥ 5.8:1（WCAG AA）</text>
+  <text x="38" y="159" class="t body">適用：查批示、批次歸檔入口、</text>
+  <text x="38" y="177" class="t body">開啟校網發文頁、預讀批示</text>
+
+  <!-- 綠 -->
+  <rect x="244" y="72" width="210" height="122" rx="10" fill="#fcfcfa" stroke="#dcd9d0" stroke-width="1.3"/>
+  <rect x="258" y="86" width="182" height="34" rx="7" fill="#157353"/>
+  <text x="349" y="108" text-anchor="middle" class="t wbtn">綠色：填入／安全執行</text>
+  <text x="258" y="140" class="t" font-size="11.5" font-weight="700" fill="#157353">對比度 ≥ 4.8:1（WCAG AA）</text>
+  <text x="258" y="159" class="t body">適用：填入擬辦範本、貼校網、</text>
+  <text x="258" y="177" class="t body">一鍵預填公佈欄（只填不送）</text>
+
+  <!-- 橘 -->
+  <rect x="464" y="72" width="210" height="122" rx="10" fill="#fcfcfa" stroke="#dcd9d0" stroke-width="1.3"/>
+  <rect x="478" y="86" width="182" height="34" rx="7" fill="#a8550c"/>
+  <text x="569" y="108" text-anchor="middle" class="t wbtn">橘色：需確認／提醒</text>
+  <text x="478" y="140" class="t" font-size="11.5" font-weight="700" fill="#a8550c">對比度 ≥ 4.7:1（WCAG AA）</text>
+  <text x="478" y="159" class="t body">適用：簽辦提醒、實質批示警示、</text>
+  <text x="478" y="177" class="t body">清空重抓快取、待確認提示</text>
+
+  <!-- 紅 -->
+  <rect x="684" y="72" width="212" height="122" rx="10" fill="#fcfcfa" stroke="#b83232" stroke-width="1.5"/>
+  <rect x="698" y="86" width="184" height="34" rx="7" fill="#b83232"/>
+  <text x="790" y="108" text-anchor="middle" class="t wbtn">紅色：送出／危險隔離</text>
+  <text x="698" y="140" class="t" font-size="11.5" font-weight="700" fill="#b83232">對比度 ≥ 5.1:1（WCAG AA）</text>
+  <text x="698" y="159" class="t body">適用：正式歸檔送出、確認逐件</text>
+  <text x="698" y="177" class="t body">送出、中途停止送出</text>
+
+  <!-- 左下：雙主題風格對照 -->
+  <rect x="24" y="210" width="420" height="162" rx="12" fill="#fcfcfa" stroke="#dcd9d0" stroke-width="1.5"/>
+  <text x="42" y="236" class="t h3">雙主題一鍵切換（全公文頁即時同步）</text>
+
+  <!-- 方案 A -->
+  <rect x="42" y="248" width="186" height="108" rx="8" fill="#f3f2ee" stroke="#c4bfb2"/>
+  <rect x="52" y="258" width="166" height="24" rx="5" fill="#fcfcfa" stroke="#dcd9d0"/>
+  <text x="135" y="274" text-anchor="middle" class="t" font-size="12" font-weight="800" fill="#1e242b">溫潤公務極簡風（預設）</text>
+  <circle cx="66" cy="302" r="9" fill="#1e4b8f"/>
+  <circle cx="92" cy="302" r="9" fill="#157353"/>
+  <circle cx="118" cy="302" r="9" fill="#a8550c"/>
+  <circle cx="144" cy="302" r="9" fill="#b83232"/>
+  <text x="52" y="330" class="t muted">柔和宣紙底 #f3f2ee</text>
+  <text x="52" y="346" class="t muted">長時間批文護眼耐看</text>
+
+  <!-- 方案 B -->
+  <rect x="240" y="248" width="186" height="108" rx="10" fill="#f1f5f9" stroke="#bac8da"/>
+  <rect x="250" y="258" width="166" height="24" rx="7" fill="#ffffff" stroke="#d8e2ee"/>
+  <text x="333" y="274" text-anchor="middle" class="t" font-size="12" font-weight="800" fill="#0f172a">現代教育清新風</text>
+  <circle cx="264" cy="302" r="9" fill="#1d5fd1"/>
+  <circle cx="290" cy="302" r="9" fill="#0d8258"/>
+  <circle cx="316" cy="302" r="9" fill="#b85c0b"/>
+  <circle cx="342" cy="302" r="9" fill="#c63636"/>
+  <text x="250" y="330" class="t muted">清爽雲白底 #f1f5f9</text>
+  <text x="250" y="346" class="t muted">俐落圓角與現代層次</text>
+
+  <!-- 右下：批次歸檔底部紅色獨立隔離區示意 -->
+  <rect x="464" y="210" width="432" height="162" rx="12" fill="#fcfcfa" stroke="#dcd9d0" stroke-width="1.5"/>
+  <text x="482" y="236" class="t h3">批次歸檔送出「視覺隔離防誤觸」</text>
+  <text x="482" y="255" class="t muted">一般按鈕（診斷／關閉）與正式送出鈕拉開距離，獨立紅色警戒框</text>
+
+  <!-- 模擬底部列 -->
+  <rect x="482" y="268" width="396" height="88" rx="9" fill="#f5f4ef" stroke="#dcd9d0"/>
+  <rect x="494" y="294" width="66" height="32" rx="6" fill="#fcfcfa" stroke="#c4bfb2"/>
+  <text x="527" y="314" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#1e242b">診斷</text>
+  <rect x="568" y="294" width="66" height="32" rx="6" fill="#fcfcfa" stroke="#c4bfb2"/>
+  <text x="601" y="314" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#1e242b">關閉</text>
+
+  <!-- 獨立紅色隔離區 -->
+  <rect x="656" y="276" width="212" height="72" rx="8" fill="#fbeaea" stroke="#b83232" stroke-width="1.6"/>
+  <text x="668" y="294" class="t" font-size="11" font-weight="800" fill="#7f1d1d">正式歸檔送出區（需二次確認）</text>
+  <rect x="668" y="303" width="188" height="34" rx="6" fill="#b83232"/>
+  <text x="762" y="324" text-anchor="middle" class="t wbtn">送出已勾選（2 件）</text>
+</svg></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>顏色語意</th>
+              <th>視覺含義</th>
+              <th>套用範圍（全工具一致）</th>
+              <th>無障礙對比度</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>藍色（查看／開啟）</strong></td>
+              <td>開啟視窗、查閱資訊、進入核對</td>
+              <td>查批示、批次歸檔入口、切回自動流程、預讀批示、開啟校網發文頁</td>
+              <td>WCAG AA（≥ 5.8:1）</td>
+            </tr>
+            <tr>
+              <td><strong>綠色（填入／安全執行）</strong></td>
+              <td>填入範本或預填內容（只填不送）</td>
+              <td>一鍵填入擬辦、貼校網、一鍵預填公佈欄</td>
+              <td>WCAG AA（≥ 4.8:1）</td>
+            </tr>
+            <tr>
+              <td><strong>橘色（需確認／提醒）</strong></td>
+              <td>提醒承辦人注意、檢核或重抓</td>
+              <td>簽辦提醒、實質批示警示、清空重抓快取</td>
+              <td>WCAG AA（≥ 4.7:1）</td>
+            </tr>
+            <tr>
+              <td><strong>紅色（送出／危險隔離）</strong></td>
+              <td>正式歸檔送出或中止動作</td>
+              <td>獨立「正式歸檔送出區」按鈕、確認逐件送出、停止送出</td>
+              <td>WCAG AA（≥ 5.1:1）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout safe">
+        🎨 <strong>雙主題即時同步</strong>：支援 <strong>「溫潤公務極簡風（預設）」</strong> 與 <strong>「現代教育清新風」</strong> 一鍵切換，跨側邊欄（含置頂浮動視窗）、公文清單頁、編輯器面板、轉寄視窗與批次歸檔視窗即時同步；字級統一為內文 14px／標題 16px，全部按鈕改用統一線條 SVG 圖示。
+      </div>
+    </section>
+
     <section id="faq" class="section">
-      <h2>12. 常見問題排查（FAQ）</h2>
+      <h2>13. 常見問題排查（FAQ）</h2>
+      <details open>
+        <summary>Q0：更新到 v4.1 後側邊欄變精簡了，舊版功能移到哪裡去了？（新舊位置對照表）</summary>
+        <p>沒有刪除任何功能！所有舊功能皆整理於三大區塊中，可依下表快速找到，或點上方 <strong>「全部顯示」</strong> 切回舊版面：</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>舊版功能／位置</th>
+                <th>v4.1 新位置</th>
+                <th>快速切換方式</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>頂部「擷取目前公文／網頁」與手動貼上</td>
+                <td><strong>② 工具箱</strong> → 擷取目前公文</td>
+                <td>點任務入口「貼校網」或「全部顯示」</td>
+              </tr>
+              <tr>
+                <td>「內文與轉貼」分頁、公佈欄預填、WCAG 無障礙 HTML</td>
+                <td><strong>② 工具箱</strong> → 貼校網／WCAG 檢核</td>
+                <td>點任務入口「貼校網」</td>
+              </tr>
+              <tr>
+                <td>純本機轉寄 Email（<code>mailto:</code>／群組管理）</td>
+                <td><strong>② 工具箱</strong> → 轉寄公文</td>
+                <td>或點公文清單列內「轉寄」膠囊</td>
+              </tr>
+              <tr>
+                <td>「加入行事曆」分頁（Google 日曆／<code>.ics</code>）</td>
+                <td><strong>② 工具箱</strong> → 加入行事曆</td>
+                <td>展開「② 工具箱」直達</td>
+              </tr>
+              <tr>
+                <td>「簽辦範本」分頁（四情境範本、主任會辦、個人檔號）</td>
+                <td><strong>① 處理中</strong>（主辦／受會／編輯器頁自動展開）或 <strong>③ 設定與狀態</strong> → 範本管理</td>
+                <td>點任務入口「我要簽辦」</td>
+              </tr>
+              <tr>
+                <td>決行公文批示摘要清單</td>
+                <td><strong>① 處理中</strong>（決行頁自動展開）</td>
+                <td>點任務入口「查批示」</td>
+              </tr>
+              <tr>
+                <td>批示快取筆數與「清除快取」</td>
+                <td><strong>我要歸檔面板</strong> ＆ <strong>③ 設定與狀態</strong> → 批示快取管理</td>
+                <td>點任務入口「我要歸檔」</td>
+              </tr>
+              <tr>
+                <td>學校網址與公佈欄發文頁設定</td>
+                <td><strong>③ 設定與狀態</strong> → 學校設定（頂部「學校」按鈕亦保留）</td>
+                <td>展開「③ 設定與狀態」</td>
+              </tr>
+              <tr>
+                <td>選擇器健康檢查明細與複製去敏診斷</td>
+                <td><strong>頂部狀態列健康燈號</strong>（點擊自動展開 <strong>③ 設定與狀態</strong>）</td>
+                <td>直接點頂部 🟢／🟡／🔴 健康燈號</td>
+              </tr>
+              <tr>
+                <td>想一次看到全部舊版展開畫面</td>
+                <td>任務入口右上角 <strong>「全部顯示」</strong></td>
+                <td>點一次即切回舊版面並記憶，隨時點「切回自動流程」</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
       <details>
-        <summary>Q1：為什麼開啟小幫手後還要點一下「📌 置頂」才能浮在最上方？</summary>
+        <summary>Q1：Windows 載入擴充功能出現 Cannot load extension with file or directory name desktop.ini？</summary>
+        <p>因資料夾位於 OneDrive／雲端同步目錄產生隱藏檔 <code>desktop.ini</code>。請將 <code>extension</code> 移至純本機路徑（如 <code>C:\校務快轉\extension</code>），或在該資料夾開啟 PowerShell 執行 <code>Get-ChildItem -Path . -Filter "desktop.ini" -Force -Recurse | Remove-Item -Force</code> 後重新載入。</p>
+      </details>
+      <details>
+        <summary>Q2：為什麼開啟小幫手後還要點一下「📌 置頂」才能浮在最上方？</summary>
         <p>瀏覽器基於防彈窗安全規範，規定作業系統層級的置頂視窗（Document Picture-in-Picture API）必須由使用者實際點擊一次按鈕才能啟動；啟動後即可全程保持在所有視窗最上方。</p>
       </details>
       <details>
-        <summary>Q2：為什麼把縮小在工作列的啟動視窗關掉後，置頂小幫手也消失了？</summary>
-        <p>這是瀏覽器原生機制：置頂視窗依附於原啟動視窗運作。啟動置頂後背景視窗會自動縮小，請保留在工作列上不要關閉即可。</p>
+        <summary>Q3：在清單頁點「貼網」提示「不能擷取」並出現去識別化診斷檔？</summary>
+        <p>代表目前頁面為瀏覽器系統頁、開新檔案空白範本（<code>Editor_File_New.aspx</code>）或目標公文尚未載入完成。插件為了避免誤抓其他網頁資料會主動中止並於 5 秒後關閉視窗；請確認公文本文載入完成後再重試。</p>
       </details>
       <details>
-        <summary>Q3：載入未封裝項目時顯示「遺失 manifest.json」？</summary>
-        <p>請點進解壓縮後的 <code>realtime-main</code> 資料夾裡面，選擇包含 <code>manifest.json</code> 的 <strong><code>extension</code></strong> 子資料夾即可。</p>
+        <summary>Q4：轉寄公文開啟 Gmail 網頁版後，附件去哪裡找？</summary>
+        <p>請在轉寄視窗點「補抓完整公文與附件清單」後，透過提示區的下載按鈕將附件存入系統 <code>下載/&lt;案號&gt;/</code> 新資料夾，再於 Gmail 撰寫視窗點擊 📎 迴紋針圖示選取該案號資料夾內的檔案即可。</p>
       </details>
       <details>
-        <summary>Q4：按「批次下載已勾選附件」時，公文附件沒反應？</summary>
-        <p>請確認已更新至 <strong>v4.0.0</strong>，且下載時<strong>尚未關閉原公文彈出視窗</strong>；若瀏覽器提示「是否允許下載多個檔案」，請點選「允許」。</p>
-      </details>
-      <details>
-        <summary>Q5：這套工具會把校內公文上傳到外部雲端嗎？</summary>
-        <p>完全不會。本擴充功能為 100% 本機瀏覽器離線解析、零外部 CDN，且不儲存任何帳號密碼。</p>
+        <summary>Q5：這套工具會把校內公文上傳到外部雲端，或自動送出／碰自然人憑證 PIN 嗎？</summary>
+        <p>完全不會。本擴充功能為 100% 本機瀏覽器離線解析、零外部 CDN、不儲存任何帳號密碼、不碰觸自然人憑證 PIN，且所有簽辦、會辦、貼網與轉寄皆絕不自動送出或發布。</p>
       </details>
     </section>
   </main>
 
   <footer>
-    開發設計：嘉義縣南新國小 江文政 ｜ 校務快轉 v4.0.0（100% 本機離線・離線可列印圖文說明書）
+    開發設計：嘉義縣南新國小 江文政 ｜ 校務快轉 v4.1.0（100% 本機離線・離線可列印圖文說明書）
   </footer>
 </body>
 </html>

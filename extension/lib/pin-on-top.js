@@ -185,6 +185,12 @@ export class AlwaysOnTopManager {
 
     const pipDoc = pipWin.document;
     pipDoc.documentElement.lang = 'zh-TW';
+    const currentThemeAttr = document.documentElement.getAttribute('data-sf-theme');
+    if (currentThemeAttr) {
+      pipDoc.documentElement.setAttribute('data-sf-theme', currentThemeAttr);
+    } else {
+      pipDoc.documentElement.removeAttribute('data-sf-theme');
+    }
     pipDoc.title = this.title;
 
     // 注入與原視窗相同的樣式表（純本機擴充功能資源，零外部 CDN）
@@ -229,6 +235,25 @@ export class AlwaysOnTopManager {
 
     this._emitChange();
     return { ok: true, mode: 'pip', reused: false };
+  }
+
+  /**
+   * 同步主題屬性（data-sf-theme）至已開啟的置頂視窗
+   * @param {string} theme
+   */
+  syncTheme(theme) {
+    if (!this.isPipActive()) return;
+    try {
+      const pipHtml = this.pipWindow.document?.documentElement;
+      if (!pipHtml) return;
+      if (theme && theme !== 'warm') {
+        pipHtml.setAttribute('data-sf-theme', theme);
+      } else {
+        pipHtml.removeAttribute('data-sf-theme');
+      }
+    } catch {
+      // 忽略視窗關閉瞬間例外
+    }
   }
 
   /**

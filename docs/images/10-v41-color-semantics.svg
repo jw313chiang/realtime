@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390" width="920" height="390" role="img" aria-label="校務快轉四色語意系統、雙主題切換與批次歸檔紅色獨立隔離區對照圖">
+  <defs>
+    <style>
+      .t { font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, sans-serif; }
+      .title { font-size: 16px; font-weight: 800; fill: #1e242b; }
+      .sub { font-size: 12px; font-weight: 600; fill: #5c636e; }
+      .h3 { font-size: 13.5px; font-weight: 800; fill: #1e242b; }
+      .body { font-size: 12px; fill: #1e242b; }
+      .muted { font-size: 11.5px; fill: #5c636e; }
+      .wbtn { font-size: 12.5px; font-weight: 800; fill: #ffffff; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="920" height="390" rx="14" fill="#f3f2ee" stroke="#dcd9d0" stroke-width="1.5"/>
+
+  <text x="24" y="34" class="t title">四色語意系統（WCAG AA）、雙主題風格與歸檔送出視覺隔離</text>
+  <text x="24" y="54" class="t sub">同一動作在側邊欄、公文清單頁、編輯器面板與批次歸檔視窗全數同色；內文 14px／標題 16px，統一線條 SVG 圖示</text>
+
+  <!-- 上排：四色語意卡片 -->
+  <!-- 藍 -->
+  <rect x="24" y="72" width="210" height="122" rx="10" fill="#fcfcfa" stroke="#dcd9d0" stroke-width="1.3"/>
+  <rect x="38" y="86" width="182" height="34" rx="7" fill="#1e4b8f"/>
+  <text x="129" y="108" text-anchor="middle" class="t wbtn">藍色：開啟／查看</text>
+  <text x="38" y="140" class="t" font-size="11.5" font-weight="700" fill="#1e4b8f">對比度 ≥ 5.8:1（WCAG AA）</text>
+  <text x="38" y="159" class="t body">適用：查批示、批次歸檔入口、</text>
+  <text x="38" y="177" class="t body">開啟校網發文頁、預讀批示</text>
+
+  <!-- 綠 -->
+  <rect x="244" y="72" width="210" height="122" rx="10" fill="#fcfcfa" stroke="#dcd9d0" stroke-width="1.3"/>
+  <rect x="258" y="86" width="182" height="34" rx="7" fill="#157353"/>
+  <text x="349" y="108" text-anchor="middle" class="t wbtn">綠色：填入／安全執行</text>
+  <text x="258" y="140" class="t" font-size="11.5" font-weight="700" fill="#157353">對比度 ≥ 4.8:1（WCAG AA）</text>
+  <text x="258" y="159" class="t body">適用：填入擬辦範本、貼校網、</text>
+  <text x="258" y="177" class="t body">一鍵預填公佈欄（只填不送）</text>
+
+  <!-- 橘 -->
+  <rect x="464" y="72" width="210" height="122" rx="10" fill="#fcfcfa" stroke="#dcd9d0" stroke-width="1.3"/>
+  <rect x="478" y="86" width="182" height="34" rx="7" fill="#a8550c"/>
+  <text x="569" y="108" text-anchor="middle" class="t wbtn">橘色：需確認／提醒</text>
+  <text x="478" y="140" class="t" font-size="11.5" font-weight="700" fill="#a8550c">對比度 ≥ 4.7:1（WCAG AA）</text>
+  <text x="478" y="159" class="t body">適用：簽辦提醒、實質批示警示、</text>
+  <text x="478" y="177" class="t body">清空重抓快取、待確認提示</text>
+
+  <!-- 紅 -->
+  <rect x="684" y="72" width="212" height="122" rx="10" fill="#fcfcfa" stroke="#b83232" stroke-width="1.5"/>
+  <rect x="698" y="86" width="184" height="34" rx="7" fill="#b83232"/>
+  <text x="790" y="108" text-anchor="middle" class="t wbtn">紅色：送出／危險隔離</text>
+  <text x="698" y="140" class="t" font-size="11.5" font-weight="700" fill="#b83232">對比度 ≥ 5.1:1（WCAG AA）</text>
+  <text x="698" y="159" class="t body">適用：正式歸檔送出、確認逐件</text>
+  <text x="698" y="177" class="t body">送出、中途停止送出</text>
+
+  <!-- 左下：雙主題風格對照 -->
+  <rect x="24" y="210" width="420" height="162" rx="12" fill="#fcfcfa" stroke="#dcd9d0" stroke-width="1.5"/>
+  <text x="42" y="236" class="t h3">雙主題一鍵切換（全公文頁即時同步）</text>
+
+  <!-- 方案 A -->
+  <rect x="42" y="248" width="186" height="108" rx="8" fill="#f3f2ee" stroke="#c4bfb2"/>
+  <rect x="52" y="258" width="166" height="24" rx="5" fill="#fcfcfa" stroke="#dcd9d0"/>
+  <text x="135" y="274" text-anchor="middle" class="t" font-size="12" font-weight="800" fill="#1e242b">溫潤公務極簡風（預設）</text>
+  <circle cx="66" cy="302" r="9" fill="#1e4b8f"/>
+  <circle cx="92" cy="302" r="9" fill="#157353"/>
+  <circle cx="118" cy="302" r="9" fill="#a8550c"/>
+  <circle cx="144" cy="302" r="9" fill="#b83232"/>
+  <text x="52" y="330" class="t muted">柔和宣紙底 #f3f2ee</text>
+  <text x="52" y="346" class="t muted">長時間批文護眼耐看</text>
+
+  <!-- 方案 B -->
+  <rect x="240" y="248" width="186" height="108" rx="10" fill="#f1f5f9" stroke="#bac8da"/>
+  <rect x="250" y="258" width="166" height="24" rx="7" fill="#ffffff" stroke="#d8e2ee"/>
+  <text x="333" y="274" text-anchor="middle" class="t" font-size="12" font-weight="800" fill="#0f172a">現代教育清新風</text>
+  <circle cx="264" cy="302" r="9" fill="#1d5fd1"/>
+  <circle cx="290" cy="302" r="9" fill="#0d8258"/>
+  <circle cx="316" cy="302" r="9" fill="#b85c0b"/>
+  <circle cx="342" cy="302" r="9" fill="#c63636"/>
+  <text x="250" y="330" class="t muted">清爽雲白底 #f1f5f9</text>
+  <text x="250" y="346" class="t muted">俐落圓角與現代層次</text>
+
+  <!-- 右下：批次歸檔底部紅色獨立隔離區示意 -->
+  <rect x="464" y="210" width="432" height="162" rx="12" fill="#fcfcfa" stroke="#dcd9d0" stroke-width="1.5"/>
+  <text x="482" y="236" class="t h3">批次歸檔送出「視覺隔離防誤觸」</text>
+  <text x="482" y="255" class="t muted">一般按鈕（診斷／關閉）與正式送出鈕拉開距離，獨立紅色警戒框</text>
+
+  <!-- 模擬底部列 -->
+  <rect x="482" y="268" width="396" height="88" rx="9" fill="#f5f4ef" stroke="#dcd9d0"/>
+  <rect x="494" y="294" width="66" height="32" rx="6" fill="#fcfcfa" stroke="#c4bfb2"/>
+  <text x="527" y="314" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#1e242b">診斷</text>
+  <rect x="568" y="294" width="66" height="32" rx="6" fill="#fcfcfa" stroke="#c4bfb2"/>
+  <text x="601" y="314" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#1e242b">關閉</text>
+
+  <!-- 獨立紅色隔離區 -->
+  <rect x="656" y="276" width="212" height="72" rx="8" fill="#fbeaea" stroke="#b83232" stroke-width="1.6"/>
+  <text x="668" y="294" class="t" font-size="11" font-weight="800" fill="#7f1d1d">正式歸檔送出區（需二次確認）</text>
+  <rect x="668" y="303" width="188" height="34" rx="6" fill="#b83232"/>
+  <text x="762" y="324" text-anchor="middle" class="t wbtn">送出已勾選（2 件）</text>
+</svg>

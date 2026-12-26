@@ -71,6 +71,19 @@ import {
   upsertKeywordRule,
   deleteKeywordRule
 } from './lib/sign-recommender.js';
+import {
+  STORAGE_KEY_TASK_HOME_PREFS,
+  STORAGE_KEY_ACTIVE_PAGE_STATE,
+  normalizeTaskHomePrefs,
+  detectPageBadgeInfo,
+  resolveAutoFlowContext,
+  getTaskVisibilityMap
+} from './lib/task-home.js';
+import {
+  STORAGE_KEY_DECISION_OPINIONS,
+  normalizeOpinionCache,
+  isPureRuNiRecord
+} from './lib/decision-opinion-cache.js';
 
 const STORAGE_KEY_HISTORY = 'nspsExtractHistory';
 const STORAGE_KEY_PREFS = 'nspsFormatPrefs';
@@ -334,7 +347,7 @@ function updatePinUi({ mode, supported }) {
 
 const pinManager = new AlwaysOnTopManager({
   rootEl: el.appRoot,
-  modalEls: [el.helpModal, el.schoolModal, el.signTemplateModal],
+  modalEls: [el.helpModal, el.schoolModal, el.signTemplateModal, el.emailForwardModal],
   hostNoticeEl: el.pipHostNotice,
   cssHref: chrome.runtime?.getURL ? chrome.runtime.getURL('sidepanel.css') : 'sidepanel.css',
   title: '📌 校務快轉（置頂）',
@@ -2793,6 +2806,14 @@ function renderSelectorHealthUi(rawStore) {
 
   const iconMap = { green: '🟢', yellow: '🟡', red: '🔴', unknown: '⚪' };
   const icon = iconMap[overall.level] || '⚪';
+  const topHealthPill = getActiveUiDoc().getElementById('top-health-pill');
+  if (topHealthPill) {
+    topHealthPill.className = `top-status-pill health-${overall.level || 'unknown'}`;
+    topHealthPill.textContent =
+      overall.level === 'unknown'
+        ? '⚪ 健康：待檢測'
+        : `${icon} 健康：${overall.summary}`;
+  }
   if (el.selectorHealthBadge) {
     if (overall.level === 'unknown') {
       el.selectorHealthBadge.textContent = '⚪ 選擇器健康：尚未檢查（請開啟公文頁面）';
@@ -2953,20 +2974,36 @@ async function resetDefaultSignKeywordRules() {
 }
 
 const STORAGE_KEY_UI_THEME = 'nspsUiTheme';
-const SP_THEME_ORDER = ['asiagov', 'vibrant', 'civic'];
-const SP_THEME_LABELS = { asiagov: '東亞智慧', vibrant: '晴空亮彩', civic: 'MODA 觸感' };
-let currentUiTheme = 'asiagov';
+const SP_THEME_ORDER = ['warm', 'fresh'];
+const SP_THEME_LABELS = { warm: '溫潤公務', fresh: '教育清新' };
+let currentUiTheme = 'warm';
+
+function normalizeSidepanelTheme(theme) {
+  if (theme === 'fresh' || theme === 'vibrant') return 'fresh';
+  return 'warm';
+}
 
 function applySidepanelTheme(theme) {
-  currentUiTheme = SP_THEME_ORDER.includes(theme) ? theme : 'asiagov';
-  if (currentUiTheme === 'asiagov') {
-    document.documentElement.removeAttribute('data-sf-theme');
-  } else {
-    document.documentElement.setAttribute('data-sf-theme', currentUiTheme);
+  currentUiTheme = normalizeSidepanelTheme(theme);
+  const targets = [document.documentElement];
+  if (pinManager?.isPipActive?.() && pinManager.pipWindow?.document?.documentElement) {
+    targets.push(pinManager.pipWindow.document.documentElement);
   }
-  const btn = document.getElementById('btn-ui-theme');
-  if (btn) {
-    btn.textContent = `🎨 ${SP_THEME_LABELS[currentUiTheme]}`;
+  for (const htmlEl of targets) {
+    if (currentUiTheme === 'warm') {
+      htmlEl.removeAttribute('data-sf-theme');
+    } else {
+      htmlEl.setAttribute('data-sf-theme', currentUiTheme);
+    }
+  }
+  pinManager?.syncTheme?.(currentUiTheme);
+  const activeDoc = el.appRoot?.ownerDocument || document;
+  const labelEl = activeDoc.getElementById('btn-ui-theme-label') || document.getElementById('btn-ui-theme-label');
+  if (labelEl) {
+    labelEl.textContent = SP_THEME_LABELS[currentUiTheme];
+  } else {
+    const btn = activeDoc.getElementById('btn-ui-theme') || document.getElementById('btn-ui-theme');
+    if (btn) btn.textContent = SP_THEME_LABELS[currentUiTheme];
   }
 }
 
@@ -2975,7 +3012,7 @@ async function initSidepanelThemeSwitcher() {
     const stored = await chrome.storage.local.get(STORAGE_KEY_UI_THEME);
     applySidepanelTheme(stored?.[STORAGE_KEY_UI_THEME]);
   } catch {
-    applySidepanelTheme('asiagov');
+    applySidepanelTheme('warm');
   }
   const btn = document.getElementById('btn-ui-theme');
   if (btn) {
@@ -3000,5 +3037,311 @@ async function initSidepanelThemeSwitcher() {
   }
 }
 
+/* =========================================================
+   v4.1 第一／二段：流程導向三大區塊（處理中／工具箱／設定與狀態）、
+   頂部常駐狀態列與手動任務覆寫（純介面重組，只收合不刪任何功能）
+   ========================================================= */
+let currentTaskMode = 'auto';
+let currentPageBadgeInfo = detectPageBadgeInfo(null);
+
+function getActiveUiDoc() {
+  return el.appRoot?.ownerDocument || document;
+}
+
+function renderTopPageBadge(rawPageState) {
+  const doc = getActiveUiDoc();
+  const info = detectPageBadgeInfo(rawPageState);
+  currentPageBadgeInfo = info;
+  const badgeEl = doc.getElementById('top-page-badge');
+  if (badgeEl) {
+    badgeEl.className = `top-status-pill ${info.recognized ? 'page-recognized' : 'page-unknown'}`;
+    badgeEl.textContent = info.badgeText;
+  }
+  const archivePendingBadge = doc.getElementById('archive-pending-badge');
+  if (archivePendingBadge) {
+    archivePendingBadge.textContent = info.badgeText;
+  }
+  // 若目前為「自動流程」模式，依最新偵測頁面自動更新處理中區塊
+  if (currentTaskMode === 'auto') {
+    applyTaskHomeMode('auto', { persist: false });
+  }
+}
+
+function renderOpinionCachePanels(rawCache) {
+  const doc = getActiveUiDoc();
+  const normalized = normalizeOpinionCache(rawCache);
+  const entries = Object.entries(normalized);
+  const count = entries.length;
+
+  const archiveCountEl = doc.getElementById('archive-opinion-cache-count');
+  if (archiveCountEl) {
+    archiveCountEl.textContent = `${count} 筆`;
+  }
+  const settingsCacheCountEl = doc.getElementById('settings-cache-count');
+  if (settingsCacheCountEl) {
+    settingsCacheCountEl.textContent = `${count} 筆`;
+  }
+  const opinionsBadgeEl = doc.getElementById('opinions-cache-badge');
+  if (opinionsBadgeEl) {
+    opinionsBadgeEl.textContent = `${count} 筆`;
+  }
+  const listEl = doc.getElementById('opinions-summary-list');
+  if (!listEl) return;
+
+  listEl.textContent = '';
+  if (count === 0) {
+    const empty = doc.createElement('div');
+    empty.className = 'opinions-empty';
+    empty.textContent = '尚無已快取之決行批示，請於決行公文頁按「預讀本頁批示」或開啟決行公文檢視。';
+    listEl.appendChild(empty);
+    return;
+  }
+
+  for (const [docNo, rec] of entries.slice(0, 30)) {
+    const row = doc.createElement('div');
+    row.className = 'opinion-cache-row';
+
+    const head = doc.createElement('div');
+    head.className = 'opinion-cache-row-head';
+    const titleWrap = doc.createElement('div');
+    titleWrap.className = 'opinion-cache-title-wrap';
+    const noSpan = doc.createElement('span');
+    noSpan.className = 'opinion-cache-docno';
+    noSpan.textContent = `文號 ${docNo}`;
+    titleWrap.appendChild(noSpan);
+    if (rec.subject) {
+      const subSpan = doc.createElement('span');
+      subSpan.className = 'opinion-cache-subject';
+      subSpan.textContent = `｜${rec.subject}`;
+      subSpan.title = rec.subject;
+      titleWrap.appendChild(subSpan);
+    }
+    const tagSpan = doc.createElement('span');
+    tagSpan.className = 'opinion-cache-status';
+    const isRuNi = isPureRuNiRecord(rec);
+    tagSpan.textContent = isRuNi ? '🟢 如擬' : '🟡 有批示意見';
+    head.append(titleWrap, tagSpan);
+
+    const body = doc.createElement('div');
+    if (Array.isArray(rec.unitOpinions) && rec.unitOpinions.length > 0) {
+      body.textContent = rec.unitOpinions.map((u) => `${u.unit}：${u.opinion}`).join(' ｜ ');
+    } else {
+      body.textContent = rec.opinion || '—';
+    }
+
+    row.append(head, body);
+    listEl.appendChild(row);
+  }
+}
+
+function renderFlowActiveCard(vis) {
+  const doc = getActiveUiDoc();
+  const card = doc.getElementById('flow-sec-active');
+  const titleEl = doc.getElementById('flow-active-title');
+  const subEl = doc.getElementById('flow-active-subtitle');
+  const listEl = doc.getElementById('flow-active-highlights');
+  const overrideBadge = doc.getElementById('flow-override-badge');
+  const restoreAutoBtn = doc.getElementById('btn-flow-restore-auto');
+  if (!card || !titleEl || !subEl || !listEl) return;
+
+  card.classList.toggle('hidden', !vis.showFlowActiveCard);
+  if (!vis.showFlowActiveCard) return;
+
+  const isManualOverride = !vis.isAuto && vis.requestedMode !== 'all';
+  overrideBadge?.classList.toggle('hidden', !isManualOverride);
+  restoreAutoBtn?.classList.toggle('hidden', !isManualOverride);
+
+  if (isManualOverride) {
+    const manualMeta = {
+      sign: {
+        title: '手動切換｜我要簽辦',
+        subtitle: '已展開簽辦範本與主任會辦管理區；點右上角「切回自動流程」可恢復依頁面自動切換。',
+        highlights: ['嚴格只填不送、不碰自然人憑證 PIN']
+      },
+      archive: {
+        title: '手動切換｜我要歸檔',
+        subtitle: '已展開決行歸檔引導與批示快取管理區；點右上角「切回自動流程」可恢復自動切換。',
+        highlights: ['批示快取僅存本機、上限 200 筆、30 天自動過期']
+      },
+      bulletin: {
+        title: '手動切換｜貼校網',
+        subtitle: '已展開公文擷取、內文預覽、WCAG 無障礙檢測與公佈欄預填工具。',
+        highlights: ['下載附件自動歸入系統「下載/<案號>/」資料夾']
+      },
+      opinions: {
+        title: '手動切換｜查批示',
+        subtitle: '已展開本機決行公文各級簽辦批示摘要清單。',
+        highlights: ['可於決行公文核對視窗按「預讀本頁批示」更新']
+      }
+    }[vis.mode] || vis.flowContext;
+    titleEl.textContent = manualMeta.title;
+    subEl.textContent = manualMeta.subtitle;
+    listEl.textContent = '';
+    for (const h of manualMeta.highlights || []) {
+      const li = doc.createElement('li');
+      li.textContent = h;
+      listEl.appendChild(li);
+    }
+    return;
+  }
+
+  const flow = vis.flowContext || resolveAutoFlowContext(currentPageBadgeInfo);
+  titleEl.textContent = flow.title;
+  subEl.textContent = flow.subtitle;
+  listEl.textContent = '';
+  for (const h of flow.highlights || []) {
+    const li = doc.createElement('li');
+    li.textContent = h;
+    listEl.appendChild(li);
+  }
+}
+
+function applyTaskHomeMode(mode, { persist = false } = {}) {
+  const doc = getActiveUiDoc();
+  const vis = getTaskVisibilityMap(mode, currentPageBadgeInfo);
+  currentTaskMode = vis.requestedMode;
+
+  // 更新任務按鈕、「✨ 自動流程」與「全部顯示」啟用樣式
+  doc.querySelectorAll('#task-home-bar [data-task-mode]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.taskMode === currentTaskMode);
+  });
+
+  renderFlowActiveCard(vis);
+
+  const captureGroup = doc.getElementById('capture-tools-group');
+  const legacyTabsNav = doc.getElementById('legacy-tabs-nav');
+  const panelArchive = doc.getElementById('panel-archive-task');
+  const panelOpinions = doc.getElementById('panel-opinions-task');
+
+  captureGroup?.classList.toggle('hidden', !vis.showCaptureTools);
+  legacyTabsNav?.classList.toggle('hidden', !vis.showLegacyTabs);
+  panelArchive?.classList.toggle('hidden', !vis.showArchivePanel);
+  panelOpinions?.classList.toggle('hidden', !vis.showOpinionsPanel);
+
+  // 在歸檔／查批示／未辨識專注模式下收合下方舊分頁內容與底部 dock（不刪除任何元素）
+  const legacySections = [
+    el.emptyState,
+    el.panelBulletin,
+    el.panelCalendar,
+    el.panelSign,
+    el.dockBulletin,
+    el.dockCalendar
+  ];
+  if (!vis.showLegacyTabs) {
+    legacySections.forEach((node) => node?.classList.add('hidden'));
+  } else if (vis.activeLegacyTab) {
+    switchTab(vis.activeLegacyTab);
+  } else {
+    switchTab(state.activeTab || 'bulletin');
+  }
+
+  if (persist) {
+    chrome.storage.local
+      .set({ [STORAGE_KEY_TASK_HOME_PREFS]: { mode: currentTaskMode } })
+      .catch(() => {});
+  }
+}
+
+async function initTaskHomeAndStatusBar() {
+  const stored = await chrome.storage.local
+    .get([STORAGE_KEY_TASK_HOME_PREFS, STORAGE_KEY_ACTIVE_PAGE_STATE, STORAGE_KEY_DECISION_OPINIONS])
+    .catch(() => ({}));
+
+  const prefs = normalizeTaskHomePrefs(stored?.[STORAGE_KEY_TASK_HOME_PREFS]);
+  currentTaskMode = prefs.mode;
+  currentPageBadgeInfo = detectPageBadgeInfo(stored?.[STORAGE_KEY_ACTIVE_PAGE_STATE]);
+
+  renderTopPageBadge(stored?.[STORAGE_KEY_ACTIVE_PAGE_STATE]);
+  renderOpinionCachePanels(stored?.[STORAGE_KEY_DECISION_OPINIONS]);
+  applyTaskHomeMode(prefs.mode, { persist: false });
+
+  document.querySelectorAll('#task-home-bar [data-task-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetMode = btn.dataset.taskMode || 'auto';
+      applyTaskHomeMode(targetMode, { persist: true });
+    });
+  });
+
+  document.getElementById('btn-flow-restore-auto')?.addEventListener('click', () => {
+    applyTaskHomeMode('auto', { persist: true });
+  });
+
+  // 頂部健康燈號點擊：自動展開「③ 設定與狀態」與健康檢查明細
+  const topHealthPill = document.getElementById('top-health-pill');
+  topHealthPill?.addEventListener('click', () => {
+    const settingsBox = getActiveUiDoc().getElementById('flow-sec-settings');
+    if (settingsBox) settingsBox.open = true;
+    if (el.selectorHealthDetails) {
+      el.selectorHealthDetails.open = true;
+      el.selectorHealthDetails.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  });
+
+  // ② 工具箱快捷按鈕（直連既有功能，不刪除原按鈕）
+  document.getElementById('tb-go-bulletin')?.addEventListener('click', () => {
+    applyTaskHomeMode('bulletin', { persist: true });
+  });
+  document.getElementById('tb-go-wcag')?.addEventListener('click', () => {
+    applyTaskHomeMode('bulletin', { persist: false });
+    el.btnCopyWcag?.click();
+  });
+  document.getElementById('tb-go-forward')?.addEventListener('click', () => {
+    applyTaskHomeMode('bulletin', { persist: false });
+    el.btnOpenForwardEmail?.click();
+  });
+  document.getElementById('tb-go-calendar')?.addEventListener('click', () => {
+    applyTaskHomeMode('bulletin', { persist: false });
+    switchTab('calendar');
+  });
+  document.getElementById('tb-go-extract')?.addEventListener('click', () => {
+    applyTaskHomeMode('bulletin', { persist: false });
+    el.btnExtractTab?.click();
+  });
+  document.getElementById('tb-go-pin')?.addEventListener('click', () => {
+    el.btnPinTop?.click();
+  });
+
+  // ③ 設定與狀態快捷按鈕
+  const clearCacheAction = async () => {
+    await chrome.storage.local.set({ [STORAGE_KEY_DECISION_OPINIONS]: {} }).catch(() => {});
+    renderOpinionCachePanels({});
+    showStatus('已清除本機決行批示快取（上限 200 筆、30 天過期機制不變）。', 'success');
+  };
+
+  document.getElementById('st-go-school')?.addEventListener('click', () => {
+    el.btnOpenSchoolSetup?.click();
+  });
+  document.getElementById('st-go-templates')?.addEventListener('click', () => {
+    applyTaskHomeMode('sign', { persist: true });
+  });
+  document.getElementById('st-copy-health')?.addEventListener('click', () => {
+    el.btnCopySelectorHealth?.click();
+  });
+  document.getElementById('st-clear-cache')?.addEventListener('click', clearCacheAction);
+
+  document.getElementById('btn-refresh-opinion-cache')?.addEventListener('click', async () => {
+    const data = await chrome.storage.local
+      .get([STORAGE_KEY_DECISION_OPINIONS, STORAGE_KEY_ACTIVE_PAGE_STATE])
+      .catch(() => ({}));
+    renderTopPageBadge(data?.[STORAGE_KEY_ACTIVE_PAGE_STATE]);
+    renderOpinionCachePanels(data?.[STORAGE_KEY_DECISION_OPINIONS]);
+    showStatus('已重新整理批示快取與目前頁面狀態。', 'info');
+  });
+
+  document.getElementById('btn-clear-opinion-cache')?.addEventListener('click', clearCacheAction);
+
+  if (chrome?.storage?.onChanged) {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local') return;
+      if (changes[STORAGE_KEY_ACTIVE_PAGE_STATE]) {
+        renderTopPageBadge(changes[STORAGE_KEY_ACTIVE_PAGE_STATE].newValue);
+      }
+      if (changes[STORAGE_KEY_DECISION_OPINIONS]) {
+        renderOpinionCachePanels(changes[STORAGE_KEY_DECISION_OPINIONS].newValue);
+      }
+    });
+  }
+}
+
 initSidepanelThemeSwitcher();
-bootstrap();
+bootstrap().then(() => initTaskHomeAndStatusBar());

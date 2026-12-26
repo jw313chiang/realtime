@@ -20,6 +20,9 @@ const svg05 = loadSvg('05-calendar-export.svg');
 const svg06 = loadSvg('06-v4-scenario-tabs.svg');
 const svg07 = loadSvg('07-v4-step-guide.svg');
 const svg08 = loadSvg('08-v4-decision-opinions.svg');
+const svg09 = loadSvg('09-v41-flow-layout.svg');
+const svg10 = loadSvg('10-v41-color-semantics.svg');
+const svg11 = loadSvg('11-v41-workflow.svg');
 
 const html = `<!DOCTYPE html>
 <html lang="zh-TW">
@@ -29,17 +32,17 @@ const html = `<!DOCTYPE html>
   <title>校務快轉 — 完整圖文操作安裝說明書（v${VERSION}）</title>
   <style>
     :root {
-      --bg: #f4f7fb;
-      --card: #ffffff;
-      --border: #dce5f0;
-      --text: #162436;
-      --muted: #52657d;
-      --primary: #1d5fd1;
-      --accent: #0f8a5f;
-      --warn-bg: #fffbeb;
-      --warn-bd: #fcd34d;
-      --info-bg: #eff6ff;
-      --info-bd: #bfdbfe;
+      --bg: #f3f2ee;
+      --card: #fcfcfa;
+      --border: #dcd9d0;
+      --text: #1e242b;
+      --muted: #5c636e;
+      --primary: #1e4b8f;
+      --accent: #157353;
+      --warn-bg: #fef6e6;
+      --warn-bd: #f0d192;
+      --info-bg: #e8eef7;
+      --info-bd: #b9cbe4;
     }
     * { box-sizing: border-box; }
     body {
@@ -218,6 +221,7 @@ const html = `<!DOCTYPE html>
         <a href="#wcag-email">無障礙／轉寄</a>
         <a href="#selector-health">健康檢查</a>
         <a href="#v4-features">v4.0 新功能</a>
+        <a href="#ui-guide">v4.1 流程介面</a>
         <a href="#faq">FAQ</a>
         <button class="btn-print" onclick="window.print()">🖨️ 列印／另存 PDF</button>
       </nav>
@@ -369,7 +373,7 @@ const html = `<!DOCTYPE html>
         <li><strong>側邊欄管理範本</strong>：小幫手「<strong>✍ 簽辦範本</strong>」分頁內建 6 種白話常用簽辦範本（例：陳核一般「本案擬依來文辦理，陳請核示。」、會辦「本案擬敬會{單位}表示意見後，再陳請核示。」、存查「本案擬存查備參。」等），支援 <code>{主旨}</code>、<code>{日期}</code>、<code>{單位}</code> 自動替換與自訂範本（儲存於本機 <code>chrome.storage.local</code>）。</li>
         <li><strong>會辦敬會快速勾選</strong>：在嘉義縣公文編輯器左下角面板勾選處室（可點「⚙ 自訂處室」自訂存本機），即時預覽並代入「敬會教務處、會計室」等文字；<strong>不操作系統會辦選單</strong>。</li>
         <li><strong>個人檔號對照表</strong>：於面板展開「🗂 個人檔號對照表」設定各範本對應的檔號分類與保存年限（存本機），套用範本時自動帶入；找不到欄位會顯示對照值並附一鍵複製按鈕。</li>
-        <li><strong>自動填入頂層 <code>#擬辦</code> 與原地推薦／送校網（v${VERSION}）</strong>：依 <code>div#主旨</code> 比對本機關鍵字規則自動置頂推薦範本並支援「✨ 一鍵套用推薦」，底部提供「📢 送校網」捷徑直接喚醒預填校網；寫入 <code>#擬辦</code> 保留原有格式節點，已有內容先跳「覆蓋／附加／取消」確認，絕不誤寫唯讀 FKEditor 檢視器。</li>
+        <li><strong>自動填入頂層 <code>#擬辦</code> 與原地推薦／貼校網（v${VERSION}）</strong>：依 <code>div#主旨</code> 比對本機關鍵字規則自動置頂推薦範本並支援「一鍵套用推薦」，底部提供「貼校網」捷徑直接喚醒預填校網；寫入 <code>#擬辦</code> 保留原有格式節點，已有內容先跳「覆蓋／附加／取消」確認，絕不誤寫唯讀 FKEditor 檢視器。</li>
       </ol>
       <div class="callout warn">
         🛡️ <strong>只填不送原則</strong>：編輯器面板僅協助填寫欄位，絕不自動按儲存、傳送、簽章，亦絕不碰自然人憑證 PIN。
@@ -379,8 +383,8 @@ const html = `<!DOCTYPE html>
     <section id="batch-archive" class="section">
       <h2>8. 📦 決行公文批次歸檔核對（三道安全機制）</h2>
       <ol>
-        <li><strong>表格內嵌快捷膠囊（v${VERSION}）</strong>：於主辦／受會／會核／決行清單的 <code>FKI_GRID1</code> 每列文號下方直接提供 <strong>送校網</strong>、<strong>轉寄</strong>、<strong>簽辦</strong>（開啟該列編輯器並自動帶出推薦範本），<strong>存檔</strong> 僅於決行頁顯示；查詢列旁附 <strong>🙈 隱藏</strong>、<strong>⚙ 設定</strong>、<strong>目 精簡</strong>、<strong>📋 複製清單</strong> 工具條。</li>
-        <li><strong>僅於決行清單頁顯示批次歸檔</strong>：進入嘉義縣公文系統決行分頁（<code>odiscloud.cyhg.gov.tw/USER/USER_LIST_WORK_Commit.aspx</code>）時，右下角顯示 <strong>「📦 批次歸檔核對」</strong>，專讀 <code>FKI_GRID1</code> 主清單表格（主辦／受會／會核分頁不顯示）。</li>
+        <li><strong>表格內嵌快捷膠囊（v${VERSION}）</strong>：於主辦／受會／會核／決行清單的 <code>FKI_GRID1</code> 每列文號下方直接提供 <strong>貼網</strong>、<strong>轉寄</strong>、<strong>簽辦</strong>（受會頁專屬新增 <strong>會辦</strong>），<strong>存檔</strong>與單筆<strong>歸檔</strong>僅於決行頁顯示；上方工具條附 <strong>收合工具</strong>、<strong>設定</strong>、<strong>批次歸檔</strong>（決行頁）、<strong>複製清單</strong>與<strong>溫潤公務 ↔ 教育清新</strong>雙主題切換。</li>
+        <li><strong>僅於決行清單頁顯示批次歸檔</strong>：進入嘉義縣公文系統決行分頁（<code>odiscloud.cyhg.gov.tw/USER/USER_LIST_WORK_Commit.aspx</code>）時，上方淺藍狀態橫條左側工具條顯示 <strong>「批次歸檔 (N)」</strong>，專讀 <code>FKI_GRID1</code> 主清單表格（主辦／受會／會核分頁不顯示），並將「正式歸檔送出區」獨立以紅色警戒框與一般按鈕隔離。</li>
         <li><strong>預設全不勾選 ＋ 即時搜尋 ＋ 只勾如擬</strong>：開啟核對視窗一律不勾選，支援即時搜尋文號／主旨／決行日期；「<strong>只勾如擬</strong>」僅勾選目前顯示列中結案方式／決行結果整句為「如擬」者（子字串不算，若無該欄位則自動停用）。</li>
         <li><strong>二次確認 ＋ 逐件送出不重送</strong>：送出前必經二次確認視窗列出件數與完整文號；確認後逐件點擊對應 <code>FKI_GRID1_ibtnNext</code> 並等待成功回報，逾時未回報列「待確認」絕不自動重送，中途可按停止且已送出不回滾。</li>
       </ol>
@@ -442,27 +446,155 @@ const html = `<!DOCTYPE html>
       </ul>
     </section>
 
+    <section id="ui-guide" class="section">
+      <h2>12. 🧭 v4.1 流程導向介面（三大區塊、頂部狀態列、承辦流程、四色語意）</h2>
+
+      <h3>12.1 頂部常駐狀態列、四任務手動覆寫與三大區塊版面</h3>
+      <div class="diagram-box">${svg09}</div>
+      <ul>
+        <li><strong>頂部常駐狀態列</strong>：左側常駐 <strong>健康檢查燈號</strong>（🟢／🟡／🔴，點擊自動展開診斷），右側顯示 <strong>目前頁面辨識徽章</strong>（主辦／受會／會核／決行含待歸檔件數；辨識不到顯示「未辨識頁面」不亂猜）。</li>
+        <li><strong>四任務手動覆寫與「全部顯示」</strong>：支援手動點選「我要簽辦／我要歸檔／貼校網／查批示」覆寫自動判斷（卡片右上角提供藍色 <strong>「切回自動流程」</strong> 按鈕）；點 <strong>「全部顯示」</strong> 即可完整展開舊版面並記憶於本機。</li>
+        <li><strong>① 處理中（自動依頁面展開）</strong>：主辦頁展開簽辦、受會頁展開主任會辦、決行頁展開批示與批次歸檔、編輯器頁展開官方步驟與範本；未辨識頁提供四任務手動入口。</li>
+        <li><strong>② 工具箱（預設收合）</strong>：收納貼校網、WCAG 檢核、轉寄、行事曆、手動擷取與置頂浮動。</li>
+        <li><strong>③ 設定與狀態（預設收合）</strong>：收納學校設定、範本與個人檔號管理、健康檢查診斷與批示快取管理。</li>
+      </ul>
+
+      <h3>12.2 承辦流程圖（自動導流與安全邊界）</h3>
+      <div class="diagram-box">${svg11}</div>
+
+      <h3>12.3 四色語意表（WCAG AA）、雙主題切換與歸檔紅色隔離區</h3>
+      <div class="diagram-box">${svg10}</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>顏色語意</th>
+              <th>視覺含義</th>
+              <th>套用範圍（全工具一致）</th>
+              <th>無障礙對比度</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>藍色（查看／開啟）</strong></td>
+              <td>開啟視窗、查閱資訊、進入核對</td>
+              <td>查批示、批次歸檔入口、切回自動流程、預讀批示、開啟校網發文頁</td>
+              <td>WCAG AA（≥ 5.8:1）</td>
+            </tr>
+            <tr>
+              <td><strong>綠色（填入／安全執行）</strong></td>
+              <td>填入範本或預填內容（只填不送）</td>
+              <td>一鍵填入擬辦、貼校網、一鍵預填公佈欄</td>
+              <td>WCAG AA（≥ 4.8:1）</td>
+            </tr>
+            <tr>
+              <td><strong>橘色（需確認／提醒）</strong></td>
+              <td>提醒承辦人注意、檢核或重抓</td>
+              <td>簽辦提醒、實質批示警示、清空重抓快取</td>
+              <td>WCAG AA（≥ 4.7:1）</td>
+            </tr>
+            <tr>
+              <td><strong>紅色（送出／危險隔離）</strong></td>
+              <td>正式歸檔送出或中止動作</td>
+              <td>獨立「正式歸檔送出區」按鈕、確認逐件送出、停止送出</td>
+              <td>WCAG AA（≥ 5.1:1）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout safe">
+        🎨 <strong>雙主題即時同步</strong>：支援 <strong>「溫潤公務極簡風（預設）」</strong> 與 <strong>「現代教育清新風」</strong> 一鍵切換，跨側邊欄（含置頂浮動視窗）、公文清單頁、編輯器面板、轉寄視窗與批次歸檔視窗即時同步；字級統一為內文 14px／標題 16px，全部按鈕改用統一線條 SVG 圖示。
+      </div>
+    </section>
+
     <section id="faq" class="section">
-      <h2>12. 常見問題排查（FAQ）</h2>
+      <h2>13. 常見問題排查（FAQ）</h2>
+      <details open>
+        <summary>Q0：更新到 v4.1 後側邊欄變精簡了，舊版功能移到哪裡去了？（新舊位置對照表）</summary>
+        <p>沒有刪除任何功能！所有舊功能皆整理於三大區塊中，可依下表快速找到，或點上方 <strong>「全部顯示」</strong> 切回舊版面：</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>舊版功能／位置</th>
+                <th>v4.1 新位置</th>
+                <th>快速切換方式</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>頂部「擷取目前公文／網頁」與手動貼上</td>
+                <td><strong>② 工具箱</strong> → 擷取目前公文</td>
+                <td>點任務入口「貼校網」或「全部顯示」</td>
+              </tr>
+              <tr>
+                <td>「內文與轉貼」分頁、公佈欄預填、WCAG 無障礙 HTML</td>
+                <td><strong>② 工具箱</strong> → 貼校網／WCAG 檢核</td>
+                <td>點任務入口「貼校網」</td>
+              </tr>
+              <tr>
+                <td>純本機轉寄 Email（<code>mailto:</code>／群組管理）</td>
+                <td><strong>② 工具箱</strong> → 轉寄公文</td>
+                <td>或點公文清單列內「轉寄」膠囊</td>
+              </tr>
+              <tr>
+                <td>「加入行事曆」分頁（Google 日曆／<code>.ics</code>）</td>
+                <td><strong>② 工具箱</strong> → 加入行事曆</td>
+                <td>展開「② 工具箱」直達</td>
+              </tr>
+              <tr>
+                <td>「簽辦範本」分頁（四情境範本、主任會辦、個人檔號）</td>
+                <td><strong>① 處理中</strong>（主辦／受會／編輯器頁自動展開）或 <strong>③ 設定與狀態</strong> → 範本管理</td>
+                <td>點任務入口「我要簽辦」</td>
+              </tr>
+              <tr>
+                <td>決行公文批示摘要清單</td>
+                <td><strong>① 處理中</strong>（決行頁自動展開）</td>
+                <td>點任務入口「查批示」</td>
+              </tr>
+              <tr>
+                <td>批示快取筆數與「清除快取」</td>
+                <td><strong>我要歸檔面板</strong> ＆ <strong>③ 設定與狀態</strong> → 批示快取管理</td>
+                <td>點任務入口「我要歸檔」</td>
+              </tr>
+              <tr>
+                <td>學校網址與公佈欄發文頁設定</td>
+                <td><strong>③ 設定與狀態</strong> → 學校設定（頂部「學校」按鈕亦保留）</td>
+                <td>展開「③ 設定與狀態」</td>
+              </tr>
+              <tr>
+                <td>選擇器健康檢查明細與複製去敏診斷</td>
+                <td><strong>頂部狀態列健康燈號</strong>（點擊自動展開 <strong>③ 設定與狀態</strong>）</td>
+                <td>直接點頂部 🟢／🟡／🔴 健康燈號</td>
+              </tr>
+              <tr>
+                <td>想一次看到全部舊版展開畫面</td>
+                <td>任務入口右上角 <strong>「全部顯示」</strong></td>
+                <td>點一次即切回舊版面並記憶，隨時點「切回自動流程」</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
       <details>
-        <summary>Q1：為什麼開啟小幫手後還要點一下「📌 置頂」才能浮在最上方？</summary>
+        <summary>Q1：Windows 載入擴充功能出現 Cannot load extension with file or directory name desktop.ini？</summary>
+        <p>因資料夾位於 OneDrive／雲端同步目錄產生隱藏檔 <code>desktop.ini</code>。請將 <code>extension</code> 移至純本機路徑（如 <code>C:\\校務快轉\\extension</code>），或在該資料夾開啟 PowerShell 執行 <code>Get-ChildItem -Path . -Filter "desktop.ini" -Force -Recurse | Remove-Item -Force</code> 後重新載入。</p>
+      </details>
+      <details>
+        <summary>Q2：為什麼開啟小幫手後還要點一下「📌 置頂」才能浮在最上方？</summary>
         <p>瀏覽器基於防彈窗安全規範，規定作業系統層級的置頂視窗（Document Picture-in-Picture API）必須由使用者實際點擊一次按鈕才能啟動；啟動後即可全程保持在所有視窗最上方。</p>
       </details>
       <details>
-        <summary>Q2：為什麼把縮小在工作列的啟動視窗關掉後，置頂小幫手也消失了？</summary>
-        <p>這是瀏覽器原生機制：置頂視窗依附於原啟動視窗運作。啟動置頂後背景視窗會自動縮小，請保留在工作列上不要關閉即可。</p>
+        <summary>Q3：在清單頁點「貼網」提示「不能擷取」並出現去識別化診斷檔？</summary>
+        <p>代表目前頁面為瀏覽器系統頁、開新檔案空白範本（<code>Editor_File_New.aspx</code>）或目標公文尚未載入完成。插件為了避免誤抓其他網頁資料會主動中止並於 5 秒後關閉視窗；請確認公文本文載入完成後再重試。</p>
       </details>
       <details>
-        <summary>Q3：載入未封裝項目時顯示「遺失 manifest.json」？</summary>
-        <p>請點進解壓縮後的 <code>realtime-main</code> 資料夾裡面，選擇包含 <code>manifest.json</code> 的 <strong><code>extension</code></strong> 子資料夾即可。</p>
+        <summary>Q4：轉寄公文開啟 Gmail 網頁版後，附件去哪裡找？</summary>
+        <p>請在轉寄視窗點「補抓完整公文與附件清單」後，透過提示區的下載按鈕將附件存入系統 <code>下載/&lt;案號&gt;/</code> 新資料夾，再於 Gmail 撰寫視窗點擊 📎 迴紋針圖示選取該案號資料夾內的檔案即可。</p>
       </details>
       <details>
-        <summary>Q4：按「批次下載已勾選附件」時，公文附件沒反應？</summary>
-        <p>請確認已更新至 <strong>v${VERSION}</strong>，且下載時<strong>尚未關閉原公文彈出視窗</strong>；若瀏覽器提示「是否允許下載多個檔案」，請點選「允許」。</p>
-      </details>
-      <details>
-        <summary>Q5：這套工具會把校內公文上傳到外部雲端嗎？</summary>
-        <p>完全不會。本擴充功能為 100% 本機瀏覽器離線解析、零外部 CDN，且不儲存任何帳號密碼。</p>
+        <summary>Q5：這套工具會把校內公文上傳到外部雲端，或自動送出／碰自然人憑證 PIN 嗎？</summary>
+        <p>完全不會。本擴充功能為 100% 本機瀏覽器離線解析、零外部 CDN、不儲存任何帳號密碼、不碰觸自然人憑證 PIN，且所有簽辦、會辦、貼網與轉寄皆絕不自動送出或發布。</p>
       </details>
     </section>
   </main>

@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" width="920" height="400" role="img" aria-label="校務快轉 v4.1 承辦人公文處理流程圖（四分頁自動導流與安全邊界）">
+  <defs>
+    <style>
+      .t { font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, sans-serif; }
+      .title { font-size: 16px; font-weight: 800; fill: #1e242b; }
+      .sub { font-size: 12px; font-weight: 600; fill: #5c636e; }
+      .node-title { font-size: 13px; font-weight: 800; fill: #1e242b; }
+      .node-sub { font-size: 11px; fill: #5c636e; }
+      .wtxt { font-size: 12px; font-weight: 800; fill: #ffffff; }
+      .badge { font-size: 10.5px; font-weight: 700; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#5c636e"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="920" height="400" rx="14" fill="#f3f2ee" stroke="#dcd9d0" stroke-width="1.5"/>
+
+  <text x="24" y="34" class="t title">校務快轉 v4.1 承辦流程圖（自動辨識頁面 → 對應工具 → 人工確認與憑證 PIN）</text>
+  <text x="24" y="54" class="t sub">純本機離線運作；簽辦／會辦／貼網皆只填不送，批次歸檔強制三道安全確認，自然人憑證 PIN 永遠手動輸入</text>
+
+  <!-- Step 1: 起點 -->
+  <rect x="24" y="138" width="150" height="124" rx="10" fill="#fcfcfa" stroke="#1e4b8f" stroke-width="1.8"/>
+  <rect x="24" y="138" width="150" height="28" rx="10" fill="#1e4b8f"/>
+  <rect x="24" y="156" width="150" height="10" fill="#1e4b8f"/>
+  <text x="99" y="157" text-anchor="middle" class="t wtxt">1. 開啟公文系統</text>
+  <text x="99" y="186" text-anchor="middle" class="t node-title">頂部狀態列辨識</text>
+  <text x="99" y="205" text-anchor="middle" class="t node-sub">健康燈號自動檢測</text>
+  <text x="99" y="222" text-anchor="middle" class="t node-sub">頁面辨識徽章顯示</text>
+  <text x="99" y="244" text-anchor="middle" class="t badge" fill="#1e4b8f">辨識不到不亂猜</text>
+
+  <!-- 分支箭頭 -->
+  <path d="M 174 200 L 214 200" stroke="#5c636e" stroke-width="1.8" fill="none"/>
+  <path d="M 214 108 L 214 318" stroke="#5c636e" stroke-width="1.8" fill="none"/>
+  <path d="M 214 108 L 244 108" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+  <path d="M 214 178 L 244 178" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+  <path d="M 214 248 L 244 248" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+  <path d="M 214 318 L 244 318" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+
+  <!-- 路線 1：主辦公文 -->
+  <rect x="248" y="80" width="196" height="56" rx="8" fill="#fcfcfa" stroke="#157353" stroke-width="1.5"/>
+  <rect x="256" y="88" width="66" height="19" rx="9" fill="#157353"/>
+  <text x="289" y="101" text-anchor="middle" class="t badge" fill="#ffffff">主辦公文</text>
+  <text x="330" y="102" class="t node-title">自動展開簽辦</text>
+  <text x="258" y="124" class="t node-sub">表內點「簽辦」→ 開編輯器帶範本</text>
+
+  <path d="M 444 108 L 480 108" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+  <rect x="484" y="80" width="218" height="56" rx="8" fill="#e7f4ee" stroke="#b3decb"/>
+  <text x="496" y="101" class="t node-title" fill="#0f6246">四情境白話範本（只填不送）</text>
+  <text x="496" y="122" class="t node-sub">存查／函復／紙本／自創・帶個人檔號</text>
+
+  <!-- 路線 2：受會公文 -->
+  <rect x="248" y="150" width="196" height="56" rx="8" fill="#fcfcfa" stroke="#1e4b8f" stroke-width="1.5"/>
+  <rect x="256" y="158" width="66" height="19" rx="9" fill="#1e4b8f"/>
+  <text x="289" y="171" text-anchor="middle" class="t badge" fill="#ffffff">受會公文</text>
+  <text x="330" y="172" class="t node-title">展開主任會辦</text>
+  <text x="258" y="194" class="t node-sub">表內點「會辦」→ 進主任意見頁籤</text>
+
+  <path d="M 444 178 L 480 178" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+  <rect x="484" y="150" width="218" height="56" rx="8" fill="#e8eef7" stroke="#b9cbe4"/>
+  <text x="496" y="171" class="t node-title" fill="#1e4b8f">6 項會辦／核稿意見（只填不送）</text>
+  <text x="496" y="192" class="t node-sub">同意辦理／依規定辦理／如擬等自訂增刪</text>
+
+  <!-- 路線 3：決行公文 -->
+  <rect x="248" y="220" width="196" height="56" rx="8" fill="#fcfcfa" stroke="#b83232" stroke-width="1.5"/>
+  <rect x="256" y="228" width="66" height="19" rx="9" fill="#b83232"/>
+  <text x="289" y="241" text-anchor="middle" class="t badge" fill="#ffffff">決行公文</text>
+  <text x="330" y="242" class="t node-title">批示＋批次歸檔</text>
+  <text x="258" y="264" class="t node-sub">背景預讀各級批示・顯示待歸檔數</text>
+
+  <path d="M 444 248 L 480 248" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+  <rect x="484" y="220" width="218" height="56" rx="8" fill="#fbeaea" stroke="#b83232" stroke-width="1.4"/>
+  <text x="496" y="241" class="t node-title" fill="#7f1d1d">三道安全核對 ＋ 紅色送出隔離區</text>
+  <text x="496" y="262" class="t node-sub">預設不勾・嚴格純如擬・二次確認逐件送</text>
+
+  <!-- 路線 4：公文編輯器／工具箱 -->
+  <rect x="248" y="290" width="196" height="56" rx="8" fill="#fcfcfa" stroke="#a8550c" stroke-width="1.5"/>
+  <rect x="256" y="298" width="66" height="19" rx="9" fill="#a8550c"/>
+  <text x="289" y="311" text-anchor="middle" class="t badge" fill="#ffffff">編輯器頁</text>
+  <text x="330" y="312" class="t node-title">步驟與工具箱</text>
+  <text x="258" y="334" class="t node-sub">6 步驟進度條・5 項例外引導卡</text>
+
+  <path d="M 444 318 L 480 318" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+  <rect x="484" y="290" width="218" height="56" rx="8" fill="#fef6e6" stroke="#f0d192"/>
+  <text x="496" y="311" class="t node-title" fill="#854d0e">工具箱：貼校網／WCAG／轉寄／行事曆</text>
+  <text x="496" y="332" class="t node-sub">三重鎖定擷取・附件存入「下載/案號/」</text>
+
+  <!-- 匯流箭頭至終點 -->
+  <path d="M 702 108 L 728 108" stroke="#5c636e" stroke-width="1.8" fill="none"/>
+  <path d="M 702 178 L 728 178" stroke="#5c636e" stroke-width="1.8" fill="none"/>
+  <path d="M 702 248 L 728 248" stroke="#5c636e" stroke-width="1.8" fill="none"/>
+  <path d="M 702 318 L 728 318" stroke="#5c636e" stroke-width="1.8" fill="none"/>
+  <path d="M 728 108 L 728 318" stroke="#5c636e" stroke-width="1.8" fill="none"/>
+  <path d="M 728 210 L 752 210" stroke="#5c636e" stroke-width="1.8" fill="none" marker-end="url(#arr)"/>
+
+  <!-- 終點：人工確認與 PIN -->
+  <rect x="756" y="138" width="142" height="144" rx="10" fill="#fcfcfa" stroke="#b83232" stroke-width="1.8"/>
+  <rect x="756" y="138" width="142" height="28" rx="10" fill="#b83232"/>
+  <rect x="756" y="156" width="142" height="10" fill="#b83232"/>
+  <text x="827" y="157" text-anchor="middle" class="t wtxt">人工確認完成</text>
+  <text x="827" y="186" text-anchor="middle" class="t node-title">承辦本人操作</text>
+  <text x="827" y="208" text-anchor="middle" class="t node-sub">手動儲存與傳送</text>
+  <text x="827" y="226" text-anchor="middle" class="t node-sub">手動輸入憑證 PIN</text>
+  <text x="827" y="244" text-anchor="middle" class="t node-sub">手動發布校網公告</text>
+  <rect x="770" y="254" width="114" height="20" rx="10" fill="#fbeaea"/>
+  <text x="827" y="268" text-anchor="middle" class="t badge" fill="#b83232">絕不代按・不碰 PIN</text>
+
+  <!-- 底部註記 -->
+  <text x="24" y="382" class="t sub">備註：任何時刻皆可點上方「四任務手動覆寫」強制切換區塊，或按「全部顯示」還原舊版全展開版面。</text>
+</svg>

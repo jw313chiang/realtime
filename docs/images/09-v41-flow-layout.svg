@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420" role="img" aria-label="校務快轉流程導向三大區塊介面導覽與四頁面自動展開對照圖">
+  <defs>
+    <style>
+      .t { font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, sans-serif; }
+      .title { font-size: 16px; font-weight: 800; fill: #1e242b; }
+      .sub { font-size: 12px; font-weight: 600; fill: #5c636e; }
+      .h3 { font-size: 13.5px; font-weight: 800; fill: #1e242b; }
+      .body { font-size: 12px; fill: #1e242b; }
+      .muted { font-size: 11.5px; fill: #5c636e; }
+      .pill { font-size: 11px; font-weight: 700; }
+      .chip { font-size: 11.5px; font-weight: 700; }
+    </style>
+  </defs>
+
+  <!-- 外層畫布（溫潤公務極簡風底色） -->
+  <rect x="0" y="0" width="920" height="420" rx="14" fill="#f3f2ee" stroke="#dcd9d0" stroke-width="1.5"/>
+
+  <!-- 頂部標題 -->
+  <text x="24" y="34" class="t title">校務快轉介面導覽：頂部常駐狀態列 ＋ 流程導向三大區塊</text>
+  <text x="24" y="54" class="t sub">依目前開啟的嘉義縣公文頁面自動展開對應工具；其餘功能整齊收合不刪減，隨時可點「全部顯示」切回完整舊版面</text>
+
+  <!-- 左側：模擬側邊欄卡片 -->
+  <rect x="24" y="70" width="380" height="330" rx="12" fill="#fcfcfa" stroke="#c4bfb2" stroke-width="1.5"/>
+
+  <!-- 品牌列 -->
+  <rect x="24" y="70" width="380" height="34" rx="12" fill="#f5f4ef"/>
+  <rect x="24" y="92" width="380" height="12" fill="#f5f4ef"/>
+  <line x1="24" y1="104" x2="404" y2="104" stroke="#dcd9d0" stroke-width="1"/>
+  <rect x="36" y="79" width="18" height="18" rx="4" fill="#1e4b8f"/>
+  <text x="41" y="92" class="t" font-size="11" font-weight="800" fill="#ffffff">快</text>
+  <text x="60" y="92" class="t" font-size="13" font-weight="800" fill="#1e242b">校務快轉</text>
+  <rect x="120" y="79" width="44" height="17" rx="8" fill="#e8eef7"/>
+  <text x="142" y="91" text-anchor="middle" class="t pill" fill="#1e4b8f">v4.1.0</text>
+  <rect x="258" y="78" width="64" height="19" rx="5" fill="#fcfcfa" stroke="#dcd9d0"/>
+  <text x="290" y="91" text-anchor="middle" class="t" font-size="10.5" font-weight="700" fill="#1e242b">溫潤公務</text>
+  <rect x="328" y="78" width="64" height="19" rx="5" fill="#e8eef7" stroke="#1e4b8f"/>
+  <text x="360" y="91" text-anchor="middle" class="t" font-size="10.5" font-weight="700" fill="#1e4b8f">置頂浮動</text>
+
+  <!-- 頂部常駐狀態列 -->
+  <rect x="36" y="112" width="356" height="30" rx="8" fill="#f5f4ef" stroke="#dcd9d0"/>
+  <rect x="44" y="117" width="112" height="20" rx="10" fill="#e7f4ee" stroke="#b3decb"/>
+  <circle cx="56" cy="127" r="4.5" fill="#157353"/>
+  <text x="66" y="131" class="t pill" fill="#0f6246">健康：全部正常</text>
+  <rect x="164" y="117" width="218" height="20" rx="10" fill="#e8eef7" stroke="#b9cbe4"/>
+  <text x="273" y="131" text-anchor="middle" class="t pill" fill="#1e4b8f">頁面辨識：決行公文（待歸檔 3 件）</text>
+
+  <!-- 四任務手動覆寫入口 -->
+  <text x="38" y="158" class="t" font-size="11" font-weight="700" fill="#5c636e">任務入口（可手動覆寫）</text>
+  <rect x="274" y="146" width="56" height="17" rx="4" fill="#1e4b8f"/>
+  <text x="302" y="158" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#ffffff">自動流程</text>
+  <rect x="334" y="146" width="58" height="17" rx="4" fill="#fcfcfa" stroke="#c4bfb2"/>
+  <text x="363" y="158" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#5c636e">全部顯示</text>
+
+  <rect x="36" y="168" width="84" height="26" rx="6" fill="#fcfcfa" stroke="#157353" stroke-width="1.3"/>
+  <text x="78" y="185" text-anchor="middle" class="t chip" fill="#157353">我要簽辦</text>
+  <rect x="126" y="168" width="84" height="26" rx="6" fill="#b83232"/>
+  <text x="168" y="185" text-anchor="middle" class="t chip" fill="#ffffff">我要歸檔</text>
+  <rect x="216" y="168" width="84" height="26" rx="6" fill="#fcfcfa" stroke="#157353" stroke-width="1.3"/>
+  <text x="258" y="185" text-anchor="middle" class="t chip" fill="#157353">貼校網</text>
+  <rect x="306" y="168" width="86" height="26" rx="6" fill="#fcfcfa" stroke="#1e4b8f" stroke-width="1.3"/>
+  <text x="349" y="185" text-anchor="middle" class="t chip" fill="#1e4b8f">查批示</text>
+
+  <!-- 區塊 1：處理中（主視覺展開） -->
+  <rect x="36" y="204" width="356" height="96" rx="9" fill="#ffffff" stroke="#1e4b8f" stroke-width="1.8"/>
+  <rect x="36" y="204" width="356" height="26" rx="9" fill="#e8eef7"/>
+  <rect x="36" y="220" width="356" height="10" fill="#e8eef7"/>
+  <text x="48" y="221" class="t" font-size="12.5" font-weight="800" fill="#1e4b8f">① 處理中（自動依頁面展開）</text>
+  <text x="380" y="221" text-anchor="end" class="t" font-size="10.5" font-weight="700" fill="#1e4b8f">已展開</text>
+  <text x="48" y="248" class="t body">偵測到「決行公文頁」，自動聚焦批示快取與批次歸檔：</text>
+  <rect x="48" y="258" width="160" height="28" rx="6" fill="#1e4b8f"/>
+  <text x="128" y="276" text-anchor="middle" class="t chip" fill="#ffffff">開啟批次歸檔核對</text>
+  <rect x="216" y="258" width="164" height="28" rx="6" fill="#a8550c"/>
+  <text x="298" y="276" text-anchor="middle" class="t chip" fill="#ffffff">檢視批示快取（12 筆）</text>
+
+  <!-- 區塊 2：工具箱（預設收合） -->
+  <rect x="36" y="309" width="356" height="36" rx="8" fill="#f5f4ef" stroke="#dcd9d0"/>
+  <text x="48" y="331" class="t" font-size="12.5" font-weight="800" fill="#1e242b">② 工具箱</text>
+  <text x="116" y="331" class="t muted">貼校網・WCAG・轉寄・行事曆・擷取・置頂</text>
+  <text x="380" y="331" text-anchor="end" class="t" font-size="11" font-weight="700" fill="#5c636e">▸ 收合</text>
+
+  <!-- 區塊 3：設定與狀態（預設收合） -->
+  <rect x="36" y="353" width="356" height="36" rx="8" fill="#f5f4ef" stroke="#dcd9d0"/>
+  <text x="48" y="375" class="t" font-size="12.5" font-weight="800" fill="#1e242b">③ 設定與狀態</text>
+  <text x="142" y="375" class="t muted">學校設定・範本管理・健康診斷・快取管理</text>
+  <text x="380" y="375" text-anchor="end" class="t" font-size="11" font-weight="700" fill="#5c636e">▸ 收合</text>
+
+  <!-- 右側：四頁面自動對應流程 -->
+  <rect x="424" y="70" width="472" height="330" rx="12" fill="#fcfcfa" stroke="#dcd9d0" stroke-width="1.5"/>
+  <text x="444" y="98" class="t h3">智慧頁面辨識 →「① 處理中」自動切換對照</text>
+  <text x="444" y="116" class="t muted">辨識不到目標頁面時顯示「未辨識頁面」並提供手動入口，絕不亂猜</text>
+
+  <!-- Row 1: 主辦 -->
+  <rect x="444" y="130" width="150" height="42" rx="8" fill="#e7f4ee" stroke="#b3decb"/>
+  <text x="519" y="149" text-anchor="middle" class="t chip" fill="#0f6246">主辦公文頁</text>
+  <text x="519" y="164" text-anchor="middle" class="t" font-size="10.5" fill="#157353">USER_LIST_WORK_Main</text>
+  <text x="614" y="156" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#5c636e">→</text>
+  <rect x="634" y="130" width="242" height="42" rx="8" fill="#ffffff" stroke="#dcd9d0"/>
+  <text x="648" y="149" class="t" font-size="12.5" font-weight="800" fill="#1e242b">展開「簽辦流程」</text>
+  <text x="648" y="165" class="t muted">引導開啟公文 → 套用四情境白話範本</text>
+
+  <!-- Row 2: 受會 -->
+  <rect x="444" y="182" width="150" height="42" rx="8" fill="#e8eef7" stroke="#b9cbe4"/>
+  <text x="519" y="201" text-anchor="middle" class="t chip" fill="#1e4b8f">受會公文頁</text>
+  <text x="519" y="216" text-anchor="middle" class="t" font-size="10.5" fill="#1e4b8f">USER_LIST_WORK_Support</text>
+  <text x="614" y="208" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#5c636e">→</text>
+  <rect x="634" y="182" width="242" height="42" rx="8" fill="#ffffff" stroke="#dcd9d0"/>
+  <text x="648" y="201" class="t" font-size="12.5" font-weight="800" fill="#1e242b">展開「主任會辦流程」</text>
+  <text x="648" y="217" class="t muted">點表內「會辦」→ 帶出 6 項會辦／核稿意見</text>
+
+  <!-- Row 3: 決行 -->
+  <rect x="444" y="234" width="150" height="42" rx="8" fill="#fbeaea" stroke="#e6b8b8"/>
+  <text x="519" y="253" text-anchor="middle" class="t chip" fill="#b83232">決行公文頁</text>
+  <text x="519" y="268" text-anchor="middle" class="t" font-size="10.5" fill="#b83232">USER_LIST_WORK_Commit</text>
+  <text x="614" y="260" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#5c636e">→</text>
+  <rect x="634" y="234" width="242" height="42" rx="8" fill="#ffffff" stroke="#dcd9d0"/>
+  <text x="648" y="253" class="t" font-size="12.5" font-weight="800" fill="#1e242b">展開「批示快取 ＋ 批次歸檔」</text>
+  <text x="648" y="269" class="t muted">顯示待歸檔件數、各級批示與三道安全機制</text>
+
+  <!-- Row 4: 編輯器 -->
+  <rect x="444" y="286" width="150" height="42" rx="8" fill="#fef6e6" stroke="#f0d192"/>
+  <text x="519" y="305" text-anchor="middle" class="t chip" fill="#854d0e">公文編輯器頁</text>
+  <text x="519" y="320" text-anchor="middle" class="t" font-size="10.5" fill="#a8550c">/DocEditorHome</text>
+  <text x="614" y="312" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#5c636e">→</text>
+  <rect x="634" y="286" width="242" height="42" rx="8" fill="#ffffff" stroke="#dcd9d0"/>
+  <text x="648" y="305" class="t" font-size="12.5" font-weight="800" fill="#1e242b">展開「官方步驟 ＋ 範本總覽」</text>
+  <text x="648" y="321" class="t muted">6 步驟進度條・四情境範本・只填不送</text>
+
+  <!-- 底部安全提示 -->
+  <rect x="444" y="342" width="432" height="42" rx="8" fill="#e7f4ee" stroke="#b3decb"/>
+  <text x="458" y="360" class="t" font-size="12" font-weight="800" fill="#0f6246">安全承諾：功能只收合不刪減・100% 純本機離線・絕不碰憑證 PIN</text>
+  <text x="458" y="376" class="t" font-size="11" fill="#157353">可隨時在頂部點擊「全部顯示」還原舊版全展開介面，偏好自動記憶於本機</text>
+</svg>

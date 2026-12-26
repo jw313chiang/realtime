@@ -219,93 +219,100 @@
       :host {
         all: initial;
         font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-        /* 預設主力：東亞智慧行政（日本數位廳 × 新加坡 SGDS） */
-        --bg: #f1f6fc;
-        --surface: #ffffff;
-        --surface-muted: #f0f6fd;
-        --surface-hover: #e1eefc;
-        --border: #bfd4ec;
-        --border-strong: #92b4db;
-        --text: #161e29;
-        --text-muted: #4b5c73;
-        --primary: #0062b8;
-        --primary-hover: #004e94;
-        --primary-soft: #e3f0fd;
-        --primary-lip: 0 2px 6px rgba(0, 98, 184, 0.25);
-        --green: #0e8a5b;
-        --green-hover: #0a6e48;
-        --green-lip: 0 2px 6px rgba(14, 138, 91, 0.22);
-        --teal: #0b8199;
-        --teal-hover: #08677a;
-        --teal-lip: 0 2px 6px rgba(11, 129, 153, 0.22);
+        /* 方案 A（預設）：溫潤公務極簡風 ＋ v4.1 統一色彩語意（WCAG AA >= 4.5:1） */
+        --sem-blue: #1e4b8f;
+        --sem-blue-hover: #173b73;
+        --sem-green: #157353;
+        --sem-green-hover: #105b41;
+        --sem-orange: #a8550c;
+        --sem-orange-hover: #874308;
+        --sem-red: #b83232;
+        --sem-red-hover: #942525;
+        --font-size-body: 14px;
+        --font-size-title: 16px;
+        --bg: #f3f2ee;
+        --surface: #fcfcfa;
+        --surface-muted: #f5f4ef;
+        --surface-hover: #eceae2;
+        --border: #dcd9d0;
+        --border-strong: #c4bfb2;
+        --text: #1e242b;
+        --text-muted: #5c636e;
+        --primary: #1e4b8f;
+        --primary-hover: #173b73;
+        --primary-soft: #e8eef7;
+        --primary-lip: 0 2px 6px rgba(30, 75, 143, 0.22);
+        --green: #157353;
+        --green-hover: #105b41;
+        --green-lip: 0 2px 6px rgba(21, 115, 83, 0.2);
+        --teal: #146c7e;
+        --teal-hover: #0e5361;
+        --teal-lip: 0 2px 6px rgba(20, 108, 126, 0.2);
         --save-lip: none;
-        --danger: #c42b2b;
-        --danger-soft: #fdecec;
-        --safe-bg: #e2f7ee;
-        --safe-border: #7adbb5;
-        --safe-text: #076944;
-        --warn-bg: #fef7e0;
-        --warn-border: #ecc154;
-        --warn-text: #7d4a05;
-        --radius-xs: 6px;
-        --radius-sm: 7px;
-        --radius-md: 12px;
-        --radius-lg: 14px;
-        --shadow-sm: 0 1px 3px rgba(0, 70, 140, 0.08);
-        --shadow-md: 0 10px 28px rgba(0, 62, 128, 0.16);
-        --shadow-modal: 0 18px 42px rgba(0, 62, 128, 0.22);
-        --transition: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
-        --press: scale(0.96);
-      }
-      :host([data-sf-theme="vibrant"]) {
-        /* 切換鍵 B：晴空亮彩膠囊 */
-        --bg: #f4f8fc;
-        --surface-muted: #f4f8fd;
-        --surface-hover: #eaf2fb;
-        --border: #dce7f5;
-        --border-strong: #bfd2ea;
-        --primary: #2563eb;
-        --primary-hover: #1d4ed8;
-        --primary-soft: #e8f1ff;
-        --primary-lip: 0 2px 7px rgba(37, 99, 235, 0.28);
-        --green: #0ea472;
-        --green-hover: #0b8c61;
-        --green-lip: 0 2px 7px rgba(14, 164, 114, 0.25);
-        --teal: #089bb0;
-        --teal-hover: #078193;
-        --teal-lip: 0 2px 7px rgba(8, 155, 176, 0.25);
-        --save-lip: none;
-        --radius-xs: 10px;
-        --radius-sm: 999px;
-        --radius-md: 14px;
-        --radius-lg: 18px;
-        --transition: 190ms cubic-bezier(0.34, 1.56, 0.64, 1);
-        --press: scale(0.96);
-      }
-      :host([data-sf-theme="civic"]) {
-        /* 切換鍵 C：MODA × GOV.UK 觸感高對比 */
-        --bg: #f3f6fa;
-        --surface-muted: #f1f5f9;
-        --surface-hover: #e6edf6;
-        --border: #cbd5e1;
-        --border-strong: #94a3b8;
-        --primary: #0f5bd6;
-        --primary-hover: #0b49ad;
-        --primary-soft: #e8f0fe;
-        --primary-lip: inset 0 -2px 0 rgba(7, 36, 92, 0.35);
-        --green: #0d8a5c;
-        --green-hover: #0a704a;
-        --green-lip: inset 0 -2px 0 rgba(4, 58, 38, 0.35);
-        --teal: #087e91;
-        --teal-hover: #066575;
-        --teal-lip: inset 0 -2px 0 rgba(3, 52, 60, 0.35);
-        --save-lip: inset 0 -2px 0 #cbd5e1;
-        --radius-xs: 5px;
+        --danger: #b83232;
+        --danger-soft: #fbeaea;
+        --safe-bg: #e7f4ee;
+        --safe-border: #b3decb;
+        --safe-text: #0f6246;
+        --warn-bg: #fef6e6;
+        --warn-border: #f0d192;
+        --warn-text: #854d0e;
+        --radius-xs: 4px;
         --radius-sm: 6px;
-        --radius-md: 10px;
+        --radius-md: 8px;
         --radius-lg: 12px;
-        --transition: 120ms ease;
-        --press: translateY(1px);
+        --shadow-sm: 0 1px 2px rgba(24, 30, 38, 0.06);
+        --shadow-md: 0 6px 18px rgba(24, 30, 38, 0.09), 0 1px 3px rgba(24, 30, 38, 0.06);
+        --shadow-modal: 0 18px 40px rgba(15, 23, 42, 0.18);
+        --transition: 140ms ease;
+        --press: scale(0.96);
+      }
+      :host([data-sf-theme="fresh"]) {
+        /* 方案 B：現代教育清新風 (Crisp Edu-Fresh) */
+        --sem-blue: #1d5fd1;
+        --sem-blue-hover: #174da9;
+        --sem-green: #0d8258;
+        --sem-green-hover: #096846;
+        --sem-orange: #b85c0b;
+        --sem-orange-hover: #964907;
+        --sem-red: #c63636;
+        --sem-red-hover: #9f2626;
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --surface-muted: #f8fafc;
+        --surface-hover: #eef2f7;
+        --border: #d8e2ee;
+        --border-strong: #bac8da;
+        --text: #0f172a;
+        --text-muted: #52647a;
+        --primary: #1d5fd1;
+        --primary-hover: #174da9;
+        --primary-soft: #e9f1fe;
+        --primary-lip: 0 2px 7px rgba(29, 95, 209, 0.25);
+        --green: #0d8258;
+        --green-hover: #096846;
+        --green-lip: 0 2px 7px rgba(13, 130, 88, 0.22);
+        --teal: #0b7a8c;
+        --teal-hover: #08606e;
+        --teal-lip: 0 2px 7px rgba(11, 122, 140, 0.22);
+        --save-lip: none;
+        --danger: #c63636;
+        --danger-soft: #feecec;
+        --safe-bg: #e6f7f0;
+        --safe-border: #a6e3c9;
+        --safe-text: #0a6c49;
+        --warn-bg: #fff8e6;
+        --warn-border: #f5d27b;
+        --warn-text: #92400e;
+        --radius-xs: 5px;
+        --radius-sm: 8px;
+        --radius-md: 10px;
+        --radius-lg: 14px;
+        --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+        --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.05);
+        --shadow-modal: 0 20px 44px rgba(15, 23, 42, 0.2);
+        --transition: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        --press: scale(0.96);
       }
       * { box-sizing: border-box; }
       svg { display: inline-block; vertical-align: middle; flex-shrink: 0; }
@@ -783,7 +790,7 @@
             </span>
           </div>
           <div class="header-actions">
-            <button type="button" class="theme-mini-btn" id="btn-theme-toggle" title="切換風格：東亞智慧 → 晴空亮彩 → MODA 觸感（跨頁同步）">東亞智慧</button>
+            <button type="button" class="theme-mini-btn" id="btn-theme-toggle" title="切換風格：溫潤公務極簡風 ↔ 現代教育清新風（跨頁同步）">溫潤公務</button>
             <button type="button" class="icon-btn" id="btn-close" title="收合面板">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
             </button>
@@ -942,7 +949,7 @@
           <div style="display:flex;gap:6px;">
             <button type="button" class="btn-sm btn-green" id="btn-send-bulletin" title="擷取本頁公文並開啟校務快轉預填校網公佈欄（絕不自動發布）">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-              送校網公告
+              貼校網公告
             </button>
             <button type="button" class="btn-sm" id="btn-diagnose">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -1814,7 +1821,14 @@
           const stored = await chrome.storage.local.get(key);
           const prev = stored?.[key] && typeof stored[key] === 'object' ? stored[key] : {};
           const nextStore = hMod ? hMod.mergeHealthReport(prev, report) : { ...prev, edmsEditor: report };
-          await chrome.storage.local.set({ [key]: nextStore });
+          await chrome.storage.local.set({
+            [key]: nextStore,
+            nspsActiveDocPageState: {
+              pathname: report.pathname || '/DocEditorHome',
+              pendingArchiveCount: null,
+              updatedAt: nowTs
+            }
+          });
           lastHealthSig = sig;
           console.info('[校務快轉] edms-health-check saved:', report.pathname, {
             level: report.level,
@@ -2039,12 +2053,12 @@
     }
 
     const THEME_STORAGE_KEY = 'nspsUiTheme';
-    const PANEL_THEME_ORDER = ['asiagov', 'vibrant', 'civic'];
-    const PANEL_THEME_LABELS = { asiagov: '東亞智慧', vibrant: '晴空亮彩', civic: 'MODA 觸感' };
-    let currentUiTheme = 'asiagov';
+    const PANEL_THEME_ORDER = ['warm', 'fresh'];
+    const PANEL_THEME_LABELS = { warm: '溫潤公務', fresh: '教育清新' };
+    let currentUiTheme = 'warm';
     function applyPanelTheme(theme) {
-      currentUiTheme = PANEL_THEME_ORDER.includes(theme) ? theme : 'asiagov';
-      if (currentUiTheme === 'asiagov') {
+      currentUiTheme = (theme === 'fresh' || theme === 'vibrant') ? 'fresh' : 'warm';
+      if (currentUiTheme === 'warm') {
         host.removeAttribute('data-sf-theme');
       } else {
         host.setAttribute('data-sf-theme', currentUiTheme);
@@ -2224,9 +2238,17 @@
           (unitOpinions.length > 0 ? unitOpinions[unitOpinions.length - 1].opinion : '');
         if (!docNo || (!opinion && unitOpinions.length === 0)) return;
 
+        // 同步擷取公文主旨重點（供側邊欄「查批示」顯示，方便辨識）
+        let rawSubject = String(document.querySelector('div#主旨')?.innerText || '').trim();
+        if (!rawSubject) {
+          const allTextForSub = `${iframeTexts.join('\n')}\n${document.body.innerText || ''}`;
+          const subMatch = allTextForSub.match(/主旨\s*[：:]\s*([^\r\n]{4,120})/);
+          if (subMatch) rawSubject = subMatch[1].trim();
+        }
+
         const key = opMod.STORAGE_KEY_DECISION_OPINIONS;
         const stored = await chrome.storage.local.get(key);
-        const res = opMod.upsertOpinionCache(stored?.[key], docNo, opinion, Date.now(), unitOpinions);
+        const res = opMod.upsertOpinionCache(stored?.[key], docNo, opinion, Date.now(), unitOpinions, rawSubject);
         if (res.changed) {
           await chrome.storage.local.set({ [key]: res.cache });
           console.info('[校務快轉] cached decision opinion (sanitized):', {

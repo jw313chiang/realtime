@@ -95,6 +95,18 @@ export function isExactRuNiOpinion(opinion) {
   return normalized === '如擬';
 }
 
+/**
+ * 判斷整筆批示快取是否「全部純為如擬」（若任一級簽辦單位另有非如擬的實質意見，例如會計主任指示，則回傳 false）
+ */
+export function isPureRuNiRecord(rec) {
+  if (!rec || typeof rec !== 'object') return false;
+  const units = Array.isArray(rec.unitOpinions) ? rec.unitOpinions : [];
+  if (units.some((u) => u && u.opinion && !isExactRuNiOpinion(u.opinion))) {
+    return false;
+  }
+  return isExactRuNiOpinion(rec.opinion || rec.highestOpinion || units[0]?.opinion || '');
+}
+
 const ROLE_GROUP_SRC =
   '(?:副?校長|會計主任|人事主任|教務主任|學務主任|總務主任|輔導主任|主計主任|[\\u4e00-\\u9fff]{1,4}主任|[\\u4e00-\\u9fff]{1,4}組長|幹事|護理師|教務處|學務處|總務處|輔導室|人事室|會計室|校長室|幼兒園)';
 const ROLE_EXTRACT_RE = new RegExp(ROLE_GROUP_SRC);
@@ -308,6 +320,22 @@ export function extractDocNoAndOpinionFromText(navText = '', bodyText = '') {
 }
 
 /**
+ * 正規化公文主旨（忠實保留原主旨文字，僅移除「主旨：」標籤與多餘換行空白，不擅自刪改開頭關鍵詞）
+ */
+export function normalizeSubjectBrief(raw, maxLen = 120) {
+  let s = String(raw || '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!s) return '';
+  s = s.replace(/^主旨\s*[：:]\s*/, '').trim();
+  if (!s || /^[-—_./:：]+$/.test(s)) return '';
+  const limit = Number.isFinite(maxLen) && maxLen >= 12 ? maxLen : 120;
+  if (s.length > limit) s = `${s.slice(0, limit)}…`;
+  return s;
+}
+
+/**
  * 正規化並清理本機快取（自動淘汰超過 30 天或超出上限的舊資料）
  */
 export function normalizeOpinionCache(raw, now = Date.now()) {
@@ -319,6 +347,7 @@ export function normalizeOpinionCache(raw, now = Date.now()) {
       typeof val === 'string' ? val : val?.highestOpinion || val?.opinion
     );
     const unitOpinions = normalizeUnitOpinions(typeof val === 'object' ? val?.unitOpinions : []);
+    const subject = normalizeSubjectBrief(typeof val === 'object' ? val?.subject : '');
     const updatedAt = Number(val?.updatedAt) || now;
     if (!docNo || (!opinion && unitOpinions.length === 0)) continue;
     if (now - updatedAt > MAX_CACHE_AGE_MS) continue;
@@ -329,6 +358,7 @@ export function normalizeOpinionCache(raw, now = Date.now()) {
         opinion: effectiveOpinion,
         highestOpinion: effectiveOpinion,
         unitOpinions,
+        subject,
         updatedAt
       }
     ]);
@@ -338,9 +368,9 @@ export function normalizeOpinionCache(raw, now = Date.now()) {
 }
 
 /**
- * 寫入單筆「文號 → 最高決策者與各級單位批示」至快取物件（回傳新物件）
+ * 寫入單筆「文號 → 最高決策者與各級單位批示（含主旨重點）」至快取物件（回傳新物件）
  */
-export function upsertOpinionCache(cache, docNo, opinion, now = Date.now(), unitOpinions = []) {
+export function upsertOpinionCache(cache, docNo, opinion, now = Date.now(), unitOpinions = [], subject = '') {
   const normDocNo = normalizeDocNo(docNo);
   const normUnits = normalizeUnitOpinions(unitOpinions);
   const normOp =
@@ -350,9 +380,15 @@ export function upsertOpinionCache(cache, docNo, opinion, now = Date.now(), unit
   if (!normDocNo || (!normOp && normUnits.length === 0)) return { changed: false, cache: base };
 
   const prev = base[normDocNo];
+  const normSubject = normalizeSubjectBrief(subject) || prev?.subject || '';
   const prevUnitsJson = JSON.stringify(prev?.unitOpinions || []);
   const nextUnitsJson = JSON.stringify(normUnits);
-  if (prev && prev.opinion === normOp && prevUnitsJson === nextUnitsJson) {
+  if (
+    prev &&
+    prev.opinion === normOp &&
+    prevUnitsJson === nextUnitsJson &&
+    (prev.subject || '') === normSubject
+  ) {
     return { changed: false, cache: base };
   }
 
@@ -363,10 +399,30 @@ export function upsertOpinionCache(cache, docNo, opinion, now = Date.now(), unit
         opinion: normOp,
         highestOpinion: normOp,
         unitOpinions: normUnits,
+        subject: normSubject,
         updatedAt: now
       }
     },
     now
   );
   return { changed: true, cache: next };
+}
+
+/**
+ * 依清單頁掃描到的「文號 → 主旨」對照表，為既有的本機批示快取補齊主旨重點（不新增無批示文號）
+ */
+export function enrichOpinionCacheSubjects(cache, subjectByDocNo = {}, now = Date.now()) {
+  const base = normalizeOpinionCache(cache, now);
+  if (!subjectByDocNo || typeof subjectByDocNo !== 'object') return { changed: false, cache: base };
+  let changed = false;
+  const next = { ...base };
+  for (const [rawDocNo, rawSubject] of Object.entries(subjectByDocNo)) {
+    const docNo = normalizeDocNo(rawDocNo);
+    if (!docNo || !next[docNo]) continue;
+    const normSub = normalizeSubjectBrief(rawSubject);
+    if (!normSub || next[docNo].subject === normSub) continue;
+    next[docNo] = { ...next[docNo], subject: normSub };
+    changed = true;
+  }
+  return { changed, cache: changed ? normalizeOpinionCache(next, now) : base };
 }

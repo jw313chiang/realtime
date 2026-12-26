@@ -104,10 +104,13 @@
       ];
 
       // 僅決行公文頁（Commit）才具備 ibtnNext 歸檔按鈕與批次歸檔入口，避免主辦／受會／會核誤報黃燈
+      let pendingArchiveCount = null;
       if (isCommitPage) {
-        const hasIbtnNext = Boolean(
-          document.querySelector('input[type="image"][id^="FKI_GRID1_ibtnNext_"], input[id^="FKI_GRID1_ibtnNext_"]')
+        const ibtnNodes = document.querySelectorAll(
+          'input[type="image"][id^="FKI_GRID1_ibtnNext_"], input[id^="FKI_GRID1_ibtnNext_"]'
         );
+        const hasIbtnNext = ibtnNodes.length > 0;
+        pendingArchiveCount = ibtnNodes.length;
         const archiveHost = document.getElementById('nsps-odis-archive-root');
         const topBatchBtn = document.querySelector('#nsps-odis-inline-toolbar .batch-blue');
         const hasArchiveTrigger = Boolean(archiveHost || topBatchBtn);
@@ -132,14 +135,21 @@
         ? mod.evaluateSelectorHealth({ pageType: 'odisList', pathname, checks, checkedAt: nowTs })
         : fallbackEvaluate(checks, nowTs);
 
-      const sig = `${report.pathname}|${report.level}|${report.passed.map((p) => p.key).join(',')}|${report.failed.map((f) => f.key).join(',')}`;
+      const sig = `${report.pathname}|${report.level}|${pendingArchiveCount}|${report.passed.map((p) => p.key).join(',')}|${report.failed.map((f) => f.key).join(',')}`;
       if (sig === lastSavedSignature) return;
 
       const key = mod?.STORAGE_KEY_SELECTOR_HEALTH || STORAGE_KEY;
       const stored = await chrome.storage.local.get(key);
       const prev = stored?.[key] && typeof stored[key] === 'object' ? stored[key] : {};
       const nextStore = mod ? mod.mergeHealthReport(prev, report) : { ...prev, odisList: report };
-      await chrome.storage.local.set({ [key]: nextStore });
+      await chrome.storage.local.set({
+        [key]: nextStore,
+        nspsActiveDocPageState: {
+          pathname: report.pathname,
+          pendingArchiveCount,
+          updatedAt: nowTs
+        }
+      });
       lastSavedSignature = sig;
 
       console.info('[校務快轉] odis-health-check saved:', report.pathname, {

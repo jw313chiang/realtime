@@ -563,73 +563,86 @@
       :host {
         all: initial;
         font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-        /* 預設主力：東亞智慧行政 */
-        --bg: #f1f6fc;
-        --surface: #ffffff;
-        --surface-muted: #f0f6fd;
-        --surface-hover: #e1eefc;
-        --border: #bfd4ec;
-        --border-strong: #92b4db;
-        --text: #161e29;
-        --text-muted: #4b5c73;
-        --primary: #0062b8;
-        --primary-hover: #004e94;
-        --primary-soft: #e3f0fd;
-        --primary-lip: 0 2px 6px rgba(0, 98, 184, 0.25);
+        /* 方案 A（預設）：溫潤公務極簡風 ＋ v4.1 統一色彩語意（WCAG AA >= 4.5:1） */
+        --sem-blue: #1e4b8f;
+        --sem-blue-hover: #173b73;
+        --sem-green: #157353;
+        --sem-green-hover: #105b41;
+        --sem-orange: #a8550c;
+        --sem-orange-hover: #874308;
+        --sem-red: #b83232;
+        --sem-red-hover: #942525;
+        --sem-red-soft: #fbeaea;
+        --font-size-body: 14px;
+        --font-size-title: 16px;
+        --bg: #f3f2ee;
+        --surface: #fcfcfa;
+        --surface-muted: #f5f4ef;
+        --surface-hover: #eceae2;
+        --border: #dcd9d0;
+        --border-strong: #c4bfb2;
+        --text: #1e242b;
+        --text-muted: #5c636e;
+        --primary: #1e4b8f;
+        --primary-hover: #173b73;
+        --primary-soft: #e8eef7;
+        --primary-lip: 0 2px 6px rgba(30, 75, 143, 0.22);
         --save-lip: none;
-        --danger: #c42b2b;
-        --danger-hover: #a02121;
-        --safe-bg: #e2f7ee;
-        --safe-border: #7adbb5;
-        --safe-text: #076944;
-        --warn-bg: #fef7e0;
-        --warn-border: #ecc154;
-        --warn-text: #7d4a05;
-        --radius-xs: 6px;
-        --radius-sm: 7px;
-        --radius-md: 12px;
-        --radius-lg: 14px;
-        --shadow-modal: 0 18px 42px rgba(0, 62, 128, 0.22);
-        --transition: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
-        --press: scale(0.96);
-      }
-      :host([data-sf-theme="vibrant"]) {
-        /* 切換鍵 B：晴空亮彩膠囊 */
-        --bg: #f4f8fc;
-        --surface-muted: #f4f8fd;
-        --surface-hover: #eaf2fb;
-        --border: #dce7f5;
-        --border-strong: #bfd2ea;
-        --primary: #2563eb;
-        --primary-hover: #1d4ed8;
-        --primary-soft: #e8f1ff;
-        --primary-lip: 0 2px 7px rgba(37, 99, 235, 0.28);
-        --save-lip: none;
-        --radius-xs: 10px;
-        --radius-sm: 999px;
-        --radius-md: 14px;
-        --radius-lg: 18px;
-        --transition: 190ms cubic-bezier(0.34, 1.56, 0.64, 1);
-        --press: scale(0.96);
-      }
-      :host([data-sf-theme="civic"]) {
-        /* 切換鍵 C：MODA × GOV.UK 觸感高對比 */
-        --bg: #f3f6fa;
-        --surface-muted: #f1f5f9;
-        --surface-hover: #e6edf6;
-        --border: #cbd5e1;
-        --border-strong: #94a3b8;
-        --primary: #0f5bd6;
-        --primary-hover: #0b49ad;
-        --primary-soft: #e8f0fe;
-        --primary-lip: inset 0 -2px 0 rgba(7, 36, 92, 0.35);
-        --save-lip: inset 0 -2px 0 #cbd5e1;
-        --radius-xs: 5px;
+        --danger: #b83232;
+        --danger-hover: #942525;
+        --safe-bg: #e7f4ee;
+        --safe-border: #b3decb;
+        --safe-text: #0f6246;
+        --warn-bg: #fef6e6;
+        --warn-border: #f0d192;
+        --warn-text: #854d0e;
+        --radius-xs: 4px;
         --radius-sm: 6px;
-        --radius-md: 10px;
+        --radius-md: 8px;
         --radius-lg: 12px;
-        --transition: 120ms ease;
-        --press: translateY(1px);
+        --shadow-modal: 0 18px 40px rgba(15, 23, 42, 0.18);
+        --transition: 140ms ease;
+        --press: scale(0.96);
+      }
+      :host([data-sf-theme="fresh"]) {
+        /* 方案 B：現代教育清新風 (Crisp Edu-Fresh) */
+        --sem-blue: #1d5fd1;
+        --sem-blue-hover: #174da9;
+        --sem-green: #0d8258;
+        --sem-green-hover: #096846;
+        --sem-orange: #b85c0b;
+        --sem-orange-hover: #964907;
+        --sem-red: #c63636;
+        --sem-red-hover: #9f2626;
+        --sem-red-soft: #feecec;
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --surface-muted: #f8fafc;
+        --surface-hover: #eef2f7;
+        --border: #d8e2ee;
+        --border-strong: #bac8da;
+        --text: #0f172a;
+        --text-muted: #52647a;
+        --primary: #1d5fd1;
+        --primary-hover: #174da9;
+        --primary-soft: #e9f1fe;
+        --primary-lip: 0 2px 7px rgba(29, 95, 209, 0.25);
+        --save-lip: none;
+        --danger: #c63636;
+        --danger-hover: #9f2626;
+        --safe-bg: #e6f7f0;
+        --safe-border: #a6e3c9;
+        --safe-text: #0a6c49;
+        --warn-bg: #fff8e6;
+        --warn-border: #f5d27b;
+        --warn-text: #92400e;
+        --radius-xs: 5px;
+        --radius-sm: 8px;
+        --radius-md: 10px;
+        --radius-lg: 14px;
+        --shadow-modal: 0 20px 44px rgba(15, 23, 42, 0.2);
+        --transition: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        --press: scale(0.96);
       }
       * { box-sizing: border-box; }
       svg { display: inline-block; vertical-align: middle; flex-shrink: 0; }
@@ -760,8 +773,23 @@
       .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
       .btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; box-shadow: var(--primary-lip); }
       .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
-      .btn-danger { background: var(--danger); border-color: var(--danger); color: #ffffff; }
-      .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
+      .btn-danger, .sem-danger { background: var(--sem-red); border-color: var(--sem-red); color: #ffffff; }
+      .btn-danger:hover:not(:disabled), .sem-danger:hover:not(:disabled) { background: var(--sem-red-hover); border-color: var(--sem-red-hover); color: #ffffff; }
+      .archive-danger-zone {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 12px;
+        border-radius: 9px;
+        border: 1.5px solid var(--sem-red);
+        background: var(--sem-red-soft);
+      }
+      .archive-danger-label {
+        font-size: 12px;
+        font-weight: 800;
+        color: #7f1d1d;
+      }
       .body { padding: 12px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; }
       table { width: 100%; border-collapse: collapse; font-size: 12px; }
       th, td { padding: 8px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
@@ -858,7 +886,7 @@
               <ol class="confirm-list" id="confirm-list"></ol>
               <div style="display:flex;gap:8px;justify-content:flex-end;">
                 <button type="button" class="btn" id="btn-confirm-cancel">取消</button>
-                <button type="button" class="btn btn-primary" id="btn-confirm-go">確認逐件送出</button>
+                <button type="button" class="btn btn-danger sem-danger" id="btn-confirm-go">確認逐件送出</button>
               </div>
             </div>
             <div id="progress-box" class="alert-box hidden">
@@ -894,10 +922,13 @@
             </div>
           </div>
           <div class="footer">
-            <button type="button" class="btn" id="btn-diagnose">🔍 診斷</button>
-            <div style="display:flex;gap:8px;">
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button type="button" class="btn" id="btn-diagnose">診斷</button>
               <button type="button" class="btn" id="btn-cancel-bottom">關閉</button>
-              <button type="button" class="btn btn-primary" id="btn-start-submit" disabled>送出已勾選（0 件）</button>
+            </div>
+            <div class="archive-danger-zone" role="region" aria-label="歸檔送出危險操作區">
+              <span class="archive-danger-label">正式歸檔送出區</span>
+              <button type="button" class="btn btn-danger sem-danger" id="btn-start-submit" disabled>送出已勾選（0 件）</button>
             </div>
           </div>
         </div>
@@ -1105,6 +1136,20 @@
       await refreshOpinionCache();
       const { table, canSelectRuNi: ruNiOk, items } = scanDocumentRows(mod);
       currentTableEl = table;
+      // 若本機批示快取已有對應文號但尚未紀錄主旨重點，順手從本頁清單補齊
+      if (opinionCacheMod?.enrichOpinionCacheSubjects && items.length > 0) {
+        const subjectMap = {};
+        for (const it of items) {
+          if (it.docNo && it.subject) subjectMap[it.docNo] = it.subject;
+        }
+        const enriched = opinionCacheMod.enrichOpinionCacheSubjects(opinionCacheMap, subjectMap, Date.now());
+        if (enriched.changed) {
+          opinionCacheMap = enriched.cache;
+          chrome.storage.local
+            .set({ [opinionCacheMod.STORAGE_KEY_DECISION_OPINIONS]: opinionCacheMap })
+            .catch(() => {});
+        }
+      }
       let hasAnyCachedOpinion = false;
       scannedItems = items.map((item) => {
         const normNo = opinionCacheMod ? opinionCacheMod.normalizeDocNo(item.docNo) : '';
@@ -1412,7 +1457,7 @@
     });
 
     const applyArchiveTheme = (theme) => {
-      if (theme === 'vibrant' || theme === 'civic') host.setAttribute('data-sf-theme', theme);
+      if (theme === 'fresh' || theme === 'vibrant') host.setAttribute('data-sf-theme', 'fresh');
       else host.removeAttribute('data-sf-theme');
     };
     chrome.storage.local.get('nspsUiTheme').then((res) => applyArchiveTheme(res?.nspsUiTheme)).catch(() => {});

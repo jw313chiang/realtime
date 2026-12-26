@@ -32,8 +32,11 @@ import {
   extractSignRecordsByTimeBlocks,
   isSignerHeaderLine,
   normalizeUnitOpinions,
+  normalizeSubjectBrief,
   isExactRuNiOpinion,
+  isPureRuNiRecord,
   upsertOpinionCache,
+  enrichOpinionCacheSubjects,
   normalizeOpinionCache
 } from '../extension/lib/decision-opinion-cache.js';
 
@@ -258,11 +261,42 @@ test('v4.0 最高決策者與各級單位批示（統整意見）本機快取：
     extracted.docNo,
     extracted.opinion,
     now,
-    extracted.unitOpinions
+    extracted.unitOpinions,
+    '主旨：函轉教育部「監視器裝設需求專案」補助經費核定案，請查照辦理。'
   );
   assert.equal(changed, true);
   assert.equal(cache['1150006198'].opinion, '如擬');
   assert.equal(cache['1150006198'].unitOpinions.length >= 2, true);
+  assert.ok(cache['1150006198'].subject.includes('監視器裝設需求專案'));
+  assert.equal(cache['1150006198'].subject.startsWith('主旨'), false);
+  assert.equal(
+    normalizeSubjectBrief('主旨：檢送本縣115學年度防災演練實施計畫一份，請查照辦理。'),
+    '檢送本縣115學年度防災演練實施計畫一份，請查照辦理。'
+  );
+
+  // 補齊舊快取缺失的主旨重點，且不新增無批示的文號
+  const oldCacheNoSub = upsertOpinionCache({}, '1150006174', '如擬', now, [{ unit: '校長', opinion: '如擬' }]).cache;
+  assert.equal(oldCacheNoSub['1150006174'].subject, '');
+  const enriched = enrichOpinionCacheSubjects(
+    oldCacheNoSub,
+    {
+      '1150006174': '函轉教育部有關學校租賃場地適用性別平等教育法規定，請查照。',
+      '1150009999': '未快取批示的公文不應被新增'
+    },
+    now
+  );
+  assert.equal(enriched.changed, true);
+  assert.ok(enriched.cache['1150006174'].subject.includes('學校租賃場地'));
+  assert.equal(enriched.cache['1150009999'], undefined);
+
+  // 確認 isPureRuNiRecord：若任一級簽辦單位（如會計主任）另有實質指示，不得標記為純「如擬」
+  assert.equal(isPureRuNiRecord(cache['1150006198']), false);
+  assert.equal(isPureRuNiRecord(enriched.cache['1150006174']), true);
+
+  // 確認側邊欄查批示清單有於文號後顯示主旨重點並使用嚴格純如擬判定
+  const sidepanelJs = fs.readFileSync(path.join(rootDir, 'extension/sidepanel.js'), 'utf8');
+  assert.ok(sidepanelJs.includes('opinion-cache-subject'), '側邊欄查批示清單應顯示公文主旨重點');
+  assert.ok(sidepanelJs.includes('isPureRuNiRecord'), '側邊欄查批示狀態標籤應檢查所有各級意見避免誤標如擬');
 
   // 超過 30 天自動淘汰
   const cleaned = normalizeOpinionCache(cache, now + 31 * 24 * 60 * 60 * 1000);

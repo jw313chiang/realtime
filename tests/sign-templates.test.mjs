@@ -239,7 +239,7 @@ test('會辦「敬會{單位}」變數、可自訂處室清單與個人檔號對
   });
 });
 
-test('v4.0.0 簽辦範本依職務角色彈性切換與內建範本微調覆寫', () => {
+test('v4.1.0 簽辦範本依職務角色彈性切換與內建範本微調覆寫', () => {
   assert.equal(STORAGE_KEY_SIGN_ROLE, 'nspsSignRoleProfile');
   assert.equal(STORAGE_KEY_BUILTIN_OVERRIDES, 'nspsSignBuiltinOverrides');
   assert.ok(ROLE_PROFILES.length >= 4, '應內建至少 4 種職務角色');
