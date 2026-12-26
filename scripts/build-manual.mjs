@@ -365,7 +365,7 @@ const html = `<!DOCTYPE html>
         <li><strong>側邊欄管理範本</strong>：小幫手「<strong>✍ 簽辦範本</strong>」分頁內建 6 種白話常用簽辦範本（例：陳核一般「本案擬依來文辦理，陳請核示。」、會辦「本案擬敬會{單位}表示意見後，再陳請核示。」、存查「本案擬存查備參。」等），支援 <code>{主旨}</code>、<code>{日期}</code>、<code>{單位}</code> 自動替換與自訂範本（儲存於本機 <code>chrome.storage.local</code>）。</li>
         <li><strong>會辦敬會快速勾選</strong>：在嘉義縣公文編輯器左下角面板勾選處室（可點「⚙ 自訂處室」自訂存本機），即時預覽並代入「敬會教務處、會計室」等文字；<strong>不操作系統會辦選單</strong>。</li>
         <li><strong>個人檔號對照表</strong>：於面板展開「🗂 個人檔號對照表」設定各範本對應的檔號分類與保存年限（存本機），套用範本時自動帶入；找不到欄位會顯示對照值並附一鍵複製按鈕。</li>
-        <li><strong>自動填入頂層 <code>#擬辦</code> 編輯區</strong>：保留原有格式節點、只替換／插入文字節點並觸發變更事件（絕不誤寫唯讀 FKEditor 檢視器）；若原編輯區已有內容，先跳出「覆蓋／附加／取消」確認，找不到欄位則提示「未找到：XXX」並提供複製備援。</li>
+        <li><strong>自動填入頂層 <code>#擬辦</code> 與原地推薦／送校網（v${VERSION}）</strong>：依 <code>div#主旨</code> 比對本機關鍵字規則自動置頂推薦範本並支援「✨ 一鍵套用推薦」，底部提供「📢 送校網」捷徑直接喚醒預填校網；寫入 <code>#擬辦</code> 保留原有格式節點，已有內容先跳「覆蓋／附加／取消」確認，絕不誤寫唯讀 FKEditor 檢視器。</li>
       </ol>
       <div class="callout warn">
         🛡️ <strong>只填不送原則</strong>：編輯器面板僅協助填寫欄位，絕不自動按儲存、傳送、簽章，亦絕不碰自然人憑證 PIN。
@@ -375,8 +375,9 @@ const html = `<!DOCTYPE html>
     <section id="batch-archive" class="section">
       <h2>8. 📦 決行公文批次歸檔核對（三道安全機制）</h2>
       <ol>
-        <li><strong>僅於決行清單頁顯示</strong>：進入嘉義縣公文系統決行分頁（<code>odiscloud.cyhg.gov.tw/USER/USER_LIST_WORK_Commit.aspx</code>）時，右下角顯示 <strong>「📦 批次歸檔核對」</strong>，專讀 <code>FKI_GRID1</code> 主清單表格（主辦／受會／會核分頁不顯示）。</li>
-        <li><strong>預設全不勾選 ＋ 只勾如擬</strong>：開啟核對視窗一律不勾選；「<strong>只勾如擬</strong>」僅勾選結案方式／決行結果整句為「如擬」者（子字串不算，若無該欄位則自動停用）。</li>
+        <li><strong>表格內嵌快捷膠囊（v${VERSION}）</strong>：於主辦／受會／會核／決行清單的 <code>FKI_GRID1</code> 每列文號下方直接提供 <strong>送校網</strong>、<strong>轉寄</strong>、<strong>簽辦</strong>（開啟該列編輯器並自動帶出推薦範本），<strong>存檔</strong> 僅於決行頁顯示；查詢列旁附 <strong>🙈 隱藏</strong>、<strong>⚙ 設定</strong>、<strong>目 精簡</strong>、<strong>📋 複製清單</strong> 工具條。</li>
+        <li><strong>僅於決行清單頁顯示批次歸檔</strong>：進入嘉義縣公文系統決行分頁（<code>odiscloud.cyhg.gov.tw/USER/USER_LIST_WORK_Commit.aspx</code>）時，右下角顯示 <strong>「📦 批次歸檔核對」</strong>，專讀 <code>FKI_GRID1</code> 主清單表格（主辦／受會／會核分頁不顯示）。</li>
+        <li><strong>預設全不勾選 ＋ 即時搜尋 ＋ 只勾如擬</strong>：開啟核對視窗一律不勾選，支援即時搜尋文號／主旨／決行日期；「<strong>只勾如擬</strong>」僅勾選目前顯示列中結案方式／決行結果整句為「如擬」者（子字串不算，若無該欄位則自動停用）。</li>
         <li><strong>二次確認 ＋ 逐件送出不重送</strong>：送出前必經二次確認視窗列出件數與完整文號；確認後逐件點擊對應 <code>FKI_GRID1_ibtnNext</code> 並等待成功回報，逾時未回報列「待確認」絕不自動重送，中途可按停止且已送出不回滾。</li>
       </ol>
       <div class="callout info">

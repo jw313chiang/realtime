@@ -26,6 +26,24 @@
   const isCommitPage = /(?:^|\/)USER_LIST_WORK_Commit\.aspx$/i.test(pathname);
   let lastSavedSignature = '';
   let checking = false;
+  let activeObserver = null;
+
+  function isExtensionContextValid() {
+    try {
+      return Boolean(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id);
+    } catch {
+      return false;
+    }
+  }
+
+  function stopObserversIfInvalid() {
+    if (isExtensionContextValid()) return false;
+    if (activeObserver) {
+      activeObserver.disconnect();
+      activeObserver = null;
+    }
+    return true;
+  }
 
   /**
    * 避免空白或尚未載入內容的子框架覆蓋有效健康紀錄
@@ -60,6 +78,7 @@
   }
 
   async function runReadOnlyHealthCheck() {
+    if (stopObserversIfInvalid()) return;
     if (checking || !isNonEmptyTargetFrame()) return;
     checking = true;
     try {
@@ -67,41 +86,45 @@
       try {
         mod = await import(chrome.runtime.getURL('lib/selector-health.js'));
       } catch (impErr) {
-        console.warn('[校務快轉] odis-health-check fallback mode:', impErr?.message || 'import failed');
+        const msg = String(impErr?.message || '');
+        if (/Extension context invalidated/i.test(msg) || stopObserversIfInvalid()) return;
+        console.warn('[校務快轉] odis-health-check fallback mode:', msg || 'import failed');
       }
 
       // 純唯讀 DOM 查詢：絕不修改、不點擊、不送出
-      const hasFkiGrid = Boolean(document.querySelector('table[id^="FKI_GRID1"]'));
-      const hasIbtnNext = Boolean(
-        document.querySelector('input[type="image"][id^="FKI_GRID1_ibtnNext_"], input[id^="FKI_GRID1_ibtnNext_"]')
-      );
+      const hasFkiGrid = Boolean(document.querySelector('table[id^="FKI_GRID"]'));
 
       const checks = [
         {
           key: 'fkiGridTable',
-          label: 'FKI_GRID1 主清單表格',
+          label: 'FKI_GRID 主清單表格',
           ok: hasFkiGrid,
           critical: true
-        },
-        {
-          key: 'ibtnNextBtn',
-          label: 'ibtnNext 歸檔按鈕',
-          ok: hasIbtnNext,
-          critical: false
         }
       ];
 
+      // 僅決行公文頁（Commit）才具備 ibtnNext 歸檔按鈕與批次歸檔入口，避免主辦／受會／會核誤報黃燈
       if (isCommitPage) {
-        const archiveHost = document.getElementById('nsps-odis-archive-root');
-        const hasArchiveFab = Boolean(
-          archiveHost && archiveHost.shadowRoot?.getElementById('nsps-odis-archive-fab')
+        const hasIbtnNext = Boolean(
+          document.querySelector('input[type="image"][id^="FKI_GRID1_ibtnNext_"], input[id^="FKI_GRID1_ibtnNext_"]')
         );
-        checks.push({
-          key: 'archivePanelFab',
-          label: '歸檔面板按鈕',
-          ok: hasArchiveFab,
-          critical: true
-        });
+        const archiveHost = document.getElementById('nsps-odis-archive-root');
+        const topBatchBtn = document.querySelector('#nsps-odis-inline-toolbar .batch-blue');
+        const hasArchiveTrigger = Boolean(archiveHost || topBatchBtn);
+        checks.push(
+          {
+            key: 'ibtnNextBtn',
+            label: 'ibtnNext 歸檔按鈕',
+            ok: hasIbtnNext,
+            critical: false
+          },
+          {
+            key: 'archivePanelFab',
+            label: '歸檔面板入口',
+            ok: hasArchiveTrigger,
+            critical: true
+          }
+        );
       }
 
       const nowTs = Date.now();
@@ -125,7 +148,9 @@
         failed: report.failed.length
       });
     } catch (err) {
-      console.warn('[校務快轉] odis-health-check error:', err?.message || 'unknown');
+      const msg = String(err?.message || '');
+      if (/Extension context invalidated/i.test(msg) || stopObserversIfInvalid()) return;
+      console.warn('[校務快轉] odis-health-check error:', msg || 'unknown');
     } finally {
       checking = false;
     }
@@ -146,11 +171,12 @@
 
     if (document.documentElement) {
       let timer = null;
-      const obs = new MutationObserver(() => {
+      activeObserver = new MutationObserver(() => {
+        if (stopObserversIfInvalid()) return;
         clearTimeout(timer);
         timer = setTimeout(runReadOnlyHealthCheck, 500);
       });
-      obs.observe(document.documentElement, { childList: true, subtree: true });
+      activeObserver.observe(document.documentElement, { childList: true, subtree: true });
     }
   }
 

@@ -99,10 +99,10 @@ test('注入腳本靜態合規：保留 MIT 署名、零 CDN、不連網、絕�
     assert.doesNotMatch(src, /\bdocument\.cookie\b/, `${name} 不得讀取 document.cookie`);
   }
 
-  // 面板應具備「✍ 簽辦範本」、「🔍 診斷」、「未找到：」、會辦單位勾選與個人檔號對照表
+  // 面板應具備簽辦範本按鈕、欄位診斷按鈕、「未找到：」、會辦單位勾選與個人檔號對照表
   const panelSrc = scripts[1][1];
-  assert.ok(panelSrc.includes('✍ 簽辦範本'), '面板應包含「✍ 簽辦範本」按鈕文字');
-  assert.ok(panelSrc.includes('🔍 診斷'), '面板應包含「🔍 診斷」按鈕文字');
+  assert.ok(panelSrc.includes('nsps-edms-sign-fab') && panelSrc.includes('簽辦範本'), '面板應包含「簽辦範本」浮動按鈕');
+  assert.ok(panelSrc.includes('btn-diagnose') && panelSrc.includes('欄位診斷'), '面板應包含「欄位診斷」按鈕');
   assert.ok(panelSrc.includes('未找到：'), '面板應包含「未找到：」欄位缺失提示');
   assert.ok(panelSrc.includes('會辦單位快速勾選'), '面板應包含會辦單位快速勾選區塊');
   assert.ok(panelSrc.includes('個人檔號對照表'), '面板應包含個人檔號對照表設定區塊');

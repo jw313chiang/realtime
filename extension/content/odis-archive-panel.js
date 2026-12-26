@@ -68,6 +68,7 @@
 
   let coreMod = null;
   let scannedItems = [];
+  let searchQuery = '';
   let selectedIds = new Set();
   let canSelectRuNi = false;
   let isRunning = false;
@@ -445,34 +446,79 @@
     const host = document.createElement('div');
     host.id = 'nsps-odis-archive-root';
     host.style.cssText =
-      'position:fixed;right:16px;bottom:16px;z-index:2147483000;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","Microsoft JhengHei",sans-serif;';
+      'position:fixed;right:0;bottom:0;z-index:2147483000;pointer-events:none;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","Microsoft JhengHei",sans-serif;';
     document.body.appendChild(host);
 
     const shadow = host.attachShadow({ mode: 'open' });
     const style = document.createElement('style');
     style.textContent = `
-      :host { all: initial; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
-      * { box-sizing: border-box; }
-      .fab {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 10px 14px;
-        border: 1px solid #0f766e;
-        border-radius: 999px;
-        background: #0d9488;
-        color: #ffffff;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.24);
+      :host {
+        all: initial;
+        font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --surface-muted: #f8fafc;
+        --surface-hover: #eef2f7;
+        --border: #d8e2ee;
+        --border-strong: #bac8da;
+        --text: #0f172a;
+        --text-muted: #52647a;
+        --primary: #1d5fd1;
+        --primary-hover: #174da9;
+        --primary-soft: #e9f1fe;
+        --danger: #c63636;
+        --danger-hover: #a52828;
+        --safe-bg: #e6f7f0;
+        --safe-border: #a6e3c9;
+        --safe-text: #0a6c49;
+        --warn-bg: #fff8e6;
+        --warn-border: #f5d27b;
+        --warn-text: #92400e;
+        --radius-xs: 5px;
+        --radius-sm: 8px;
+        --radius-md: 10px;
+        --radius-lg: 14px;
+        --shadow-modal: 0 20px 44px rgba(15, 23, 42, 0.24);
+        --transition: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
       }
-      .fab:hover { background: #0f766e; }
+      :host([data-theme="warm"]) {
+        --bg: #f3f2ee;
+        --surface: #fcfcfa;
+        --surface-muted: #f5f4ef;
+        --surface-hover: #eceae2;
+        --border: #dcd9d0;
+        --border-strong: #c4bfb2;
+        --text: #1e242b;
+        --text-muted: #5c636e;
+        --primary: #1e4b8f;
+        --primary-hover: #173b73;
+        --primary-soft: #e8eef7;
+        --danger: #b83232;
+        --danger-hover: #962626;
+        --safe-bg: #e7f4ee;
+        --safe-border: #b3decb;
+        --safe-text: #0f6246;
+        --warn-bg: #fef6e6;
+        --warn-border: #f0d192;
+        --warn-text: #854d0e;
+        --radius-xs: 4px;
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --radius-lg: 12px;
+        --shadow-modal: 0 18px 40px rgba(15, 23, 42, 0.22);
+        --transition: 140ms ease;
+      }
+      * { box-sizing: border-box; }
+      svg { display: inline-block; vertical-align: middle; flex-shrink: 0; }
+      .fab {
+        display: none;
+      }
       .backdrop {
         display: none;
         position: fixed;
         inset: 0;
-        background: rgba(15, 23, 42, 0.52);
+        pointer-events: auto;
+        background: rgba(15, 23, 42, 0.48);
         align-items: center;
         justify-content: center;
         padding: 16px;
@@ -482,11 +528,11 @@
       .modal {
         width: min(760px, 96vw);
         max-height: 88vh;
-        background: #ffffff;
-        color: #0f172a;
-        border-radius: 12px;
-        border: 1px solid #cbd5e1;
-        box-shadow: 0 18px 48px rgba(15, 23, 42, 0.34);
+        background: var(--surface);
+        color: var(--text);
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-modal);
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -496,18 +542,50 @@
         align-items: center;
         justify-content: space-between;
         padding: 12px 16px;
-        background: #134e4a;
-        color: #ffffff;
+        background: var(--surface-muted);
+        border-bottom: 1px solid var(--border);
+        color: var(--text);
       }
       .title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-      .badge-safe { font-size: 11px; background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 999px; }
-      .icon-btn { border: none; background: transparent; color: #fff; font-size: 18px; cursor: pointer; padding: 2px 6px; }
+      .badge-safe {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+        font-weight: 700;
+        background: var(--safe-bg);
+        border: 1px solid var(--safe-border);
+        color: var(--safe-text);
+        padding: 2px 8px;
+        border-radius: 999px;
+      }
+      .icon-btn {
+        width: 28px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid transparent;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 16px;
+        cursor: pointer;
+        transition: all var(--transition);
+      }
+      .icon-btn:hover { background: var(--surface-hover); color: var(--text); }
       .safety-bar {
-        padding: 7px 16px;
-        background: #f0fdfa;
-        border-bottom: 1px solid #ccfbf1;
-        color: #115e59;
+        margin: 12px 16px 0;
+        padding: 8px 12px;
+        border-radius: var(--radius-sm);
+        background: var(--warn-bg);
+        border: 1px solid var(--warn-border);
+        color: var(--warn-text);
         font-size: 12px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 7px;
       }
       .toolbar {
         display: flex;
@@ -516,44 +594,67 @@
         flex-wrap: wrap;
         gap: 8px;
         padding: 10px 16px;
-        border-bottom: 1px solid #e2e8f0;
-        background: #f8fafc;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
       }
       .toolbar-left { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-      .count-tag { font-size: 13px; font-weight: 700; color: #0f766e; }
+      .search-input {
+        height: 30px;
+        padding: 0 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 12px;
+        width: 200px;
+      }
+      .count-tag {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--primary);
+        background: var(--primary-soft);
+        padding: 4px 10px;
+        border-radius: 999px;
+      }
       .btn {
-        padding: 6px 11px;
-        border-radius: 7px;
-        border: 1px solid #cbd5e1;
-        background: #ffffff;
-        color: #1e293b;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 30px;
+        padding: 0 11px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        background: var(--surface-muted);
+        color: var(--text);
         font-size: 12px;
         font-weight: 600;
         cursor: pointer;
+        transition: all var(--transition);
       }
-      .btn:hover:not(:disabled) { background: #f1f5f9; }
+      .btn:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--border-strong); }
+      .btn:active:not(:disabled) { transform: scale(0.97); }
       .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-      .btn-primary { background: #0d9488; border-color: #0f766e; color: #ffffff; }
-      .btn-primary:hover:not(:disabled) { background: #0f766e; }
-      .btn-danger { background: #dc2626; border-color: #b91c1c; color: #ffffff; }
-      .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+      .btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+      .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+      .btn-danger { background: var(--danger); border-color: var(--danger); color: #ffffff; }
+      .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
       .body { padding: 12px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; }
       table { width: 100%; border-collapse: collapse; font-size: 12px; }
-      th, td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
-      th { background: #f1f5f9; font-weight: 700; color: #334155; position: sticky; top: 0; }
-      tr:hover td { background: #f8fafc; }
-      .pill-runi { display: inline-block; padding: 1px 7px; border-radius: 999px; background: #dcfce7; color: #166534; font-weight: 700; }
-      .pill-other { display: inline-block; padding: 1px 7px; border-radius: 999px; background: #f1f5f9; color: #475569; }
-      .alert-box { padding: 10px 12px; border-radius: 8px; font-size: 12px; line-height: 1.5; border: 1px solid #cbd5e1; background: #f8fafc; }
-      .alert-warn { border-color: #fcd34d; background: #fffbeb; color: #78350f; }
-      .alert-ok { border-color: #86efac; background: #f0fdf4; color: #14532d; }
+      th, td { padding: 8px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+      th { background: var(--surface-muted); font-weight: 700; color: var(--text-muted); position: sticky; top: 0; }
+      tr:hover td { background: var(--surface-muted); }
+      .pill-runi { display: inline-block; padding: 2px 8px; border-radius: var(--radius-xs); background: var(--safe-bg); color: var(--safe-text); font-weight: 700; font-size: 11px; }
+      .pill-other { display: inline-block; padding: 2px 8px; border-radius: var(--radius-xs); background: var(--surface-muted); border: 1px solid var(--border); color: var(--text-muted); font-size: 11px; }
+      .alert-box { padding: 10px 12px; border-radius: var(--radius-sm); font-size: 12px; line-height: 1.5; border: 1px solid var(--border); background: var(--surface-muted); }
+      .alert-warn { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn-text); }
+      .alert-ok { border-color: var(--safe-border); background: var(--safe-bg); color: var(--safe-text); }
       .footer {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 10px 16px;
-        border-top: 1px solid #e2e8f0;
-        background: #f8fafc;
+        padding: 11px 16px;
+        border-top: 1px solid var(--border);
+        background: var(--surface-muted);
         gap: 8px;
       }
       .diag-pre {
@@ -572,10 +673,10 @@
       .confirm-box {
         display: none;
         padding: 12px;
-        border: 2px solid #f59e0b;
-        border-radius: 8px;
-        background: #fffbeb;
-        color: #78350f;
+        border: 1.5px solid var(--warn-border);
+        border-radius: var(--radius-md);
+        background: var(--warn-bg);
+        color: var(--warn-text);
       }
       .confirm-box.show { display: block; }
       .confirm-list {
@@ -596,17 +697,22 @@
         <div class="modal">
           <div class="header">
             <div class="title">
-              <span>📦 批次歸檔核對｜決行公文</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg>
+              <span>批次歸檔核對｜決行公文</span>
               <span class="badge-safe">逐件確認・不重送</span>
             </div>
-            <button type="button" class="icon-btn" id="btn-close" title="關閉">✕</button>
+            <button type="button" class="icon-btn" id="btn-close" title="關閉">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
           </div>
           <div class="safety-bar">
-            安全機制：僅限決行清單（USER_LIST_WORK_Commit）｜預設全不勾選｜「只勾如擬」僅比對整句「如擬」｜送出前二次確認｜待確認絕不自動重送。
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+            <span>安全機制：預設全不勾選｜「只勾如擬」僅比對整句「如擬」｜送出前二次確認｜待確認絕不自動重送</span>
           </div>
           <div class="toolbar">
             <div class="toolbar-left">
-              <button type="button" class="btn" id="btn-only-runi">只勾如擬</button>
+              <input type="text" id="input-archive-search" class="search-input" placeholder="搜尋文號、主旨或決行日期…" />
+              <button type="button" class="btn" id="btn-only-runi">只勾「如擬」</button>
               <button type="button" class="btn" id="btn-uncheck-all">全部取消</button>
               <button type="button" class="btn" id="btn-rescan">↻ 重新掃描</button>
             </div>
@@ -679,6 +785,7 @@
       backdrop: shadow.getElementById('backdrop'),
       btnClose: shadow.getElementById('btn-close'),
       btnCancelBottom: shadow.getElementById('btn-cancel-bottom'),
+      inputSearch: shadow.getElementById('input-archive-search'),
       btnOnlyRuNi: shadow.getElementById('btn-only-runi'),
       btnUncheckAll: shadow.getElementById('btn-uncheck-all'),
       btnRescan: shadow.getElementById('btn-rescan'),
@@ -707,15 +814,22 @@
 
     let currentTableEl = null;
 
+    function getVisibleItems() {
+      return mod.filterArchiveItems(scannedItems, searchQuery);
+    }
+
     function updateCounters() {
       const n = selectedIds.size;
       const total = scannedItems.length;
-      els.selectedCount.textContent = `已勾選 ${n} / 共 ${total} 件`;
+      const visibleCount = getVisibleItems().length;
+      els.selectedCount.textContent = searchQuery.trim()
+        ? `已勾選 ${n} / 顯示 ${visibleCount} / 共 ${total} 件`
+        : `已勾選 ${n} / 共 ${total} 件`;
       els.btnStartSubmit.textContent = `送出已勾選（${n} 件）`;
       els.btnStartSubmit.disabled = isRunning || n === 0;
-      els.btnOnlyRuNi.disabled = isRunning || !canSelectRuNi || total === 0;
+      els.btnOnlyRuNi.disabled = isRunning || !canSelectRuNi || visibleCount === 0;
       els.btnOnlyRuNi.title = canSelectRuNi
-        ? '僅勾選結案方式／決行結果整句為「如擬」的公文'
+        ? '僅勾選目前顯示列中結案方式／決行結果整句為「如擬」的公文'
         : '未辨識到「結案方式／決行結果」欄位，已停用';
     }
 
@@ -734,7 +848,8 @@
       els.ruNiDisabledNotice.classList.toggle('hidden', canSelectRuNi);
       els.tableWrap.classList.remove('hidden');
 
-      for (const item of scannedItems) {
+      const visibleItems = getVisibleItems();
+      for (const item of visibleItems) {
         const tr = document.createElement('tr');
 
         const tdCheck = document.createElement('td');
@@ -779,6 +894,8 @@
       currentTableEl = table;
       canSelectRuNi = ruNiOk;
       scannedItems = items;
+      searchQuery = '';
+      if (els.inputSearch) els.inputSearch.value = '';
       // 安全預設：重新掃描後一律全部不勾選
       selectedIds = mod.createDefaultSelection(items);
       els.confirmBox.classList.remove('show');
@@ -824,6 +941,33 @@
       rescan();
     });
 
+    // 供頂部工具條「📦 批次歸檔 (N)」或決行頁列內「歸檔」按鈕呼叫（仍嚴格經過二次確認）
+    window.addEventListener('nsps:open-batch-archive', (ev) => {
+      if (isRunning) return;
+      const focusDocNo = String(ev?.detail?.focusDocNo || '').trim();
+      els.backdrop.classList.add('open');
+      els.resultBox.classList.add('hidden');
+      rescan();
+      if (focusDocNo) {
+        const target = scannedItems.find((it) => it.docNo === focusDocNo);
+        if (target) {
+          selectedIds = new Set([target.id]);
+          renderRows();
+          // 自動展開二次確認視窗，由使用者親自核對文號後才按「確認逐件送出」
+          const summary = mod.buildConfirmationSummary(scannedItems, selectedIds);
+          els.confirmTitle.textContent = `二次確認：即將送出歸檔共 ${summary.count} 件（決行公文）`;
+          els.confirmList.textContent = '';
+          for (const docNo of summary.docNumbers) {
+            const li = document.createElement('li');
+            li.textContent = docNo;
+            els.confirmList.appendChild(li);
+          }
+          els.btnConfirmGo.textContent = `確認逐件送出（${summary.count} 件）`;
+          els.confirmBox.classList.add('show');
+        }
+      }
+    });
+
     const closeModal = () => {
       if (isRunning) return;
       els.backdrop.classList.remove('open');
@@ -837,9 +981,16 @@
       rescan();
     });
 
+    els.inputSearch?.addEventListener('input', () => {
+      if (isRunning) return;
+      searchQuery = els.inputSearch.value || '';
+      els.confirmBox.classList.remove('show');
+      renderRows();
+    });
+
     els.btnOnlyRuNi.addEventListener('click', () => {
       if (isRunning || !canSelectRuNi) return;
-      selectedIds = mod.selectOnlyExactRuNi(scannedItems);
+      selectedIds = mod.selectOnlyExactRuNi(getVisibleItems());
       els.confirmBox.classList.remove('show');
       renderRows();
     });
@@ -932,6 +1083,19 @@
     els.btnHideDiag.addEventListener('click', () => {
       els.diagBox.classList.add('hidden');
     });
+
+    const applyArchiveTheme = (theme) => {
+      if (theme === 'warm') host.setAttribute('data-theme', 'warm');
+      else host.removeAttribute('data-theme');
+    };
+    chrome.storage.local.get('nspsUiTheme').then((res) => applyArchiveTheme(res?.nspsUiTheme)).catch(() => {});
+    if (chrome?.storage?.onChanged) {
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && changes.nspsUiTheme) {
+          applyArchiveTheme(changes.nspsUiTheme.newValue);
+        }
+      });
+    }
   }
 
   let mounting = false;

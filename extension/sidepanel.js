@@ -32,14 +32,20 @@ import {
 } from './lib/school-config.js';
 import {
   STORAGE_KEY_CUSTOM_SIGN_TEMPLATES,
+  STORAGE_KEY_SIGN_ROLE,
+  STORAGE_KEY_BUILTIN_OVERRIDES,
+  ROLE_PROFILES,
   BUILTIN_SIGN_TEMPLATES,
   getTemplates,
-  renderTemplate,
+  getTemplatesForRole,
+  renderTemplateText,
   formatRocDate,
   upsertCustomTemplate,
-  deleteCustomTemplate
+  deleteCustomTemplate,
+  upsertBuiltinOverride,
+  normalizeBuiltinOverrides
 } from './lib/sign-templates.js';
-import { buildWcagBulletinHtml } from './lib/wcag-bulletin.js';
+import { buildWcagBulletinHtml, auditWcagBulletin } from './lib/wcag-bulletin.js';
 import {
   STORAGE_KEY_EMAIL_GROUPS,
   normalizeEmailGroups,
@@ -54,6 +60,13 @@ import {
   getOverallHealthStatus,
   buildSanitizedHealthDiagnostic
 } from './lib/selector-health.js';
+import {
+  STORAGE_KEY_SIGN_RULES,
+  DEFAULT_SIGN_KEYWORD_RULES,
+  normalizeKeywordRules,
+  upsertKeywordRule,
+  deleteKeywordRule
+} from './lib/sign-recommender.js';
 
 const STORAGE_KEY_HISTORY = 'nspsExtractHistory';
 const STORAGE_KEY_PREFS = 'nspsFormatPrefs';
@@ -109,6 +122,8 @@ const state = {
   stepDone: { extract: false, bulletin: false, calendar: false },
   history: [],
   customSignTemplates: [],
+  signRole: 'section_chief',
+  builtinOverrides: {},
   selectedSignTemplateId: BUILTIN_SIGN_TEMPLATES[0].id
 };
 
@@ -184,6 +199,9 @@ const el = {
   btnDownloadTxt: document.getElementById('btn-download-txt'),
   btnDownloadDoc: document.getElementById('btn-download-doc'),
   btnCopyWcag: document.getElementById('btn-copy-wcag'),
+  wcagAuditDetails: document.getElementById('wcag-audit-details'),
+  wcagAuditSummary: document.getElementById('wcag-audit-summary'),
+  wcagAuditList: document.getElementById('wcag-audit-list'),
   btnOpenForwardEmail: document.getElementById('btn-open-forward-email'),
   emailForwardModal: document.getElementById('email-forward-modal'),
   btnCloseEmailModal: document.getElementById('btn-close-email-modal'),
@@ -204,6 +222,14 @@ const el = {
   selectorHealthWarning: document.getElementById('selector-health-warning'),
   selectorHealthList: document.getElementById('selector-health-list'),
   btnCopySelectorHealth: document.getElementById('btn-copy-selector-health'),
+  signRulesList: document.getElementById('sign-rules-list'),
+  inputRuleName: document.getElementById('input-rule-name'),
+  inputRuleKeywords: document.getElementById('input-rule-keywords'),
+  selectRuleTemplate: document.getElementById('select-rule-template'),
+  inputRuleFiling: document.getElementById('input-rule-filing'),
+  btnSaveSignRule: document.getElementById('btn-save-sign-rule'),
+  btnResetSignRules: document.getElementById('btn-reset-sign-rules'),
+  signRuleStatus: document.getElementById('sign-rule-status'),
 
   calSelectionSummary: document.getElementById('cal-selection-summary'),
   btnToggleAllCal: document.getElementById('btn-toggle-all-cal'),
@@ -243,10 +269,14 @@ const el = {
   btnSaveSchool: document.getElementById('btn-save-school'),
   btnSkipSchool: document.getElementById('btn-skip-school'),
 
+  selectSignRole: document.getElementById('select-sign-role'),
+  btnResetBuiltinOverrides: document.getElementById('btn-reset-builtin-overrides'),
   selectSignTemplate: document.getElementById('select-sign-template'),
   btnAddSignTemplate: document.getElementById('btn-add-sign-template'),
   signMetaDecision: document.getElementById('sign-meta-decision'),
   signMetaFiling: document.getElementById('sign-meta-filing'),
+  inputSignQuickDecision: document.getElementById('input-sign-quick-decision'),
+  inputSignQuickFiling: document.getElementById('input-sign-quick-filing'),
   signTemplateSourceHint: document.getElementById('sign-template-source-hint'),
   btnCloneSignTemplate: document.getElementById('btn-clone-sign-template'),
   btnEditSignTemplate: document.getElementById('btn-edit-sign-template'),
@@ -667,8 +697,16 @@ function getSignTemplateVars() {
   };
 }
 
+function getAllActiveSignTemplates() {
+  return getTemplatesForRole(
+    state.signRole || 'section_chief',
+    state.customSignTemplates || [],
+    state.builtinOverrides || {}
+  );
+}
+
 function getSelectedSignTemplate() {
-  const all = getTemplates(state.customSignTemplates);
+  const all = getAllActiveSignTemplates();
   return all.find((t) => t.id === state.selectedSignTemplateId) || all[0] || null;
 }
 
@@ -685,28 +723,48 @@ function renderSignTemplatePreview() {
       ? `檔號分類：${tpl.filingCode}`
       : '檔號分類：未設定（待填入）';
   }
+  if (el.inputSignQuickDecision && document.activeElement !== el.inputSignQuickDecision) {
+    el.inputSignQuickDecision.value = tpl.decisionLevel || '';
+  }
+  if (el.inputSignQuickFiling && document.activeElement !== el.inputSignQuickFiling) {
+    el.inputSignQuickFiling.value = tpl.filingCode || '';
+  }
   if (el.signTemplateSourceHint) {
     el.signTemplateSourceHint.textContent = tpl.builtin
-      ? '內建範本（升級不影響自訂範本）'
+      ? tpl.overridden
+        ? '內建範本（已依個人需求微調）'
+        : '內建範本（可依職務切換或點修改微調）'
       : '我的自訂範本（存於本機）';
   }
 
   el.btnCloneSignTemplate?.classList.toggle('hidden', !tpl.builtin);
-  el.btnEditSignTemplate?.classList.toggle('hidden', tpl.builtin);
+  el.btnEditSignTemplate?.classList.remove('hidden');
   el.btnDeleteSignTemplate?.classList.toggle('hidden', tpl.builtin);
+  el.btnResetBuiltinOverrides?.classList.toggle(
+    'hidden',
+    Object.keys(state.builtinOverrides || {}).length === 0
+  );
 
   if (el.signTemplatePreview) {
-    el.signTemplatePreview.value = renderTemplate(
-      tpl.id,
-      getSignTemplateVars(),
-      state.customSignTemplates
-    );
+    el.signTemplatePreview.value = renderTemplateText(tpl.content, getSignTemplateVars());
   }
+}
+
+function renderSignRoleSelect() {
+  if (!el.selectSignRole) return;
+  el.selectSignRole.textContent = '';
+  for (const role of ROLE_PROFILES) {
+    const opt = document.createElement('option');
+    opt.value = role.id;
+    opt.textContent = role.label;
+    el.selectSignRole.appendChild(opt);
+  }
+  el.selectSignRole.value = state.signRole || 'section_chief';
 }
 
 function renderSignTemplateSelect() {
   if (!el.selectSignTemplate) return;
-  const all = getTemplates(state.customSignTemplates);
+  const all = getAllActiveSignTemplates();
   const builtins = all.filter((t) => t.builtin);
   const customs = all.filter((t) => !t.builtin);
 
@@ -722,7 +780,7 @@ function renderSignTemplateSelect() {
   for (const tpl of builtins) {
     const opt = doc.createElement('option');
     opt.value = tpl.id;
-    opt.textContent = tpl.name;
+    opt.textContent = tpl.overridden ? `${tpl.name}（已調整）` : tpl.name;
     builtinGroup.appendChild(opt);
   }
   el.selectSignTemplate.appendChild(builtinGroup);
@@ -745,10 +803,13 @@ function renderSignTemplateSelect() {
 
 async function loadCustomSignTemplates() {
   const stored = await chrome.storage.local
-    .get(STORAGE_KEY_CUSTOM_SIGN_TEMPLATES)
+    .get([STORAGE_KEY_CUSTOM_SIGN_TEMPLATES, STORAGE_KEY_SIGN_ROLE, STORAGE_KEY_BUILTIN_OVERRIDES])
     .catch(() => ({}));
   const saved = stored?.[STORAGE_KEY_CUSTOM_SIGN_TEMPLATES];
   state.customSignTemplates = Array.isArray(saved) ? saved : [];
+  state.signRole = typeof stored?.[STORAGE_KEY_SIGN_ROLE] === 'string' ? stored[STORAGE_KEY_SIGN_ROLE] : 'section_chief';
+  state.builtinOverrides = normalizeBuiltinOverrides(stored?.[STORAGE_KEY_BUILTIN_OVERRIDES]);
+  renderSignRoleSelect();
   renderSignTemplateSelect();
 }
 
@@ -773,36 +834,77 @@ function openSignTemplateModal({ mode = 'add', template = null } = {}) {
   if (!el.signTemplateModal) return;
   showSignModalError('');
 
-  if (mode === 'edit' && template && !template.builtin) {
-    if (el.signModalTitle) el.signModalTitle.textContent = '✏️ 修改自訂簽辦範本';
+  if (mode === 'edit' && template) {
+    if (el.signModalTitle) {
+      el.signModalTitle.textContent = template.builtin
+        ? '✏️ 調整內建簽辦範本（個人微調）'
+        : '✏️ 修改自訂簽辦範本';
+    }
     if (el.inputSignId) el.inputSignId.value = template.id;
-    if (el.inputSignName) el.inputSignName.value = template.name;
+    if (el.inputSignName) {
+      el.inputSignName.value = template.name;
+      el.inputSignName.readOnly = Boolean(template.builtin);
+    }
     if (el.inputSignContent) el.inputSignContent.value = template.content;
     if (el.inputSignDecision) el.inputSignDecision.value = template.decisionLevel || '';
     if (el.inputSignFiling) el.inputSignFiling.value = template.filingCode || '';
   } else if (mode === 'clone' && template) {
     if (el.signModalTitle) el.signModalTitle.textContent = '📑 另存為自訂簽辦範本';
     if (el.inputSignId) el.inputSignId.value = '';
-    if (el.inputSignName) el.inputSignName.value = `${template.name}（自訂）`;
+    if (el.inputSignName) {
+      el.inputSignName.value = `${template.name}（自訂）`;
+      el.inputSignName.readOnly = false;
+    }
     if (el.inputSignContent) el.inputSignContent.value = template.content;
     if (el.inputSignDecision) el.inputSignDecision.value = template.decisionLevel || '';
     if (el.inputSignFiling) el.inputSignFiling.value = template.filingCode || '';
   } else {
     if (el.signModalTitle) el.signModalTitle.textContent = '✍️ 新增自訂簽辦範本';
     if (el.inputSignId) el.inputSignId.value = '';
-    if (el.inputSignName) el.inputSignName.value = '';
+    if (el.inputSignName) {
+      el.inputSignName.value = '';
+      el.inputSignName.readOnly = false;
+    }
     if (el.inputSignContent) el.inputSignContent.value = '';
     if (el.inputSignDecision) el.inputSignDecision.value = '一層決行（校長）';
     if (el.inputSignFiling) el.inputSignFiling.value = '';
   }
 
   el.signTemplateModal.showModal?.();
-  el.inputSignName?.focus();
+  if (el.inputSignName?.readOnly) {
+    el.inputSignContent?.focus();
+  } else {
+    el.inputSignName?.focus();
+  }
 }
 
 async function handleSaveSignTemplate() {
+  const editingId = el.inputSignId?.value?.trim() || '';
+  const isBuiltinEdit = BUILTIN_SIGN_TEMPLATES.some((b) => b.id === editingId);
+
+  if (isBuiltinEdit) {
+    const content = el.inputSignContent?.value?.trim() || '';
+    if (!content) {
+      showSignModalError('請填寫擬辦文字內容。');
+      return;
+    }
+    state.builtinOverrides = upsertBuiltinOverride(state.builtinOverrides || {}, editingId, {
+      content,
+      decisionLevel: el.inputSignDecision?.value?.trim() || '',
+      filingCode: el.inputSignFiling?.value?.trim() || ''
+    });
+    await chrome.storage.local
+      .set({ [STORAGE_KEY_BUILTIN_OVERRIDES]: state.builtinOverrides })
+      .catch(() => {});
+    state.selectedSignTemplateId = editingId;
+    renderSignTemplateSelect();
+    el.signTemplateModal?.close?.();
+    showStatus('✓ 已儲存內建範本個人微調設定（不影響升級，可隨時恢復預設）。', 'success');
+    return;
+  }
+
   const res = upsertCustomTemplate(state.customSignTemplates, {
-    id: el.inputSignId?.value?.trim() || '',
+    id: editingId,
     name: el.inputSignName?.value?.trim() || '',
     content: el.inputSignContent?.value?.trim() || '',
     decisionLevel: el.inputSignDecision?.value?.trim() || '',
@@ -818,6 +920,7 @@ async function handleSaveSignTemplate() {
   state.selectedSignTemplateId = res.saved.id;
   await saveCustomSignTemplates();
   renderSignTemplateSelect();
+  renderSignRuleTemplateOptions();
   el.signTemplateModal?.close?.();
   showStatus(`✓ 已儲存自訂簽辦範本「${res.saved.name}」（僅存於本機）。`, 'success');
 }
@@ -872,6 +975,7 @@ function regenerateBulletin() {
   el.bulletinTitle.value = state.bulletin.title;
   el.bulletinPreview.innerHTML = state.bulletin.html;
   el.bulletinPlaintext.value = state.bulletin.plainText;
+  runBulletinWcagAudit();
 }
 
 function renderCalendarEvents() {
@@ -1826,6 +1930,49 @@ function initListeners() {
   el.btnCloneSignTemplate?.addEventListener('click', () => {
     openSignTemplateModal({ mode: 'clone', template: getSelectedSignTemplate() });
   });
+  el.selectSignRole?.addEventListener('change', async () => {
+    state.signRole = el.selectSignRole.value || 'section_chief';
+    await chrome.storage.local.set({ [STORAGE_KEY_SIGN_ROLE]: state.signRole }).catch(() => {});
+    renderSignTemplateSelect();
+    showStatus('已切換職務角色，簽辦用語與決行層級已更新。', 'info');
+  });
+  el.btnResetBuiltinOverrides?.addEventListener('click', async () => {
+    state.builtinOverrides = {};
+    await chrome.storage.local.remove(STORAGE_KEY_BUILTIN_OVERRIDES).catch(() => {});
+    renderSignTemplateSelect();
+    showStatus('已恢復目前職務之預設簽辦範本內容與決行層級。', 'info');
+  });
+  const saveQuickSignMeta = async () => {
+    const tpl = getSelectedSignTemplate();
+    if (!tpl) return;
+    const nextDecision = (el.inputSignQuickDecision?.value || '').trim();
+    const nextFiling = (el.inputSignQuickFiling?.value || '').trim();
+
+    if (tpl.builtin) {
+      state.builtinOverrides = upsertBuiltinOverride(state.builtinOverrides || {}, tpl.id, {
+        content: tpl.content,
+        decisionLevel: nextDecision || tpl.decisionLevel,
+        filingCode: nextFiling
+      });
+      await chrome.storage.local
+        .set({ [STORAGE_KEY_BUILTIN_OVERRIDES]: state.builtinOverrides })
+        .catch(() => {});
+    } else {
+      const res = upsertCustomTemplate(state.customSignTemplates, {
+        ...tpl,
+        decisionLevel: nextDecision || tpl.decisionLevel,
+        filingCode: nextFiling
+      });
+      if (res.ok) {
+        state.customSignTemplates = res.templates;
+        await saveCustomSignTemplates();
+      }
+    }
+    renderSignTemplatePreview();
+    showStatus('✓ 已即時更新決行層級與檔號分類（同步至編輯器）。', 'success');
+  };
+  el.inputSignQuickDecision?.addEventListener('change', saveQuickSignMeta);
+  el.inputSignQuickFiling?.addEventListener('change', saveQuickSignMeta);
   el.btnEditSignTemplate?.addEventListener('click', () => {
     openSignTemplateModal({ mode: 'edit', template: getSelectedSignTemplate() });
   });
@@ -1977,6 +2124,8 @@ function initListeners() {
   el.btnDownloadTxt?.addEventListener('click', downloadBulletinAsText);
   el.btnDownloadDoc?.addEventListener('click', downloadBulletinAsWord);
   el.btnCopyWcag?.addEventListener('click', copyWcagHtmlToClipboard);
+  el.bulletinTitle?.addEventListener('input', runBulletinWcagAudit);
+  el.bulletinPreview?.addEventListener('input', runBulletinWcagAudit);
   el.btnOpenForwardEmail?.addEventListener('click', openForwardEmailModal);
   el.btnCloseEmailModal?.addEventListener('click', () => el.emailForwardModal?.close?.());
   el.btnCancelEmailModal?.addEventListener('click', () => el.emailForwardModal?.close?.());
@@ -1991,6 +2140,8 @@ function initListeners() {
   el.inputEmailBody?.addEventListener('input', refreshMailtoHref);
   el.btnCopyEmailDraft?.addEventListener('click', copyForwardEmailDraft);
   el.btnCopySelectorHealth?.addEventListener('click', copySelectorHealthDiagnostic);
+  el.btnSaveSignRule?.addEventListener('click', saveNewSignKeywordRule);
+  el.btnResetSignRules?.addEventListener('click', resetDefaultSignKeywordRules);
   el.selectorHealthDetails?.addEventListener('toggle', () => {
     if (el.selectorHealthDetails.open) {
       loadSelectorHealthStatus();
@@ -2002,6 +2153,13 @@ function initListeners() {
       if (areaName !== 'local') return;
       if (Object.prototype.hasOwnProperty.call(changes, STORAGE_KEY_SELECTOR_HEALTH)) {
         renderSelectorHealthUi(changes[STORAGE_KEY_SELECTOR_HEALTH]?.newValue);
+      }
+      if (
+        Object.prototype.hasOwnProperty.call(changes, STORAGE_KEY_SIGN_ROLE) ||
+        Object.prototype.hasOwnProperty.call(changes, STORAGE_KEY_BUILTIN_OVERRIDES) ||
+        Object.prototype.hasOwnProperty.call(changes, STORAGE_KEY_CUSTOM_SIGN_TEMPLATES)
+      ) {
+        loadCustomSignTemplates().catch(() => {});
       }
     });
   }
@@ -2081,6 +2239,7 @@ async function bootstrap() {
   await loadCustomSignTemplates();
   await loadEmailRecipientGroups();
   await loadSelectorHealthStatus();
+  await loadSignKeywordRules();
   const stored = await chrome.storage.local.get(STORAGE_KEY_HISTORY);
   state.history = Array.isArray(stored?.[STORAGE_KEY_HISTORY]) ? stored[STORAGE_KEY_HISTORY] : [];
   renderHistory();
@@ -2098,14 +2257,47 @@ async function bootstrap() {
 
 let emailRecipientGroups = [];
 
+function runBulletinWcagAudit() {
+  if (!el.wcagAuditSummary || !el.wcagAuditList) return null;
+  if (!state.parsed) {
+    el.wcagAuditSummary.textContent = '♿ 無障礙公告檢查：尚未產生貼文';
+    el.wcagAuditList.textContent = '';
+    return null;
+  }
+
+  const title = (el.bulletinTitle?.value || '').trim();
+  const html = el.bulletinPreview?.innerHTML || state.bulletin?.html || '';
+  const selectedAttachments = Array.isArray(state.attachments)
+    ? state.attachments.filter((a) => a.selected !== false)
+    : [];
+
+  const audit = auditWcagBulletin({
+    title,
+    html,
+    attachments: selectedAttachments
+  });
+
+  const iconMap = { pass: '🟢', warn: '🟡', fail: '🔴' };
+  const itemIcon = { pass: '✔', warn: '⚠', fail: '✖' };
+  el.wcagAuditSummary.textContent = `${iconMap[audit.level] || '♿'} 無障礙公告檢查：${audit.summary}`;
+  el.wcagAuditList.textContent = '';
+
+  for (const c of audit.checks) {
+    const row = document.createElement('div');
+    row.textContent = `${itemIcon[c.status] || '•'} 【${c.label}】${c.message}`;
+    el.wcagAuditList.appendChild(row);
+  }
+  return audit;
+}
+
 async function copyWcagHtmlToClipboard() {
   if (!state.parsed) {
-    showStatus('請先擷取公文或網頁內容後再複製無障礙 HTML。', 'warn');
+    showStatus('請先擷取公文或網頁內容後再檢查與複製無障礙 HTML。', 'warn');
     return;
   }
   const title = (el.bulletinTitle?.value || '').trim();
-  const bodyHtml = el.bulletinEditor?.innerHTML || state.bulletin?.html || '';
-  const bodyPlainText = el.bulletinPlain?.value || state.bulletin?.plainText || '';
+  const bodyHtml = el.bulletinPreview?.innerHTML || state.bulletin?.html || '';
+  const bodyPlainText = el.bulletinPlaintext?.value || state.bulletin?.plainText || '';
   const selectedAttachments = Array.isArray(state.attachments)
     ? state.attachments.filter((a) => a.selected !== false)
     : [];
@@ -2118,13 +2310,17 @@ async function copyWcagHtmlToClipboard() {
     events: state.events || [],
     attachments: selectedAttachments
   });
+  const audit = runBulletinWcagAudit();
+  if (el.wcagAuditDetails && audit && !audit.passed) {
+    el.wcagAuditDetails.open = true;
+  }
 
   try {
     await navigator.clipboard.writeText(wcag.html);
     const altNote = wcag.hasImageHint
       ? `（偵測到 ${wcag.missingAltCount} 張圖片缺少 alt，已自動補上預設提醒，請發布前修改為具體描述）`
       : '';
-    showStatus(`已複製 WCAG 無障礙 HTML（僅複製，未自動發布）${altNote}。`, 'success');
+    showStatus(`已完成無障礙檢查並複製 WCAG 無障礙 HTML（只複製，未自動發布）${altNote}。`, 'success');
   } catch (err) {
     showStatus(`複製無障礙 HTML 失敗：${err?.message || '剪貼簿權限不足'}`, 'error');
   }
@@ -2328,4 +2524,157 @@ async function copySelectorHealthDiagnostic() {
   }
 }
 
+/* ==================== v3.7.0：主旨關鍵字自動推薦規則管理 ==================== */
+
+let signKeywordRules = [];
+
+async function loadSignKeywordRules() {
+  try {
+    const stored = await chrome.storage.local.get(STORAGE_KEY_SIGN_RULES);
+    signKeywordRules = normalizeKeywordRules(stored?.[STORAGE_KEY_SIGN_RULES]);
+  } catch {
+    signKeywordRules = normalizeKeywordRules();
+  }
+  renderSignRuleTemplateOptions();
+  renderSignKeywordRules();
+}
+
+function renderSignRuleTemplateOptions() {
+  if (!el.selectRuleTemplate) return;
+  const templates = getTemplates(state.customSignTemplates || []);
+  const prev = el.selectRuleTemplate.value;
+  el.selectRuleTemplate.textContent = '';
+  for (const tpl of templates) {
+    const opt = document.createElement('option');
+    opt.value = tpl.id;
+    opt.textContent = tpl.builtin ? tpl.name : `${tpl.name}（自訂）`;
+    el.selectRuleTemplate.appendChild(opt);
+  }
+  if (prev && templates.some((t) => t.id === prev)) {
+    el.selectRuleTemplate.value = prev;
+  }
+}
+
+function showSignRuleStatus(msg, isError = false) {
+  if (!el.signRuleStatus) return;
+  if (!msg) {
+    el.signRuleStatus.classList.add('hidden');
+    el.signRuleStatus.textContent = '';
+    return;
+  }
+  el.signRuleStatus.textContent = msg;
+  el.signRuleStatus.classList.remove('hidden');
+  el.signRuleStatus.classList.toggle('warn', isError);
+}
+
+function renderSignKeywordRules() {
+  if (!el.signRulesList) return;
+  const templates = getTemplates(state.customSignTemplates || []);
+  el.signRulesList.textContent = '';
+
+  if (signKeywordRules.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'font-size:11.5px;color:#64748b;';
+    empty.textContent = '目前無關鍵字規則，可新增或按「恢復預設」。';
+    el.signRulesList.appendChild(empty);
+    return;
+  }
+
+  for (const rule of signKeywordRules) {
+    const row = document.createElement('div');
+    row.style.cssText =
+      'display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;font-size:11.5px;';
+    const tplName = templates.find((t) => t.id === rule.templateId)?.name || rule.templateId;
+    const info = document.createElement('div');
+    const filingPart = rule.filingCode ? `｜檔號：${rule.filingCode}` : '';
+    info.textContent = `${rule.name}（${rule.keywords.join('、')}）→ ${tplName}${filingPart}`;
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn btn-ghost btn-xs';
+    delBtn.textContent = '🗑';
+    delBtn.title = '刪除此規則';
+    delBtn.addEventListener('click', async () => {
+      const res = deleteKeywordRule(signKeywordRules, rule.id);
+      if (!res.ok) return;
+      signKeywordRules = res.rules;
+      await chrome.storage.local.set({ [STORAGE_KEY_SIGN_RULES]: signKeywordRules });
+      renderSignKeywordRules();
+      showSignRuleStatus(`已刪除規則「${rule.name}」。`);
+    });
+
+    row.append(info, delBtn);
+    el.signRulesList.appendChild(row);
+  }
+}
+
+async function saveNewSignKeywordRule() {
+  const res = upsertKeywordRule(signKeywordRules, {
+    name: el.inputRuleName?.value || '',
+    keywords: el.inputRuleKeywords?.value || '',
+    templateId: el.selectRuleTemplate?.value || '',
+    filingCode: el.inputRuleFiling?.value || ''
+  });
+  if (!res.ok) {
+    showSignRuleStatus(res.error || '新增規則失敗', true);
+    return;
+  }
+  signKeywordRules = res.rules;
+  await chrome.storage.local.set({ [STORAGE_KEY_SIGN_RULES]: signKeywordRules });
+  renderSignKeywordRules();
+  if (el.inputRuleName) el.inputRuleName.value = '';
+  if (el.inputRuleKeywords) el.inputRuleKeywords.value = '';
+  if (el.inputRuleFiling) el.inputRuleFiling.value = '';
+  showSignRuleStatus(`已新增規則「${res.saved.name}」，編輯器開啟時將自動推薦。`);
+}
+
+async function resetDefaultSignKeywordRules() {
+  signKeywordRules = DEFAULT_SIGN_KEYWORD_RULES.map((r) => ({ ...r, keywords: [...r.keywords] }));
+  await chrome.storage.local.set({ [STORAGE_KEY_SIGN_RULES]: signKeywordRules });
+  renderSignKeywordRules();
+  showSignRuleStatus('已恢復預設關鍵字推薦規則。');
+}
+
+const STORAGE_KEY_UI_THEME = 'nspsUiTheme';
+let currentUiTheme = 'fresh';
+
+function applySidepanelTheme(theme) {
+  currentUiTheme = theme === 'warm' ? 'warm' : 'fresh';
+  document.documentElement.setAttribute('data-theme', currentUiTheme);
+  const btn = document.getElementById('btn-ui-theme');
+  if (btn) {
+    btn.textContent = currentUiTheme === 'warm' ? '🎨 溫潤' : '🎨 清新';
+  }
+}
+
+async function initSidepanelThemeSwitcher() {
+  try {
+    const stored = await chrome.storage.local.get(STORAGE_KEY_UI_THEME);
+    applySidepanelTheme(stored?.[STORAGE_KEY_UI_THEME]);
+  } catch {
+    applySidepanelTheme('fresh');
+  }
+  const btn = document.getElementById('btn-ui-theme');
+  if (btn) {
+    btn.addEventListener('click', async () => {
+      const next = currentUiTheme === 'warm' ? 'fresh' : 'warm';
+      applySidepanelTheme(next);
+      try {
+        await chrome.storage.local.set({ [STORAGE_KEY_UI_THEME]: next });
+      } catch {
+        // 忽略本機寫入例外
+      }
+      showStatus(next === 'warm' ? '已切換介面風格：溫潤公務極簡風（同步所有公文頁）' : '已切換介面風格：現代教育清新風（同步所有公文頁）', 'success');
+    });
+  }
+  if (chrome?.storage?.onChanged) {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && changes[STORAGE_KEY_UI_THEME]) {
+        applySidepanelTheme(changes[STORAGE_KEY_UI_THEME].newValue);
+      }
+    });
+  }
+}
+
+initSidepanelThemeSwitcher();
 bootstrap();

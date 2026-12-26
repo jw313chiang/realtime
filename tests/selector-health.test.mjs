@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -139,8 +140,25 @@ test('v3.6.0 靜態合規：清單健康檢查純唯讀 DOM、網域限定、零
   assert.ok(edmsPanelSrc.includes('公文系統可能改版'), '編輯器面板失效時應提示公文系統可能改版');
   assert.ok(edmsPanelSrc.includes('btn-copy-health-diag'), '編輯器面板應提供一鍵複製去敏診斷按鈕');
   assert.ok(edmsPanelSrc.includes('[校務快轉] edms-health-check saved:'), '編輯器應留寫入 console log');
+  assert.ok(edmsPanelSrc.includes('isPreviewOnlyMode'), '編輯器健康檢查應區分公文預覽模式避免誤報紅燈');
+  assert.ok(edmsPanelSrc.includes('edocPreviewPane'), '編輯器預覽模式應檢查 edocPreviewPane');
+  assert.ok(
+    odisHealthSrc.includes('if (isCommitPage)'),
+    '清單頁健康檢查應僅在決行公文頁檢查 ibtnNextBtn，避免主辦／受會誤報黃燈'
+  );
   assert.ok(odisHealthSrc.includes('[校務快轉] odis-health-check injected:'), '清單頁應留注入 console log');
   assert.ok(odisHealthSrc.includes('[校務快轉] odis-health-check saved:'), '清單頁應留寫入 console log');
   assert.ok(odisHealthSrc.includes('isNonEmptyTargetFrame'), '清單頁應避免空白框架覆蓋紀錄');
   assert.ok(sidepanelHtml.includes('請開啟公文頁面'), '側邊欄無資料時應提示請開啟公文頁面');
+
+  // 語法檢查：確保所有公文系統注入腳本語法合法
+  for (const rel of [
+    'extension/content/edms-sign-panel.js',
+    'extension/content/edms-sign-main.js',
+    'extension/content/odis-health-check.js',
+    'extension/content/odis-inline-ui.js',
+    'extension/content/odis-archive-panel.js'
+  ]) {
+    execFileSync(process.execPath, ['--check', path.join(rootDir, rel)], { stdio: 'pipe' });
+  }
 });

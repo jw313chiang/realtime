@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "校務快轉",
-  "version": "3.6.0",
+  "version": "3.9.0",
   "description": "從公文系統（含彈出視窗）或外部網頁一鍵擷取資料與附件，支援全視窗最上層置頂浮動操作，純本機整理南新公佈欄公告並匯入行事曆。",
   "permissions": [
     "activeTab",
@@ -57,12 +57,23 @@
       ],
       "all_frames": true,
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://odiscloud.cyhg.gov.tw/USER/*"
+      ],
+      "js": [
+        "content/odis-inline-ui.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
       "resources": [
         "lib/sign-templates.js",
+        "lib/sign-recommender.js",
         "lib/selector-health.js"
       ],
       "matches": [
@@ -72,6 +83,8 @@
     {
       "resources": [
         "lib/odis-batch-archive.js",
+        "lib/odis-inline-actions.js",
+        "lib/email-forward.js",
         "lib/selector-health.js"
       ],
       "matches": [

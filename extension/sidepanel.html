@@ -15,10 +15,13 @@
           <img src="icons/icon48.png" alt="Logo" class="brand-icon" />
           <div class="brand-title-row">
             <h1>校務快轉</h1>
-            <span id="app-version" class="version-pill">v3.6.0</span>
+            <span id="app-version" class="version-pill">v3.9.0</span>
           </div>
         </div>
         <div class="header-links">
+          <button id="btn-ui-theme" class="link-btn link-btn-muted" type="button" title="一鍵切換介面風格：現代教育清新風 ↔ 溫潤公務極簡風（同步至公文系統頁面）">
+            🎨 清新
+          </button>
           <button id="btn-pin-top" class="link-btn link-btn-pin" type="button" title="切換全視窗最上層置頂浮動（蓋在公文與校網上方）">
             📌 置頂
           </button>
@@ -195,6 +198,14 @@
 
           <div id="bulletin-preview" class="rich-preview" contenteditable="true" spellcheck="false"></div>
           <textarea id="bulletin-plaintext" class="plain-editor hidden" rows="9"></textarea>
+
+          <!-- WCAG 無障礙公告合規檢查報告（產生貼文後自動即時檢核） -->
+          <details id="wcag-audit-details" style="margin-top:8px;padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;">
+            <summary id="wcag-audit-summary" style="cursor:pointer;font-size:12px;font-weight:700;color:#1e293b;">
+              ♿ 無障礙公告檢查：尚未產生貼文
+            </summary>
+            <div id="wcag-audit-list" style="margin-top:6px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;line-height:1.45;color:#334155;"></div>
+          </details>
         </div>
 
         <!-- 偵測到的可下載附件（無附件時精簡為單行） -->
@@ -297,6 +308,18 @@
       <!-- 分頁 3：簽辦範本（純本機範本管理與複製，不自動送出、不操作公文頁面） -->
       <section id="panel-sign" class="tab-panel hidden">
         <div class="card">
+          <div class="card-row-between" style="margin-bottom:8px;">
+            <label for="select-sign-role" class="field-label" style="margin-bottom:0;">
+              👤 職務角色（彈性調整用語與決行層級）
+            </label>
+            <button id="btn-reset-builtin-overrides" class="btn-inline-link hidden" type="button" title="恢復所選職務之預設範本內容與決行層級">
+              ↺ 恢復職務預設
+            </button>
+          </div>
+          <div class="sign-select-row" style="margin-bottom:10px;">
+            <select id="select-sign-role" class="compact-select sign-select" title="依職務切換預設簽辦用語與決行層級"></select>
+          </div>
+
           <div class="card-row-between">
             <label for="select-sign-template" class="field-label" style="margin-bottom:0;">
               選擇簽辦範本
@@ -313,6 +336,17 @@
           <div class="sign-meta-bar mt-8">
             <span id="sign-meta-decision" class="chip chip-blue">決行層級：一層決行（校長）</span>
             <span id="sign-meta-filing" class="chip chip-slate">檔號分類：未設定</span>
+          </div>
+
+          <div class="sign-quick-meta mt-8" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <div>
+              <label for="input-sign-quick-decision" class="field-label" style="font-size:11px;margin-bottom:2px;">快速調整決行層級</label>
+              <input id="input-sign-quick-decision" type="text" class="text-input" list="sign-decision-list" placeholder="可選或自訂決行層級" style="font-size:12px;padding:4px 7px;" />
+            </div>
+            <div>
+              <label for="input-sign-quick-filing" class="field-label" style="font-size:11px;margin-bottom:2px;">快速調整檔號分類</label>
+              <input id="input-sign-quick-filing" type="text" class="text-input" placeholder="例：030201（留空不填）" style="font-size:12px;padding:4px 7px;" />
+            </div>
           </div>
 
           <div class="sign-manage-bar mt-8">
@@ -353,6 +387,30 @@
               📋 複製擬辦
             </button>
             <div id="sign-copy-feedback" class="sign-copy-feedback hidden" role="status" aria-live="polite"></div>
+
+            <!-- v3.7.0：主旨關鍵字自動推薦規則（存本機，即時同步至編輯器浮動面板） -->
+            <details id="sign-rules-details" style="margin-top:12px;border-top:1px solid #e2e8f0;padding-top:10px;">
+              <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#1e3a8a;">
+                ✨ 關鍵字自動推薦規則（編輯器原地推薦）
+              </summary>
+              <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+                <p style="margin:0;font-size:11.5px;color:#475569;">
+                  開啟公文編輯器時依主旨關鍵字自動置頂推薦對應範本與檔號，純本機儲存（<code>chrome.storage.local</code>）。
+                </p>
+                <div id="sign-rules-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+                <div style="display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;">
+                  <input id="input-rule-name" type="text" class="text-input" placeholder="規則名稱（例：補助經費類）" />
+                  <input id="input-rule-keywords" type="text" class="text-input" placeholder="觸發關鍵字，頓號或逗號分隔（例：補助、核銷、經費）" />
+                  <select id="select-rule-template" class="text-input"></select>
+                  <input id="input-rule-filing" type="text" class="text-input" placeholder="選填：建議檔號分類（留空則用個人檔號對照）" />
+                  <div class="action-row" style="gap:6px;">
+                    <button id="btn-save-sign-rule" class="btn btn-primary btn-xs" type="button">＋ 新增規則</button>
+                    <button id="btn-reset-sign-rules" class="btn btn-ghost btn-xs" type="button">↺ 恢復預設</button>
+                  </div>
+                  <div id="sign-rule-status" class="school-lookup-status warn hidden"></div>
+                </div>
+              </div>
+            </details>
           </div>
         </div>
       </section>
@@ -424,7 +482,7 @@
           <button id="btn-debug-attachments" class="btn-debug-link" type="button" title="複製去敏後的頁面結構以協助診斷">
             🔍 診斷
           </button>
-          <span id="footer-version" class="credit-version">v3.6.0</span>
+          <span id="footer-version" class="credit-version">v3.9.0</span>
         </div>
       </div>
     </footer>

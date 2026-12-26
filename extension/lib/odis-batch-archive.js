@@ -400,3 +400,22 @@ export function extractRowByHeaderMap(
     decision: readCell(headerMap.decisionIdx)
   };
 }
+
+/**
+ * 即時關鍵字篩選批次歸檔清單（比對文號、主旨、決行日期、結案方式／決行結果，不分大小寫）
+ * @param {Array<{ id: string, docNo?: string, subject?: string, decisionDate?: string, decision?: string }>} items
+ * @param {string} [query='']
+ */
+export function filterArchiveItems(items = [], query = '') {
+  if (!Array.isArray(items)) return [];
+  const q = String(query ?? '').trim().toLowerCase();
+  if (!q) return [...items];
+  const tokens = q.split(/\s+/).filter(Boolean);
+  return items.filter((item) => {
+    const hay = [item?.docNo, item?.subject, item?.decisionDate, item?.decision]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return tokens.every((tk) => hay.includes(tk));
+  });
+}

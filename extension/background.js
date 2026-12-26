@@ -88,11 +88,54 @@ chrome.action.onClicked.addListener(async (tab) => {
   await openAssistantUiForTab(tab);
 });
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === 'OPEN_PIP_LAUNCHER') {
     openAssistantUiForTab(undefined, { autoPromptPip: true })
       .then((result) => sendResponse({ ok: true, result }))
       .catch((err) => sendResponse({ ok: false, error: err?.message || 'open failed' }));
+    return true;
+  }
+  if (msg?.type === 'OPEN_BULLETIN_FROM_EDITOR') {
+    const tab = sender?.tab;
+    if (!tab?.id) {
+      sendResponse({ ok: false, error: '找不到來源公文分頁' });
+      return false;
+    }
+    dispatchExtractAction(
+      {
+        type: 'page',
+        tabId: tab.id,
+        url: tab.url || '',
+        title: tab.title || '',
+        timestamp: Date.now()
+      },
+      tab
+    )
+      .then(() => sendResponse({ ok: true }))
+      .catch((err) => sendResponse({ ok: false, error: err?.message || 'open bulletin failed' }));
+    return true;
+  }
+  if (msg?.type === 'OPEN_BULLETIN_WITH_TEXT') {
+    const tab = sender?.tab;
+    dispatchExtractAction(
+      {
+        type: 'selection',
+        tabId: tab?.id || 0,
+        text: String(msg.text || ''),
+        url: tab?.url || '',
+        title: String(msg.title || tab?.title || ''),
+        timestamp: Date.now()
+      },
+      tab
+    )
+      .then(() => sendResponse({ ok: true }))
+      .catch((err) => sendResponse({ ok: false, error: err?.message || 'open bulletin failed' }));
+    return true;
+  }
+  if (msg?.type === 'OPEN_ASSISTANT_PANEL') {
+    openAssistantUiForTab(sender?.tab)
+      .then((result) => sendResponse({ ok: true, result }))
+      .catch((err) => sendResponse({ ok: false, error: err?.message || 'open assistant failed' }));
     return true;
   }
   return false;

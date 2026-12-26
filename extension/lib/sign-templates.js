@@ -26,6 +26,109 @@
 export const STORAGE_KEY_CUSTOM_SIGN_TEMPLATES = 'nspsCustomSignTemplates';
 export const STORAGE_KEY_SIGN_UNITS = 'nspsSignUnits';
 export const STORAGE_KEY_FILING_PRESETS = 'nspsSignFilingPresets';
+export const STORAGE_KEY_SIGN_ROLE = 'nspsSignRoleProfile';
+export const STORAGE_KEY_BUILTIN_OVERRIDES = 'nspsSignBuiltinOverrides';
+
+/**
+ * 職務角色預設組（依不同學校職務彈性調整內建範本內容與建議決行層級）
+ */
+export const ROLE_PROFILES = Object.freeze([
+  Object.freeze({
+    id: 'section_chief',
+    label: '組長／承辦人（預設）',
+    overrides: Object.freeze({})
+  }),
+  Object.freeze({
+    id: 'director',
+    label: '處室主任',
+    overrides: Object.freeze({
+      'chenhe-general': Object.freeze({
+        content: '本案擬依來文辦理，陳請校長核示。',
+        decisionLevel: '一層決行（校長）'
+      }),
+      'chenhe-budget': Object.freeze({
+        content: '本案經費擬由本處室相關預算支應，陳請校長核示。',
+        decisionLevel: '一層決行（校長）'
+      }),
+      huiban: Object.freeze({
+        content: '本案擬敬會{單位}表示意見後，再陳請校長核示。',
+        decisionLevel: '一層決行（校長）'
+      }),
+      cuncha: Object.freeze({
+        content: '本案業已審閱，擬存查備參。',
+        decisionLevel: '二層決行（主任）'
+      }),
+      zhuanzhi: Object.freeze({
+        content: '本案擬請相關人員公告周知並配合辦理。',
+        decisionLevel: '二層決行（主任）'
+      }),
+      'reply-deadline': Object.freeze({
+        content: '本案擬督請承辦人依限回覆，陳請校長核示。',
+        decisionLevel: '一層決行（校長）'
+      })
+    })
+  }),
+  Object.freeze({
+    id: 'staff',
+    label: '幹事／職員／護理師',
+    overrides: Object.freeze({
+      'chenhe-general': Object.freeze({
+        content: '本案擬依來文規定辦理，敬陳核示。',
+        decisionLevel: '二層決行（主任）'
+      }),
+      'chenhe-budget': Object.freeze({
+        content: '本案所需經費擬由相關預算支應，敬陳核示。',
+        decisionLevel: '一層決行（校長）'
+      }),
+      huiban: Object.freeze({
+        content: '本案擬敬會{單位}協助提供意見後，再陳核示。',
+        decisionLevel: '二層決行（主任）'
+      }),
+      cuncha: Object.freeze({
+        content: '本案業已登錄備查，擬存查備參。',
+        decisionLevel: '二層決行（主任）'
+      }),
+      zhuanzhi: Object.freeze({
+        content: '本案擬協助公告周知，請相關人員配合辦理。',
+        decisionLevel: '二層決行（主任）'
+      }),
+      'reply-deadline': Object.freeze({
+        content: '本案擬依來文期限完成填報回覆，敬陳核示。',
+        decisionLevel: '一層決行（校長）'
+      })
+    })
+  }),
+  Object.freeze({
+    id: 'accounting_hr',
+    label: '會計／人事人員',
+    overrides: Object.freeze({
+      'chenhe-general': Object.freeze({
+        content: '本案擬依相關法令規定辦理，陳請核示。',
+        decisionLevel: '一層決行（校長）'
+      }),
+      'chenhe-budget': Object.freeze({
+        content: '本案經費擬依預算及會計相關規定辦理支應與核銷，陳請核示。',
+        decisionLevel: '一層決行（校長）'
+      }),
+      huiban: Object.freeze({
+        content: '本案擬敬會{單位}確認相關事項後，再陳請核示。',
+        decisionLevel: '一層決行（校長）'
+      }),
+      cuncha: Object.freeze({
+        content: '本案規定已悉，擬存查備參。',
+        decisionLevel: '一層決行（校長）'
+      }),
+      zhuanzhi: Object.freeze({
+        content: '本案擬轉知全校教職員工知悉並依規定辦理。',
+        decisionLevel: '一層決行（校長）'
+      }),
+      'reply-deadline': Object.freeze({
+        content: '本案擬依限彙整並完成線上填報／函復，陳請核示。',
+        decisionLevel: '一層決行（校長）'
+      })
+    })
+  })
+]);
 
 export const DEFAULT_SIGN_UNITS = Object.freeze([
   '教務處',
@@ -366,4 +469,77 @@ export function resolveTemplateFiling(template = {}, presets = {}) {
     filingCode: preset?.filingCode || String(template?.filingCode || '').trim(),
     retentionYears: preset?.retentionYears || ''
   };
+}
+
+/**
+ * 取得指定職務角色設定（找不到時回退預設組長／承辦人）
+ * @param {string} [roleId='section_chief']
+ */
+export function getRoleProfile(roleId = 'section_chief') {
+  const target = String(roleId || '').trim();
+  return ROLE_PROFILES.find((r) => r.id === target) || ROLE_PROFILES[0];
+}
+
+/**
+ * 正規化使用者對內建範本的個別調整覆寫表
+ * @param {Record<string, any>} [raw]
+ */
+export function normalizeBuiltinOverrides(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [id, patch] of Object.entries(raw)) {
+    if (!BUILTIN_ID_SET.has(id) || !patch || typeof patch !== 'object') continue;
+    const entry = {};
+    if (typeof patch.content === 'string' && patch.content.trim()) {
+      entry.content = patch.content.trim();
+    }
+    if (typeof patch.decisionLevel === 'string' && patch.decisionLevel.trim()) {
+      entry.decisionLevel = patch.decisionLevel.trim();
+    }
+    if (typeof patch.filingCode === 'string') {
+      entry.filingCode = patch.filingCode.trim();
+    }
+    if (Object.keys(entry).length > 0) {
+      out[id] = entry;
+    }
+  }
+  return out;
+}
+
+/**
+ * 更新單一內建範本的個人微調覆寫（不更動 BUILTIN_SIGN_TEMPLATES 原始常數）
+ */
+export function upsertBuiltinOverride(overrides = {}, templateId = '', patch = {}) {
+  const next = normalizeBuiltinOverrides(overrides);
+  const id = String(templateId || '').trim();
+  if (!BUILTIN_ID_SET.has(id)) return next;
+  const normalizedPatch = normalizeBuiltinOverrides({ [id]: patch })[id];
+  if (normalizedPatch) next[id] = normalizedPatch;
+  else delete next[id];
+  return next;
+}
+
+/**
+ * 依「職務角色」＋「個人內建微調覆寫」＋「使用者自訂範本」取得完整簽辦範本清單
+ * @param {string} [roleId='section_chief']
+ * @param {Array<Record<string, any>>} [customTemplates=[]]
+ * @param {Record<string, any>} [builtinOverrides={}]
+ */
+export function getTemplatesForRole(roleId = 'section_chief', customTemplates = [], builtinOverrides = {}) {
+  const role = getRoleProfile(roleId);
+  const userOverrides = normalizeBuiltinOverrides(builtinOverrides);
+  const base = getTemplates(customTemplates);
+
+  return base.map((tpl) => {
+    if (!tpl.builtin) return tpl;
+    const rolePatch = role.overrides?.[tpl.id] || {};
+    const userPatch = userOverrides[tpl.id] || {};
+    return {
+      ...tpl,
+      content: userPatch.content || rolePatch.content || tpl.content,
+      decisionLevel: userPatch.decisionLevel || rolePatch.decisionLevel || tpl.decisionLevel,
+      filingCode: userPatch.filingCode !== undefined ? userPatch.filingCode : tpl.filingCode,
+      overridden: Boolean(userOverrides[tpl.id])
+    };
+  });
 }

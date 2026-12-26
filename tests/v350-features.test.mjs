@@ -8,7 +8,8 @@ import {
   formatFileSize,
   inferAttachmentAccessibleMeta,
   ensureImageAltHints,
-  buildWcagBulletinHtml
+  buildWcagBulletinHtml,
+  auditWcagBulletin
 } from '../extension/lib/wcag-bulletin.js';
 import {
   STORAGE_KEY_EMAIL_GROUPS,
@@ -63,6 +64,27 @@ test('WCAG 無障礙公告 HTML：語意標籤、list-unstyled、附件類型大
   assert.match(wcag.html, /報名表\.docx（Word 檔，48 KB，請於公告下方附件區下載）/);
   assert.equal(wcag.missingAltCount, 1);
   assert.equal(wcag.hasImageHint, true);
+
+  // 公佈欄貼文 WCAG 無障礙合規檢查器測試
+  const passAudit = auditWcagBulletin({
+    title: '115學年度數位閱讀研習',
+    html: '<p>歡迎報名參加。</p><p><a href="https://www.nsps.cyc.edu.tw" target="_blank" title="南新國小官網（另開新視窗）">南新國小官網</a></p>',
+    attachments: [{ name: '實施計畫.pdf' }]
+  });
+  assert.equal(passAudit.passed, true);
+  assert.equal(passAudit.level, 'pass');
+
+  const failAudit = auditWcagBulletin({
+    title: '測試公告',
+    html: '<p><img src="a.jpg"><a href="https://example.edu.tw">點此</a></p><table><tr><td>無表頭</td></tr></table>',
+    attachments: [{ name: '附件1.pdf' }]
+  });
+  assert.equal(failAudit.passed, false);
+  assert.equal(failAudit.level, 'fail');
+  assert.equal(failAudit.checks.find((c) => c.key === 'imageAlt')?.status, 'fail');
+  assert.equal(failAudit.checks.find((c) => c.key === 'links')?.status, 'fail');
+  assert.equal(failAudit.checks.find((c) => c.key === 'attachments')?.status, 'warn');
+  assert.equal(failAudit.checks.find((c) => c.key === 'tables')?.status, 'fail');
 });
 
 test('純本機轉寄 Email：mailto 含文號／摘要／限辦日期、速件自動加【速件】、自訂收件群組管理', () => {
@@ -131,6 +153,9 @@ test('v3.5.0 靜態合規：已移除限辦徽章、零 CDN、不連網、無 de
   const sidepanelHtml = fs.readFileSync(path.join(rootDir, 'extension/sidepanel.html'), 'utf8');
   for (const id of [
     'btn-copy-wcag',
+    'wcag-audit-details',
+    'wcag-audit-summary',
+    'wcag-audit-list',
     'btn-open-forward-email',
     'email-forward-modal',
     'select-email-group',

@@ -8,14 +8,19 @@ import {
   STORAGE_KEY_CUSTOM_SIGN_TEMPLATES,
   STORAGE_KEY_SIGN_UNITS,
   STORAGE_KEY_FILING_PRESETS,
+  STORAGE_KEY_SIGN_ROLE,
+  STORAGE_KEY_BUILTIN_OVERRIDES,
+  ROLE_PROFILES,
   DEFAULT_SIGN_UNITS,
   BUILTIN_SIGN_TEMPLATES,
   getTemplates,
+  getTemplatesForRole,
   renderTemplate,
   renderTemplateText,
   formatRocDate,
   upsertCustomTemplate,
   deleteCustomTemplate,
+  upsertBuiltinOverride,
   normalizeSignUnits,
   formatSelectedUnits,
   normalizeFilingPresets,
@@ -232,4 +237,35 @@ test('會辦「敬會{單位}」變數、可自訂處室清單與個人檔號對
     filingCode: '0102',
     retentionYears: ''
   });
+});
+
+test('v3.9.0 簽辦範本依職務角色彈性切換與內建範本微調覆寫', () => {
+  assert.equal(STORAGE_KEY_SIGN_ROLE, 'nspsSignRoleProfile');
+  assert.equal(STORAGE_KEY_BUILTIN_OVERRIDES, 'nspsSignBuiltinOverrides');
+  assert.ok(ROLE_PROFILES.length >= 4, '應內建至少 4 種職務角色');
+
+  // 切換為處室主任 -> 擬辦用語與會辦決行層級自動依職務調整
+  const directorTpls = getTemplatesForRole('director', [], {});
+  const dirChenhe = directorTpls.find((t) => t.id === 'chenhe-general');
+  const dirHuiban = directorTpls.find((t) => t.id === 'huiban');
+  assert.match(dirChenhe.content, /陳請校長核示/);
+  assert.equal(dirHuiban.decisionLevel, '一層決行（校長）');
+
+  // 切換為幹事／職員 -> 一般陳核決行層級彈性調整為二層決行（主任）
+  const staffTpls = getTemplatesForRole('staff', [], {});
+  assert.equal(staffTpls.find((t) => t.id === 'chenhe-general').decisionLevel, '二層決行（主任）');
+
+  // 個人對內建範本彈性微調覆寫（不汙染 BUILTIN_SIGN_TEMPLATES 原始常數）
+  const overrides = upsertBuiltinOverride({}, 'cuncha', {
+    content: '本案已轉知相關班級，擬存查備參。',
+    decisionLevel: '一層決行（校長）',
+    filingCode: '020105'
+  });
+  const overriddenTpls = getTemplatesForRole('section_chief', [], overrides);
+  const cuncha = overriddenTpls.find((t) => t.id === 'cuncha');
+  assert.equal(cuncha.content, '本案已轉知相關班級，擬存查備參。');
+  assert.equal(cuncha.decisionLevel, '一層決行（校長）');
+  assert.equal(cuncha.filingCode, '020105');
+  assert.equal(cuncha.overridden, true);
+  assert.equal(BUILTIN_SIGN_TEMPLATES.find((t) => t.id === 'cuncha').content, '本案擬存查備參。');
 });
